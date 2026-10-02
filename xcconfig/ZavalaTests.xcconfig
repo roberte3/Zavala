@@ -1,0 +1,5 @@
+// ZavalaTests unit test bundle configuration
+#include "Zavala_target_common.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = smartspark.ZavalaTests
+GENERATE_INFOPLIST_FILE = YES

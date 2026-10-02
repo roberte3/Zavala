@@ -25,6 +25,13 @@
   "testTargets" : [
     {
       "target" : {
+        "containerPath" : "container:Zavala.xcodeproj",
+        "identifier" : "089251F1306F59F000C9C0E8",
+        "name" : "ZavalaTests"
+      }
+    },
+    {
+      "target" : {
         "containerPath" : "container:VinOutlineKit",
         "identifier" : "VinOutlineKitTests",
         "name" : "VinOutlineKitTests"
