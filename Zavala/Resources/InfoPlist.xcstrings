@@ -212,46 +212,7 @@
       }
     },
     "zavala outliner" : {
-      "comment" : "Spotlight Search Terms",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zavala gliederung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zavala outliner"
-          }
-        },
-        "en-AU" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zavala outliner"
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zavala outliner"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "zavalaアウトラインエディタ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zavala 大纲编辑器"
-          }
-        }
-      }
+
     },
     "Zavala Outliner" : {
       "comment" : "Spotlight Search Terms",
