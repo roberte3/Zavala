@@ -395,7 +395,7 @@
 			);
 			mainGroup = 5181A92B2554D92000C153E8;
 			packageReferences = (
-				C89B2944BD0B4131AB7023FE /* VinOutlineKit */,
+				C89B2944BD0B4131AB7023FE /* XCLocalSwiftPackageReference "VinOutlineKit" */,
 			);
 			productRefGroup = 5181A9352554D92000C153E8 /* Products */;
 			projectDirPath = "";
@@ -707,24 +707,25 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCSwiftPackageProductDependency section */
-		5126E7562AEF484000015491 /* VinOutlineKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C89B2944BD0B4131AB7023FE /* VinOutlineKit */;
-			productName = VinOutlineKit;
-		};
-		51408FFB2AEF44DC006AEE75 /* VinOutlineKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C89B2944BD0B4131AB7023FE /* VinOutlineKit */;
-			productName = VinOutlineKit;
-		};
-/* End XCSwiftPackageProductDependency section */
 /* Begin XCLocalSwiftPackageReference section */
-		C89B2944BD0B4131AB7023FE /* VinOutlineKit */ = {
+		C89B2944BD0B4131AB7023FE /* XCLocalSwiftPackageReference "VinOutlineKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = VinOutlineKit;
 		};
 /* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5126E7562AEF484000015491 /* VinOutlineKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C89B2944BD0B4131AB7023FE /* XCLocalSwiftPackageReference "VinOutlineKit" */;
+			productName = VinOutlineKit;
+		};
+		51408FFB2AEF44DC006AEE75 /* VinOutlineKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C89B2944BD0B4131AB7023FE /* XCLocalSwiftPackageReference "VinOutlineKit" */;
+			productName = VinOutlineKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 5181A92C2554D92000C153E8 /* Project object */;
 }
