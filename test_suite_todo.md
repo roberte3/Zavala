@@ -106,21 +106,21 @@ This document outlines the comprehensive test suite implementation plan for the 
 ### Phase 4: Export & Import (Weeks 13-16) - 35 tests
 
 #### 1. OPML Export Tests
-- [ ] OPMLExportTests.swift (expand: +10 tests)
+- [x] OPMLExportTests.swift (expand: +10 tests)
   - Export completeness
   - Round-trip fidelity
   - Encoding handling
   - Large outlines
 
 #### 2. New Export Formats
-- [ ] MarkdownExportTests.swift (8 tests)
+- [x] MarkdownExportTests.swift (8 tests)
   - Markdown rendering
   - Link generation
   - Table of contents
   - Code block handling
 
 #### 3. Migration Tests
-- [ ] MigrationTests.swift (2 tests)
+- [x] MigrationTests.swift (2 tests)
   - Legacy format detection
   - Transparent migration
   - Data preservation
