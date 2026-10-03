@@ -128,7 +128,7 @@ This document outlines the comprehensive test suite implementation plan for the 
 ### Phase 5: UI & Integration Tests (Week 17-20) - 40 tests
 
 #### 1. Editor Integration Tests
-- [ ] EditorFlowTests.swift (12 tests)
+- [x] EditorFlowTests.swift (12 tests)
   - Text input flow
   - Row manipulation sequences
   - Undo/redo chains
@@ -137,23 +137,23 @@ This document outlines the comprehensive test suite implementation plan for the 
   - Drag and drop
 
 #### 2. Multi-Outline Operations
-- [ ] MultiOutlineTests.swift (8 tests)
+- [x] MultiOutlineTests.swift (8 tests)
   - Switch between outlines
   - Cross-outline links
   - Multi-window editing (Mac)
   - State synchronization
 
 #### 3. Snapshot Tests
-- [ ] EditorViewSnapshotTests.swift (10 tests)
+- [x] EditorViewSnapshotTests.swift (10 tests)
   - Various text formatting
   - Different row depths
   - Search highlighting
   - Dark mode rendering
-- [ ] CollectionsViewSnapshotTests.swift (6 tests)
+- [x] CollectionsViewSnapshotTests.swift (6 tests)
   - Different layouts
   - Empty states
   - Loading states
-- [ ] SettingsViewSnapshotTests.swift (4 tests)
+- [x] SettingsViewSnapshotTests.swift (4 tests)
   - Appearance variations
   - Content size variations
 
