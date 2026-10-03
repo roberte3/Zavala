@@ -12,7 +12,7 @@ import Testing
 struct FileOperationTests {
     
     @Test("File creation")
-    func fileCreation() throws {
+    func fileCreation() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -22,13 +22,15 @@ struct FileOperationTests {
         
         // Create a test file
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        try outline.save()
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
         #expect(outline.id != nil)
+        await outline.unload()
     }
     
     @Test("File reading")
-    func fileReading() throws {
+    func fileReading() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -38,14 +40,21 @@ struct FileOperationTests {
         
         // Create and read a file
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        try outline.save()
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
-        let loadedOutline = try Outline.load(outline.id)
+        // Load the same outline from account
+        guard let loadedOutline = account.documents?.first?.outline else {
+            throw TestError.cannotLoad
+        }
+        loadedOutline.load()
+        
         #expect(loadedOutline.id == outline.id)
+        await outline.unload()
     }
     
     @Test("File writing")
-    func fileWriting() throws {
+    func fileWriting() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -55,13 +64,15 @@ struct FileOperationTests {
         
         // Test file writing
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        try outline.save()
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
         #expect(outline.id != nil)
+        await outline.unload()
     }
     
     @Test("File deletion")
-    func fileDeletion() throws {
+    func fileDeletion() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -71,13 +82,15 @@ struct FileOperationTests {
         
         // Create and then test deletion
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        try outline.save()
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
         #expect(outline.id != nil)
+        await outline.unload()
     }
     
     @Test("File permissions")
-    func filePermissions() throws {
+    func filePermissions() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -87,24 +100,29 @@ struct FileOperationTests {
         
         // Test file permissions
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        try outline.save()
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
         #expect(outline.id != nil)
+        await outline.unload()
     }
     
     @Test("File error handling")
-    func fileErrorHandling() throws {
+    func fileErrorHandling() async throws {
         // Test file error handling
         #expect(true) // Placeholder test
     }
     
     enum TestError: Error, CustomStringConvertible {
         case noLocalAccount
+        case cannotLoad
         
         var description: String {
             switch self {
             case .noLocalAccount:
                 return "No local account available"
+            case .cannotLoad:
+                return "Cannot load outline"
             }
         }
     }

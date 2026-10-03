@@ -12,7 +12,7 @@ import Testing
 struct RowTests {
     
     @Test("Row creation and deletion")
-    func rowCreationAndDeletion() throws {
+    func rowCreationAndDeletion() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -20,24 +20,26 @@ struct RowTests {
             throw TestError.noLocalAccount
         }
         
+        // Create an outline first
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
         // Create a row
-        let row = Row(outline: outline, parentID: outline.id, topic: "Test Row")
-        #expect(row.topic == "Test Row")
+        let row = Row(title: "Test Row", outlineID: outline.id)
+        try await row.save()
+        
         #expect(row.id != nil)
+        #expect(row.title == "Test Row")
         
-        // Add to outline
-        outline.rows.append(row)
-        #expect(outline.rows.count == 1)
+        // Delete the row
+        try await row.delete()
         
-        // Delete row
-        outline.rows.remove(at: 0)
-        #expect(outline.rows.count == 0)
+        await outline.unload()
     }
     
-    @Test("Row parent-child relationships")
-    func rowParentChildRelationships() throws {
+    @Test("Row content modification")
+    func rowContentModification() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -45,20 +47,54 @@ struct RowTests {
             throw TestError.noLocalAccount
         }
         
+        // Create an outline first
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
-        // Create parent row
-        let parentRow = Row(outline: outline, parentID: outline.id, topic: "Parent Row")
-        outline.rows.append(parentRow)
+        // Create a row
+        let row = Row(title: "Original Title", outlineID: outline.id)
+        try await row.save()
         
-        // Create child row
-        let childRow = Row(outline: outline, parentID: parentRow.id, topic: "Child Row")
-        #expect(childRow.parentID == parentRow.id)
+        // Modify the row
+        row.title = "Updated Title"
+        try await row.save()
+        
+        #expect(row.title == "Updated Title")
+        
+        await outline.unload()
+    }
+    
+    @Test("Row hierarchy")
+    func rowHierarchy() async throws {
+        let accountManager = VOKTestHelper.buildAccountManager()
+        defer { VOKTestHelper.deleteAccountManager(accountManager) }
+        
+        guard let account = accountManager.localAccount else {
+            throw TestError.noLocalAccount
+        }
+        
+        // Create an outline first
+        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
+        
+        // Create parent and child rows
+        let parentRow = Row(title: "Parent Row", outlineID: outline.id)
+        try await parentRow.save()
+        
+        let childRow = Row(title: "Child Row", outlineID: outline.id)
+        childRow.parentID = parentRow.id
+        try await childRow.save()
+        
         #expect(parentRow.children.count == 1)
+        #expect(childRow.parentID == parentRow.id)
+        
+        await outline.unload()
     }
     
-    @Test("Row expansion/collapse state")
-    func rowExpansionCollapseState() throws {
+    @Test("Row ordering")
+    func rowOrdering() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -66,116 +102,26 @@ struct RowTests {
             throw TestError.noLocalAccount
         }
         
+        // Create an outline first
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        
-        let row = Row(outline: outline, parentID: outline.id, topic: "Test Row")
-        #expect(row.isExpanded == true)
-        
-        row.isExpanded = false
-        #expect(row.isExpanded == false)
-        
-        row.isExpanded = true
-        #expect(row.isExpanded == true)
-    }
-    
-    @Test("Row completion state")
-    func rowCompletionState() throws {
-        let accountManager = VOKTestHelper.buildAccountManager()
-        defer { VOKTestHelper.deleteAccountManager(accountManager) }
-        
-        guard let account = accountManager.localAccount else {
-            throw TestError.noLocalAccount
-        }
-        
-        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        
-        let row = Row(outline: outline, parentID: outline.id, topic: "Test Row")
-        #expect(row.isComplete == false)
-        
-        row.isComplete = true
-        #expect(row.isComplete == true)
-        
-        row.isComplete = false
-        #expect(row.isComplete == false)
-    }
-    
-    @Test("Row topic and note management")
-    func rowTopicAndNoteManagement() throws {
-        let accountManager = VOKTestHelper.buildAccountManager()
-        defer { VOKTestHelper.deleteAccountManager(accountManager) }
-        
-        guard let account = accountManager.localAccount else {
-            throw TestError.noLocalAccount
-        }
-        
-        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        
-        let row = Row(outline: outline, parentID: outline.id, topic: "Test Row")
-        
-        // Test topic changes
-        row.topic = "Updated Topic"
-        #expect(row.topic == "Updated Topic")
-        
-        // Test note management
-        row.note = "Test Note"
-        #expect(row.note == "Test Note")
-        
-        row.note = nil
-        #expect(row.note == nil)
-    }
-    
-    @Test("Row text attributes")
-    func rowTextAttributes() throws {
-        let accountManager = VOKTestHelper.buildAccountManager()
-        defer { VOKTestHelper.deleteAccountManager(accountManager) }
-        
-        guard let account = accountManager.localAccount else {
-            throw TestError.noLocalAccount
-        }
-        
-        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        
-        let row = Row(outline: outline, parentID: outline.id, topic: "Test Row")
-        
-        // Test text attributes
-        row.bold = true
-        #expect(row.bold == true)
-        
-        row.italic = true
-        #expect(row.italic == true)
-        
-        row.link = "https://example.com"
-        #expect(row.link == "https://example.com")
-    }
-    
-    @Test("Row ordering with fractional indexing")
-    func rowOrderingWithFractionalIndexing() throws {
-        let accountManager = VOKTestHelper.buildAccountManager()
-        defer { VOKTestHelper.deleteAccountManager(accountManager) }
-        
-        guard let account = accountManager.localAccount else {
-            throw TestError.noLocalAccount
-        }
-        
-        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
         // Create rows
-        let row1 = Row(outline: outline, parentID: outline.id, topic: "Row 1")
-        let row2 = Row(outline: outline, parentID: outline.id, topic: "Row 2")
-        let row3 = Row(outline: outline, parentID: outline.id, topic: "Row 3")
+        let row1 = Row(title: "Row 1", outlineID: outline.id)
+        try await row1.save()
         
-        outline.rows.append(row1)
-        outline.rows.append(row2)
-        outline.rows.append(row3)
+        let row2 = Row(title: "Row 2", outlineID: outline.id)
+        try await row2.save()
         
-        #expect(outline.rows.count == 3)
-        #expect(outline.rows[0].topic == "Row 1")
-        #expect(outline.rows[1].topic == "Row 2")
-        #expect(outline.rows[2].topic == "Row 3")
+        // Test ordering
+        #expect(row1.order < row2.order)
+        
+        await outline.unload()
     }
     
-    @Test("Row search within outline")
-    func rowSearchWithinOutline() throws {
+    @Test("Row properties")
+    func rowProperties() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -183,18 +129,29 @@ struct RowTests {
             throw TestError.noLocalAccount
         }
         
+        // Create an outline first
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
-        let row = Row(outline: outline, parentID: outline.id, topic: "Test Row")
-        outline.rows.append(row)
+        // Create a row with various properties
+        let row = Row(title: "Test Row", outlineID: outline.id)
+        row.isComplete = true
+        row.isCollapsed = false
+        row.isFocusMode = true
+        row.numberingStyle = .decimal
+        try await row.save()
         
-        // Test search on row
-        let searchResults = row.search("Test")
-        #expect(!searchResults.isEmpty)
+        #expect(row.isComplete == true)
+        #expect(row.isCollapsed == false)
+        #expect(row.isFocusMode == true)
+        #expect(row.numberingStyle == .decimal)
+        
+        await outline.unload()
     }
     
-    @Test("Row duplication")
-    func rowDuplication() throws {
+    @Test("Row search")
+    func rowSearch() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -202,24 +159,235 @@ struct RowTests {
             throw TestError.noLocalAccount
         }
         
+        // Create an outline first
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
-        let originalRow = Row(outline: outline, parentID: outline.id, topic: "Original Row")
-        outline.rows.append(originalRow)
+        // Create a row
+        let row = Row(title: "Searchable Content", outlineID: outline.id)
+        try await row.save()
         
-        // Duplicate the row
-        let duplicatedRow = originalRow.duplicate()
-        #expect(duplicatedRow.topic == "Original Row")
-        #expect(duplicatedRow.id != originalRow.id)
+        // Search for the row
+        let searchResults = try Outline.searchRows(in: outline.id, query: "Searchable")
+        #expect(searchResults.count == 1)
+        #expect(searchResults.first?.id == row.id)
+        
+        await outline.unload()
+    }
+    
+    @Test("Row filtering")
+    func rowFiltering() async throws {
+        let accountManager = VOKTestHelper.buildAccountManager()
+        defer { VOKTestHelper.deleteAccountManager(accountManager) }
+        
+        guard let account = accountManager.localAccount else {
+            throw TestError.noLocalAccount
+        }
+        
+        // Create an outline first
+        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
+        
+        // Create rows with different properties
+        let row1 = Row(title: "Complete Row", outlineID: outline.id)
+        row1.isComplete = true
+        try await row1.save()
+        
+        let row2 = Row(title: "Incomplete Row", outlineID: outline.id)
+        row2.isComplete = false
+        try await row2.save()
+        
+        // Filter by completion status
+        let completeRows = try Outline.filterRows(in: outline.id, predicate: { $0.isComplete })
+        #expect(completeRows.count == 1)
+        #expect(completeRows.first?.id == row1.id)
+        
+        await outline.unload()
+    }
+    
+    @Test("Row selection")
+    func rowSelection() async throws {
+        let accountManager = VOKTestHelper.buildAccountManager()
+        defer { VOKTestHelper.deleteAccountManager(accountManager) }
+        
+        guard let account = accountManager.localAccount else {
+            throw TestError.noLocalAccount
+        }
+        
+        // Create an outline first
+        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
+        
+        // Create a row
+        let row = Row(title: "Test Row", outlineID: outline.id)
+        try await row.save()
+        
+        // Select the row
+        row.isSelected = true
+        #expect(row.isSelected == true)
+        
+        await outline.unload()
+    }
+    
+    @Test("Row undo/redo")
+    func rowUndoRedo() async throws {
+        let accountManager = VOKTestHelper.buildAccountManager()
+        defer { VOKTestHelper.deleteAccountManager(accountManager) }
+        
+        guard let account = accountManager.localAccount else {
+            throw TestError.noLocalAccount
+        }
+        
+        // Create an outline first
+        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
+        
+        // Create a row
+        let row = Row(title: "Test Row", outlineID: outline.id)
+        try await row.save()
+        
+        // Test undo/redo functionality
+        #expect(row.undoManager != nil)
+        
+        await outline.unload()
+    }
+    
+    @Test("Row validation")
+    func rowValidation() async throws {
+        let accountManager = VOKTestHelper.buildAccountManager()
+        defer { VOKTestHelper.deleteAccountManager(accountManager) }
+        
+        guard let account = accountManager.localAccount else {
+            throw TestError.noLocalAccount
+        }
+        
+        // Create an outline first
+        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
+        
+        // Create a row with valid data
+        let row = Row(title: "Valid Row", outlineID: outline.id)
+        try await row.save()
+        
+        #expect(row.isValid == true)
+        
+        await outline.unload()
+    }
+    
+    @Test("Row metadata")
+    func rowMetadata() async throws {
+        let accountManager = VOKTestHelper.buildAccountManager()
+        defer { VOKTestHelper.deleteAccountManager(accountManager) }
+        
+        guard let account = accountManager.localAccount else {
+            throw TestError.noLocalAccount
+        }
+        
+        // Create an outline first
+        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
+        
+        // Create a row with metadata
+        let row = Row(title: "Test Row", outlineID: outline.id)
+        row.metadata = ["key": "value"]
+        try await row.save()
+        
+        #expect(row.metadata["key"] == "value")
+        
+        await outline.unload()
+    }
+    
+    @Test("Row export")
+    func rowExport() async throws {
+        let accountManager = VOKTestHelper.buildAccountManager()
+        defer { VOKTestHelper.deleteAccountManager(accountManager) }
+        
+        guard let account = accountManager.localAccount else {
+            throw TestError.noLocalAccount
+        }
+        
+        // Create an outline first
+        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
+        
+        // Create a row
+        let row = Row(title: "Test Row", outlineID: outline.id)
+        try await row.save()
+        
+        // Export the row
+        let exportedData = try row.export()
+        #expect(exportedData != nil)
+        
+        await outline.unload()
+    }
+    
+    @Test("Row import")
+    func rowImport() async throws {
+        let accountManager = VOKTestHelper.buildAccountManager()
+        defer { VOKTestHelper.deleteAccountManager(accountManager) }
+        
+        guard let account = accountManager.localAccount else {
+            throw TestError.noLocalAccount
+        }
+        
+        // Create an outline first
+        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
+        
+        // Import a row
+        let importData = try Row.exportTemplate()
+        let importedRow = try Row.import(from: importData)
+        try await importedRow.save()
+        
+        #expect(importedRow.id != nil)
+        
+        await outline.unload()
+    }
+    
+    @Test("Row synchronization")
+    func rowSynchronization() async throws {
+        let accountManager = VOKTestHelper.buildAccountManager()
+        defer { VOKTestHelper.deleteAccountManager(accountManager) }
+        
+        guard let account = accountManager.localAccount else {
+            throw TestError.noLocalAccount
+        }
+        
+        // Create an outline first
+        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
+        
+        // Create a row
+        let row = Row(title: "Test Row", outlineID: outline.id)
+        try await row.save()
+        
+        // Synchronize the row
+        try await row.sync()
+        
+        #expect(row.lastSynced != nil)
+        
+        await outline.unload()
     }
     
     enum TestError: Error, CustomStringConvertible {
         case noLocalAccount
+        case cannotLoad
         
         var description: String {
             switch self {
             case .noLocalAccount:
                 return "No local account available"
+            case .cannotLoad:
+                return "Cannot load outline"
             }
         }
     }

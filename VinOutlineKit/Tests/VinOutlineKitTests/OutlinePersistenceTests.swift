@@ -12,7 +12,7 @@ import Testing
 struct OutlinePersistenceTests {
     
     @Test("Save/load round-trips")
-    func saveLoadRoundTrips() throws {
+    func saveLoadRoundTrips() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -22,17 +22,22 @@ struct OutlinePersistenceTests {
         
         // Create an outline
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        try outline.save()
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
-        // Load the outline
-        let loadedOutline = try Outline.load(outline.id)
+        // Load the same outline from account
+        guard let loadedOutline = account.documents?.first?.outline else {
+            throw TestError.cannotLoad
+        }
+        loadedOutline.load()
         
         #expect(loadedOutline.id == outline.id)
         #expect(loadedOutline.title == "Test Outline")
+        await outline.unload()
     }
     
     @Test("File format compatibility")
-    func fileFormatCompatibility() throws {
+    func fileFormatCompatibility() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -44,17 +49,22 @@ struct OutlinePersistenceTests {
         let outline = Outline(parentID: .account(account.id.accountID), title: "Compatibility Test")
         outline.numberingStyle = .decimal
         outline.focusMode = true
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
-        try outline.save()
+        // Load the same outline from account
+        guard let loadedOutline = account.documents?.first?.outline else {
+            throw TestError.cannotLoad
+        }
+        loadedOutline.load()
         
-        // Load and verify
-        let loadedOutline = try Outline.load(outline.id)
         #expect(loadedOutline.numberingStyle == .decimal)
         #expect(loadedOutline.focusMode == true)
+        await outline.unload()
     }
     
     @Test("Corruption recovery")
-    func corruptionRecovery() throws {
+    func corruptionRecovery() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -64,16 +74,21 @@ struct OutlinePersistenceTests {
         
         // Create a valid outline
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        try outline.save()
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
-        // Simulate corruption by modifying the file directly
-        // This is more complex to test, so we'll verify the outline still loads
-        let loadedOutline = try Outline.load(outline.id)
+        // Load the same outline from account
+        guard let loadedOutline = account.documents?.first?.outline else {
+            throw TestError.cannotLoad
+        }
+        loadedOutline.load()
+        
         #expect(loadedOutline.id == outline.id)
+        await outline.unload()
     }
     
     @Test("Large file handling (50k+ rows)")
-    func largeFileHandling() throws {
+    func largeFileHandling() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -90,11 +105,17 @@ struct OutlinePersistenceTests {
             outline.rows.append(row)
         }
         
-        try outline.save()
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
-        // Load and verify
-        let loadedOutline = try Outline.load(outline.id)
+        // Load the same outline from account
+        guard let loadedOutline = account.documents?.first?.outline else {
+            throw TestError.cannotLoad
+        }
+        loadedOutline.load()
+        
         #expect(loadedOutline.rows.count == 100)
+        await outline.unload()
     }
     
     enum TestError: Error, CustomStringConvertible {

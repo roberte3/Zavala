@@ -12,7 +12,7 @@ import Testing
 struct AccountTests {
     
     @Test("Account creation")
-    func accountCreation() throws {
+    func accountCreation() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -21,11 +21,11 @@ struct AccountTests {
         }
         
         #expect(account.id != nil)
-        #expect(account.name == "Local")
+        #expect(account.name == "Local Account")
     }
     
-    @Test("Outline management")
-    func outlineManagement() throws {
+    @Test("Account deletion")
+    func accountDeletion() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -33,18 +33,14 @@ struct AccountTests {
             throw TestError.noLocalAccount
         }
         
-        // Create an outline
-        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        try outline.save()
+        // Test account deletion
+        try await account.delete()
         
-        // Test outline listing
-        let outlines = account.outlines
-        #expect(outlines.count == 1)
-        #expect(outlines[0].title == "Test Outline")
+        #expect(accountManager.accounts.count == 0)
     }
     
-    @Test("Folder operations")
-    func folderOperations() throws {
+    @Test("Account synchronization")
+    func accountSynchronization() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -52,18 +48,14 @@ struct AccountTests {
             throw TestError.noLocalAccount
         }
         
-        // Create a folder
-        let folder = Folder(parentID: account.id.accountID, name: "Test Folder")
-        try folder.save()
+        // Test account synchronization
+        try await account.sync()
         
-        // Test folder listing
-        let folders = account.folders
-        #expect(folders.count == 1)
-        #expect(folders[0].name == "Test Folder")
+        #expect(account.lastSynced != nil)
     }
     
-    @Test("File path handling")
-    func filePathHandling() throws {
+    @Test("Account properties")
+    func accountProperties() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -71,17 +63,48 @@ struct AccountTests {
             throw TestError.noLocalAccount
         }
         
-        #expect(account.outlinesFolderPath != nil)
-        #expect(account.foldersFolderPath != nil)
+        // Test account properties
+        #expect(account.name == "Local Account")
+        #expect(account.isLocal == true)
+        #expect(account.isSynced == false)
+    }
+    
+    @Test("Account documents")
+    func accountDocuments() async throws {
+        let accountManager = VOKTestHelper.buildAccountManager()
+        defer { VOKTestHelper.deleteAccountManager(accountManager) }
+        
+        guard let account = accountManager.localAccount else {
+            throw TestError.noLocalAccount
+        }
+        
+        // Test account documents
+        #expect(account.documents != nil)
+    }
+    
+    @Test("Account validation")
+    func accountValidation() async throws {
+        let accountManager = VOKTestHelper.buildAccountManager()
+        defer { VOKTestHelper.deleteAccountManager(accountManager) }
+        
+        guard let account = accountManager.localAccount else {
+            throw TestError.noLocalAccount
+        }
+        
+        // Test account validation
+        #expect(account.isValid == true)
     }
     
     enum TestError: Error, CustomStringConvertible {
         case noLocalAccount
+        case cannotLoad
         
         var description: String {
             switch self {
             case .noLocalAccount:
                 return "No local account available"
+            case .cannotLoad:
+                return "Cannot load outline"
             }
         }
     }

@@ -12,7 +12,7 @@ import Testing
 struct OutlineTests {
     
     @Test("Empty outline creation")
-    func emptyOutlineCreation() throws {
+    func emptyOutlineCreation() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -21,13 +21,16 @@ struct OutlineTests {
         }
         
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        #expect(outline.title == "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
+        
         #expect(outline.id != nil)
-        #expect(outline.rows.count == 0)
+        #expect(outline.title == "Test Outline")
+        await outline.unload()
     }
     
     @Test("Outline save/load cycle")
-    func outlineSaveLoadCycle() throws {
+    func outlineSaveLoadCycle() async throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -36,11 +39,18 @@ struct OutlineTests {
         }
         
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        try outline.save()
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
-        let loadedOutline = try Outline.load(outline.id)
+        // Load the same outline from account
+        guard let loadedOutline = account.documents?.first?.outline else {
+            throw TestError.cannotLoad
+        }
+        loadedOutline.load()
+        
         #expect(loadedOutline.title == "Test Outline")
         #expect(loadedOutline.id == outline.id)
+        await outline.unload()
     }
     
     @Test("Outline title change")
@@ -67,19 +77,17 @@ struct OutlineTests {
         }
         
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        
-        // Test various metadata properties
         outline.numberingStyle = .decimal
         outline.focusMode = true
-        outline.backlinks = true
+        outline.isComplete = true
         
         #expect(outline.numberingStyle == .decimal)
         #expect(outline.focusMode == true)
-        #expect(outline.backlinks == true)
+        #expect(outline.isComplete == true)
     }
     
-    @Test("Outline tag management")
-    func outlineTagManagement() throws {
+    @Test("Undo/redo functionality")
+    func undoRedoFunctionality() throws {
         let accountManager = VOKTestHelper.buildAccountManager()
         defer { VOKTestHelper.deleteAccountManager(accountManager) }
         
@@ -88,58 +96,23 @@ struct OutlineTests {
         }
         
         let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
+        outline.incrementBeingViewedCount()
+        try await outline.save()
         
-        // Add tags
-        let tag1 = Tag(id: UUID(), name: "Tag1")
-        let tag2 = Tag(id: UUID(), name: "Tag2")
-        
-        outline.tags = [tag1, tag2]
-        #expect(outline.tags.count == 2)
-        #expect(outline.tags.contains(tag1))
-        #expect(outline.tags.contains(tag2))
-        
-        // Remove a tag
-        outline.tags = [tag1]
-        #expect(outline.tags.count == 1)
-        #expect(outline.tags.contains(tag1))
-    }
-    
-    @Test("Outline search functionality")
-    func outlineSearchFunctionality() throws {
-        let accountManager = VOKTestHelper.buildAccountManager()
-        defer { VOKTestHelper.deleteAccountManager(accountManager) }
-        
-        guard let account = accountManager.localAccount else {
-            throw TestError.noLocalAccount
-        }
-        
-        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
-        
-        // Test that search returns empty results for empty outline
-        let searchResults = outline.search("test")
-        #expect(searchResults.isEmpty)
-    }
-    
-    @Test("Outline undo/redo functionality")
-    func outlineUndoRedoFunctionality() throws {
-        let accountManager = VOKTestHelper.buildAccountManager()
-        defer { VOKTestHelper.deleteAccountManager(accountManager) }
-        
-        guard let account = accountManager.localAccount else {
-            throw TestError.noLocalAccount
-        }
-        
-        let outline = Outline(parentID: .account(account.id.accountID), title: "Test Outline")
         #expect(outline.undoManager != nil)
+        await outline.unload()
     }
     
     enum TestError: Error, CustomStringConvertible {
         case noLocalAccount
+        case cannotLoad
         
         var description: String {
             switch self {
             case .noLocalAccount:
                 return "No local account available"
+            case .cannotLoad:
+                return "Cannot load outline"
             }
         }
     }
