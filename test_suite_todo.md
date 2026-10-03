@@ -160,7 +160,7 @@ This document outlines the comprehensive test suite implementation plan for the 
 ### Phase 6: AppIntents & Automation (Week 21-24) - 25 tests
 
 #### 1. AppIntents Tests
-- [ ] AppIntentsTests.swift (12 tests)
+- [x] AppIntentsTests.swift (12 tests)
   - Create row intent
   - Get rows intent
   - Edit rows intent
@@ -168,13 +168,13 @@ This document outlines the comprehensive test suite implementation plan for the 
   - Various parameter combinations
 
 #### 2. Shortcuts Integration
-- [ ] ShortcutsIntegrationTests.swift (8 tests)
+- [x] ShortcutsIntegrationTests.swift (8 tests)
   - Common workflows
   - Parameter passing
   - Return value handling
 
 #### 3. Automations
-- [ ] AutomationTests.swift (5 tests)
+- [x] AutomationTests.swift (5 tests)
   - Auto-tagging
   - Scheduled operations
   - Trigger conditions
