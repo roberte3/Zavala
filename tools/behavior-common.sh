@@ -1,6 +1,6 @@
 # Shared settings for the behavior suite scripts. Sourced, not executed.
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
 BEHAVIORS_FILE="$REPO_ROOT/planning/behaviors/BEHAVIORS.md"
 MUTATIONS_DIR="$REPO_ROOT/planning/behaviors/mutations"
 

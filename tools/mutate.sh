@@ -22,7 +22,7 @@ source "$(dirname "$0")/behavior-common.sh"
 applied_patch=""
 revert() {
 	if [ -n "$applied_patch" ]; then
-		git -C "$REPO_ROOT" apply -R "$applied_patch" || echo "!! Could not revert $applied_patch; fix the working tree by hand." >&2
+		git -C "$REPO_ROOT" apply --whitespace=nowarn -R "$applied_patch" || echo "!! Could not revert $applied_patch; fix the working tree by hand." >&2
 		applied_patch=""
 	fi
 }
@@ -43,11 +43,11 @@ for id in "$@"; do
 	if [ ! -f "$patch" ]; then
 		echo "$id  BROKEN    no mutation patch at ${patch#$REPO_ROOT/}"; all_killed=1; continue
 	fi
-	if ! git -C "$REPO_ROOT" apply --check "$patch" 2>/dev/null; then
+	if ! git -C "$REPO_ROOT" apply --whitespace=nowarn --check "$patch" 2>/dev/null; then
 		echo "$id  BROKEN    patch does not apply to the current tree"; all_killed=1; continue
 	fi
 
-	git -C "$REPO_ROOT" apply "$patch" && applied_patch="$patch"
+	git -C "$REPO_ROOT" apply --whitespace=nowarn "$patch" && applied_patch="$patch"
 	output="$(run_tests "$scheme" "$MAC_DESTINATION" "-only-testing:$scheme/$test_ref")"
 	revert
 

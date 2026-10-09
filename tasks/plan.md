@@ -19,7 +19,7 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 ### Phase 1: Foundation and first slice
 - [x] Task 1: Outline snapshot DSL and its own tests
 - [x] Task 2: Inventory files, mutation tool, and L1 behavior report
-- [ ] Task 3: Indent/outdent slice, end to end (ED-01x)
+- [x] Task 3: Indent/outdent slice, end to end (ED-01x)
 
 ### Checkpoint A: Quality bar review (you)
 - [ ] You read the indent/outdent tests and inventory entries and confirm "this is the quality I want", or say what to change. Nothing else is built until then.
