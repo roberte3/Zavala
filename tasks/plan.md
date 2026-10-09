@@ -44,7 +44,7 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [x] Task 9: Delete rows
 - [x] Checkpoint D
   - 2026-10-09: report all green on Mac and iPad (2:12). Random mutations ED-075, ED-055, ED-014: all killed.
-- [ ] Task 10: Move up/down
+- [x] Task 10: Move up/down
 - [ ] Task 11: Collapse/expand (single, all, effect on hidden children)
 - [ ] Task 12: Complete/uncomplete
 - [ ] Checkpoint E

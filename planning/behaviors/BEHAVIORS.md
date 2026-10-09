@@ -86,12 +86,12 @@ Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-090 | Move Up (Ctrl-Cmd-↑) swaps a row, with its children, with the sibling above it | L1 | — | uncovered |
-| ED-091 | Move Down (Ctrl-Cmd-↓) swaps a row, with its children, with the sibling below it | L1 | — | uncovered |
-| ED-092 | Move Up is unavailable for a first child and Move Down for a last child; rows never move to another parent this way | L1 | — | uncovered |
-| ED-093 | Moving several adjacent siblings up or down moves them together, keeping their order | L1 | — | uncovered |
-| ED-094 | Move Up/Down is unavailable when the selected rows have different parents | L1 | — | uncovered |
-| ED-095 | After Move Up/Down the cursor stays at the same position in the moved row | L2 | — | uncovered |
+| ED-090 | Move Up (Ctrl-Cmd-↑) swaps a row, with its children, with the sibling above it | L1 | MoveRowBehaviors/ed090() | covered · verified 2026-10-09 |
+| ED-091 | Move Down (Ctrl-Cmd-↓) swaps a row, with its children, with the sibling below it | L1 | MoveRowBehaviors/ed091() | covered · verified 2026-10-09 |
+| ED-092 | Move Up is unavailable for a first child and Move Down for a last child; rows never move to another parent this way | L1 | MoveRowBehaviors/ed092() | covered · verified 2026-10-09 |
+| ED-093 | Moving several adjacent siblings up or down moves them together, keeping their order | L1 | MoveRowBehaviors/ed093() | covered · verified 2026-10-09 |
+| ED-094 | Move Up/Down is unavailable when the selected rows have different parents | L1 | MoveRowBehaviors/ed094() | covered · verified 2026-10-09 |
+| ED-095 | After Move Up/Down the cursor stays at the same position in the moved row | L2 | MoveRowEditorBehaviors/ed095() | covered · verified 2026-10-09 |
 
 ## ED: Editing — Collapse and expand
 
