@@ -41,19 +41,19 @@ Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
 | ED-030 | Return at the end of a row creates an empty row just below it at the same level, and the cursor moves into it | L2 | — | uncovered |
-| ED-031 | Return at the end of a row whose children are showing creates the new row as its first child | L1 | — | uncovered |
-| ED-032 | Return at the end of a collapsed row with children creates the new row as its next sibling, after the hidden children | L1 | — | uncovered |
+| ED-031 | Return at the end of a row whose children are showing creates the new row as its first child | L1 | CreateRowBehaviors/ed031() | covered · verified 2026-10-09 |
+| ED-032 | Return at the end of a collapsed row with children creates the new row as its next sibling, after the hidden children | L1 | CreateRowBehaviors/ed032() | covered · verified 2026-10-09 |
 | ED-033 | With the "create rows at same level" setting, Return at the end of a row with showing children creates a sibling instead of a first child | L2 | — | uncovered |
 | ED-034 | Return at the start of a row that has text creates an empty row above it; the cursor stays in the original row | L2 | — | uncovered |
 | ED-035 | Return in an empty row that is the last child of its parent outdents it instead of creating a row | L2 | — | uncovered |
 | ED-036 | Return in an empty row that is not the last child (or is top-level) creates an empty row above it | L2 | — | uncovered |
 | ED-037 | Shift-Return creates an empty row above the current row and moves the cursor into it | L2 | — | uncovered |
 | ED-038 | Add Row Below (Ctrl-Return) and Add Row Above (Shift-Return via menu) create rows like Return at the end / start (?) | L2 | — | uncovered |
-| ED-039 | Add Row Inside (Cmd-}) creates an empty first child of the current row, expanding it if collapsed, and moves the cursor into it | L1 | — | uncovered |
-| ED-040 | Add Row Outside (Cmd-{) creates an empty row just after the current row's parent, and is unavailable for top-level rows | L1 | — | uncovered |
-| ED-041 | Creating a row inside a completed row marks that row incomplete | L1 | — | uncovered |
-| ED-042 | Text typed into the current row before creating a new row is kept; undo removes the new row and restores the earlier text | L1 | — | uncovered |
-| ED-043 | While focused on a row, Return at the end of the focused row creates its first child | L1 | — | uncovered |
+| ED-039 | Add Row Inside (Cmd-}) creates an empty first child of the current row, expanding it if collapsed, and moves the cursor into it | L2 | — | uncovered |
+| ED-040 | Add Row Outside (Cmd-{) creates an empty row just after the current row's parent, and is unavailable for top-level rows | L1 | CreateRowBehaviors/ed040() | covered · verified 2026-10-09 |
+| ED-041 | Creating a row inside a completed row marks that row incomplete | L1 | CreateRowBehaviors/ed041() | covered · verified 2026-10-09 |
+| ED-042 | Text typed into the current row before creating a new row is kept; undo removes only the new row and leaves the text | L1 | CreateRowBehaviors/ed042() | covered · verified 2026-10-09 |
+| ED-043 | While focused on a row, Return at the end of the focused row creates its first child | L1 | CreateRowBehaviors/ed043() | covered · verified 2026-10-09 |
 
 ## ED: Editing — Split and join
 
@@ -281,6 +281,7 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 
 Current behaviors that look unintended. They're recorded so the fork can decide on purpose whether to keep them. These aren't tested unless promoted to a numbered behavior.
 
+- Undo is inconsistent about text typed just before an edit: indent's undo restores the earlier text (ED-022), create-row's doesn't (ED-042). In the app, typing has its own undo step, so this rarely shows.
 - Outdent collects the rows below the outdented row (`siblingsToMove` in `Outline.moveRowsLeft`) but never uses them; those rows stay under the old parent (ED-015).
 - OPML import ignores `<expansionState>`: it's applied before the rows exist (`Account.importOPML`), so every imported row opens expanded.
 

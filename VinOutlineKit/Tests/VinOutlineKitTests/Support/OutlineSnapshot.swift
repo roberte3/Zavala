@@ -7,6 +7,7 @@
 //
 //  DSL, two spaces per level:
 //      - Topic              a row
+//      -                    an empty row
 //      - [x] Topic          a completed row
 //      - (+) Topic          a collapsed row
 //      - [x] (+) Topic      both, always in this order
@@ -73,22 +74,23 @@ enum OutlineSnapshot {
 				continue
 			}
 
-			guard content.hasPrefix("- ") else {
+			guard content == "-" || content.hasPrefix("- ") else {
 				throw ParseError(line: lineNumber, message: "expected \"- \" or \"> \"")
 			}
 			guard level <= path.count else {
 				throw ParseError(line: lineNumber, message: "indented more than one level past the previous row")
 			}
 
-			var rest = content.dropFirst(2)
+			// Markers may end the line (trailing spaces are trimmed), e.g. "- [x]" is a completed empty row.
+			var rest = content.dropFirst(min(2, content.count))
 			var node = Node(topic: "")
-			if rest.hasPrefix("[x] ") {
+			if rest == "[x]" || rest.hasPrefix("[x] ") {
 				node.isComplete = true
-				rest = rest.dropFirst(4)
+				rest = rest.dropFirst(min(4, rest.count))
 			}
-			if rest.hasPrefix("(+) ") {
+			if rest == "(+)" || rest.hasPrefix("(+) ") {
 				node.isCollapsed = true
-				rest = rest.dropFirst(4)
+				rest = rest.dropFirst(min(4, rest.count))
 			}
 			node.topic = String(rest)
 
@@ -119,7 +121,7 @@ enum OutlineSnapshot {
 			if node.isComplete { line += "[x] " }
 			if node.isCollapsed { line += "(+) " }
 			line += node.topic
-			lines.append(line)
+			lines.append(line.replacingOccurrences(of: "\\s+$", with: "", options: .regularExpression))
 			for noteLine in node.note {
 				lines.append(indent + "  " + (noteLine.isEmpty ? ">" : "> " + noteLine))
 			}

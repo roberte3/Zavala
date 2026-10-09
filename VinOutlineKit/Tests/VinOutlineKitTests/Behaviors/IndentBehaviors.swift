@@ -309,20 +309,4 @@ final class IndentBehaviors: VOKTestCase {
 						   rows: rows, rowStrings: nil).execute()
 	}
 
-	/// Checks the outline right after an edit, after undo, and after redo.
-	/// `knownUndoBug` names a Zavala bug (ZB-nnn in BEHAVIORS.md) that makes undo restore `before` incorrectly.
-	/// The test fails if that bug is ever fixed, so the fix gets noticed.
-	private func expectEdit(_ outline: Outline, before: String, after: String, knownUndoBug: Comment? = nil, sourceLocation: SourceLocation = #_sourceLocation) {
-		expectOutline(outline, after, sourceLocation: sourceLocation)
-		undoManager.undo()
-		if let knownUndoBug {
-			withKnownIssue(knownUndoBug, sourceLocation: sourceLocation) {
-				expectOutline(outline, before, sourceLocation: sourceLocation)
-			}
-		} else {
-			expectOutline(outline, before, sourceLocation: sourceLocation)
-		}
-		undoManager.redo()
-		expectOutline(outline, after, sourceLocation: sourceLocation)
-	}
 }

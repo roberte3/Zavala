@@ -33,6 +33,12 @@ private let snapshotSamples: [String] = [
 	  - Child
 	""",
 	"""
+	-
+	- [x]
+	- (+)
+	  - Child of an empty collapsed row
+	""",
+	"""
 	- Has note
 	  > first line
 	  >
