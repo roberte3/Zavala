@@ -43,3 +43,15 @@ run_tests() { # scheme destination [extra xcodebuild args...]
 		CODE_SIGNING_ALLOWED=NO \
 		"$@" 2>&1
 }
+
+# Prints compile errors and Swift Testing results from an xcodebuild log, without build or system noise.
+test_results() { # log
+	perl -CSD -Mutf8 -ne '
+		s/\x{200B}//g;
+		if (/^\S.*\.swift:\d+:\d+: error: /) { print; next }
+		$on = 1 if /^◇ Test run started/;
+		next unless $on;
+		next if /^\d{4}-\d\d-\d\d / || /^(◇|↳ Test(ing Library| Run| Target)|↳ Target Platform)/;
+		print if /^(✘|✔|━|↳|  )/ || /^\*\* TEST/;
+	' "$1"
+}

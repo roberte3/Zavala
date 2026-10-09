@@ -3,6 +3,7 @@
 //  VinOutlineKitTests
 //
 //  Builds outlines from an indented text DSL and compares live outlines against it.
+//  Shared by VinOutlineKitTests and ZavalaTests (symlinked); keep it free of target-specific code.
 //
 //  DSL, two spaces per level:
 //      - Topic              a row
@@ -203,60 +204,6 @@ enum OutlineSnapshot {
 			report.append((i < e.count && e[i] == line ? "    " : "  ≠ ") + line)
 		}
 		return report.joined(separator: "\n")
-	}
-}
-
-// MARK: - Test helpers
-
-extension VOKTestCase {
-
-	/// Creates an outline in a fresh temporary account from the DSL. Caller deletes the account manager.
-	@MainActor
-	func makeOutline(_ dsl: String, sourceLocation: SourceLocation = #_sourceLocation) async throws -> (Outline, AccountManager) {
-		let nodes = try OutlineSnapshot.parse(dsl)
-		let accountManager = buildAccountManager()
-		let account = try #require(accountManager.localAccount, sourceLocation: sourceLocation)
-		let document = try await account.importOPML(Data(OutlineSnapshot.opml(nodes).utf8), tags: nil)
-		let outline = try #require(document.outline, sourceLocation: sourceLocation)
-
-		outline.load()
-
-		// OPML import ignores expansionState (it is applied before rows exist), so set collapse state directly.
-		func applyCollapse(_ rows: [Row], _ nodes: [OutlineSnapshot.Node]) {
-			for (row, node) in zip(rows, nodes) {
-				row.isExpanded = !node.isCollapsed
-				applyCollapse(row.rows, node.children)
-			}
-		}
-		applyCollapse(outline.rows, nodes)
-
-		outline.prepareForViewing()
-		outline.incrementBeingViewedCount()
-
-		if undoManager == nil {
-			undoManager = UndoManager()
-		}
-
-		#expect(OutlineSnapshot.nodes(from: outline) == nodes,
-				"Fixture did not load as written:\n\(OutlineSnapshot.render(OutlineSnapshot.nodes(from: outline)))",
-				sourceLocation: sourceLocation)
-		return (outline, accountManager)
-	}
-
-	/// Records a failure, showing both trees, unless the outline matches the DSL exactly.
-	@MainActor
-	func expectOutline(_ outline: Outline, _ expected: String, sourceLocation: SourceLocation = #_sourceLocation) {
-		let actual = OutlineSnapshot.render(OutlineSnapshot.nodes(from: outline))
-		let normalizedExpected: String
-		do {
-			normalizedExpected = try OutlineSnapshot.normalize(expected)
-		} catch {
-			Issue.record(error, sourceLocation: sourceLocation)
-			return
-		}
-		if let report = OutlineSnapshot.diff(expected: normalizedExpected, actual: actual) {
-			Issue.record(Comment(rawValue: report), sourceLocation: sourceLocation)
-		}
 	}
 }
 

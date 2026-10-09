@@ -22,7 +22,7 @@ Unless noted, undo restores the outline exactly and redo re-applies the edit; ev
 |---|---|---|---|---|
 | ED-010 | Indenting a row (Tab) makes it the last child of the row above it, bringing its children along | L1 | IndentBehaviors/ed010() | covered · verified 2026-10-09 |
 | ED-011 | Indenting the first row at its level does nothing, and Indent is unavailable for it | L1 | IndentBehaviors/ed011() | covered · verified 2026-10-09 |
-| ED-012 | After Tab, the cursor stays at the same character position in the moved row | L2 | — | uncovered |
+| ED-012 | After Tab, the cursor stays at the same character position in the moved row | L2 | IndentEditorBehaviors/ed012() | covered · verified 2026-10-09 |
 | ED-013 | Indenting several adjacent rows makes them all children of the row above, in their original order | L1 | IndentBehaviors/ed013() | covered · verified 2026-10-09 |
 | ED-014 | Indenting a row under a collapsed row expands that row so the moved row stays visible | L1 | IndentBehaviors/ed014() | covered · verified 2026-10-09 |
 | ED-015 | Outdenting a row (Shift-Tab) moves it, with its children, to just after its parent; rows below it stay under the old parent | L1 | IndentBehaviors/ed015() | covered · verified 2026-10-09 |

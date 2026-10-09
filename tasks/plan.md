@@ -26,10 +26,11 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 
 ### Phase 2: Editor-level tests (highest technical risk)
 - [x] Task 4: `ZavalaTests` hosted target with isolated app state
-- [ ] Task 5: L2 spike: Tab in a real `EditorViewController`, cursor checked, on Mac and iPad
+- [x] Task 5: L2 spike: Tab in a real `EditorViewController`, cursor checked, on Mac and iPad
 
 ### Checkpoint B
-- [ ] L1 and L2 green on both destinations; report covers both layers; L2 run time noted
+- [x] L1 and L2 green on both destinations; report covers both layers; L2 run time noted
+  - 2026-10-09: full report (L1+L2, Mac+iPad, warm build) 91s. L2 itself: ~0.8s Mac, ~1.6s iPad; 10/10 consecutive runs passed.
 
 ### Phase 3: Full P1 inventory
 - [ ] Task 6: Draft every P1 behavior sentence (all `uncovered`)
