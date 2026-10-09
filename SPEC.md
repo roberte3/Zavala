@@ -13,7 +13,7 @@ The user is the maintainer of the Embark-on-Mac fork. The suite exists so they c
 | P | Area | Examples |
 |---|---|---|
 | 1 | Outline editing & UI core | create/delete rows, indent/outdent, move up/down, collapse/expand (single and all), split/join on Return/Delete, notes, complete/uncomplete, cut/copy/paste/duplicate, drag-drop, keyboard navigation and focus, undo/redo of all of the above |
-| 2 | Settings | defaults, and how each setting changes editor behavior |
+| 2 | Settings, search/replace, tags | setting defaults and how each setting changes editor behavior; find/replace in an outline; adding, removing, and filtering by tags |
 | 3 | Sync / CloudKit | low priority, because this area will be heavily reworked |
 
 Mac (Catalyst) is the primary target. iPad (simulator) runs the same L1/L2 tests from the start; L3 is Mac-only.
@@ -204,6 +204,7 @@ DSL markers: `- ` is a row, two spaces per level, `[x]` means complete, `(+)` me
 2. L2 drives the editor code directly (not XCUITest-first).
 3. Start from latest upstream. Earlier attempt saved on `first-attempt`.
 4. iPad simulator runs L1/L2 from the start.
+5. Search/replace and tags are P2.
 
 ## Open Questions
 
