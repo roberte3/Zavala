@@ -209,7 +209,7 @@ final class IndentBehaviors: VOKTestCase {
 
 	// MARK: Automatic completion
 
-	@Test("ED-019 Indenting an incomplete row under a completed row marks that row incomplete; undo moves the row back but leaves it incomplete")
+	@Test("ED-019 Indenting an incomplete row under a completed row marks that row incomplete")
 	func ed019() async throws {
 		let (outline, accountManager) = try await makeOutline("""
 			- [x] A
@@ -225,13 +225,10 @@ final class IndentBehaviors: VOKTestCase {
 			""", after: """
 			- A
 			  - B
-			""", afterUndo: """
-			- A
-			- B
-			""")
+			""", knownUndoBug: "ZB-001 Undo doesn't reverse automatic completion changes made by indent")
 	}
 
-	@Test("ED-020 Indenting a completed row under an incomplete row whose children are then all complete marks that row complete; undo moves the row back but leaves it complete")
+	@Test("ED-020 Indenting a completed row under an incomplete row whose children are then all complete marks that row complete")
 	func ed020() async throws {
 		let (outline, accountManager) = try await makeOutline("""
 			- A
@@ -250,11 +247,7 @@ final class IndentBehaviors: VOKTestCase {
 			- [x] A
 			  - [x] A1
 			  - [x] B
-			""", afterUndo: """
-			- [x] A
-			  - [x] A1
-			- [x] B
-			""")
+			""", knownUndoBug: "ZB-001 Undo doesn't reverse automatic completion changes made by indent")
 	}
 
 	@Test("ED-021 Outdenting the last incomplete child of a row whose other children are complete marks that row complete")
@@ -317,11 +310,18 @@ final class IndentBehaviors: VOKTestCase {
 	}
 
 	/// Checks the outline right after an edit, after undo, and after redo.
-	/// `afterUndo` is only for behaviors where Zavala's undo does not fully restore `before`.
-	private func expectEdit(_ outline: Outline, before: String, after: String, afterUndo: String? = nil, sourceLocation: SourceLocation = #_sourceLocation) {
+	/// `knownUndoBug` names a Zavala bug (ZB-nnn in BEHAVIORS.md) that makes undo restore `before` incorrectly.
+	/// The test fails if that bug is ever fixed, so the fix gets noticed.
+	private func expectEdit(_ outline: Outline, before: String, after: String, knownUndoBug: Comment? = nil, sourceLocation: SourceLocation = #_sourceLocation) {
 		expectOutline(outline, after, sourceLocation: sourceLocation)
 		undoManager.undo()
-		expectOutline(outline, afterUndo ?? before, sourceLocation: sourceLocation)
+		if let knownUndoBug {
+			withKnownIssue(knownUndoBug, sourceLocation: sourceLocation) {
+				expectOutline(outline, before, sourceLocation: sourceLocation)
+			}
+		} else {
+			expectOutline(outline, before, sourceLocation: sourceLocation)
+		}
 		undoManager.redo()
 		expectOutline(outline, after, sourceLocation: sourceLocation)
 	}

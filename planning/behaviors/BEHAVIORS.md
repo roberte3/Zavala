@@ -6,7 +6,7 @@ The source of truth for what the behavior suite protects. See `SPEC.md` for the 
 - **Behavior** is one sentence about what the user sees, not about code.
 - **Layer:** L1 model/command (`VinOutlineKitTests`), L2 editor (`ZavalaTests`), L3 smoke (`ZavalaUITests`).
 - **Test:** `Suite/function()`, as `-only-testing` takes it.
-- **Status:** `uncovered`, `covered · verified <date>` (its mutation in `mutations/<ID>.patch` failed the test), or `diverged → DV-nnn`.
+- **Status:** `uncovered`, `covered · verified <date>` (its mutation in `mutations/<ID>.patch` failed the test), or `diverged → DV-nnn`. A `· known bug ZB-nnn` suffix means part of the test is wrapped in `withKnownIssue`.
 
 Tools: `tools/behavior-report.sh` (what's broken), `tools/mutate.sh <ID>` (prove the test can fail).
 
@@ -29,10 +29,20 @@ Unless noted, undo restores the outline exactly and redo re-applies the edit; ev
 | ED-016 | Outdenting a top-level row does nothing, and Outdent is unavailable for it | L1 | IndentBehaviors/ed016() | covered · verified 2026-10-09 |
 | ED-017 | Outdenting several sibling rows keeps their order, placed just after their old parent | L1 | IndentBehaviors/ed017() | covered · verified 2026-10-09 |
 | ED-018 | Outdenting a row together with one of its own children moves only the row; the child stays inside it | L1 | IndentBehaviors/ed018() | covered · verified 2026-10-09 |
-| ED-019 | Indenting an incomplete row under a completed row marks that row incomplete; undo moves the row back but leaves it incomplete | L1 | IndentBehaviors/ed019() | covered · verified 2026-10-09 |
-| ED-020 | Indenting a completed row under an incomplete row whose children are then all complete marks that row complete; undo moves the row back but leaves it complete | L1 | IndentBehaviors/ed020() | covered · verified 2026-10-09 |
+| ED-019 | Indenting an incomplete row under a completed row marks that row incomplete | L1 | IndentBehaviors/ed019() | covered · verified 2026-10-09 · known bug ZB-001 |
+| ED-020 | Indenting a completed row under an incomplete row whose children are then all complete marks that row complete | L1 | IndentBehaviors/ed020() | covered · verified 2026-10-09 · known bug ZB-001 |
 | ED-021 | Outdenting the last incomplete child of a row whose other children are complete marks that row complete | L1 | IndentBehaviors/ed021() | covered · verified 2026-10-09 |
 | ED-022 | Indenting while editing a row keeps its new text; undo restores both the position and the earlier text | L1 | IndentBehaviors/ed022() | covered · verified 2026-10-09 |
+
+---
+
+# Known Zavala bugs
+
+Places where Zavala behaves wrongly. The test asserts the correct behavior and wraps the wrong part in `withKnownIssue("ZB-nnn …")`, so the suite stays green. If the fork fixes the bug, that test fails with "Known issue was not recorded". Then remove the `withKnownIssue`, mark the bug fixed here, and add a divergence entry.
+
+| ID | Bug | Behaviors | Status |
+|---|---|---|---|
+| ZB-001 | Undo doesn't reverse automatic completion changes made by indent: undo moves the row back but the new parent keeps its changed completion. (Outdent's undo does reverse it, ED-021.) | ED-019, ED-020 | open |
 
 ---
 
@@ -40,7 +50,6 @@ Unless noted, undo restores the outline exactly and redo re-applies the edit; ev
 
 Current behaviors that look unintended. They're recorded so the fork can decide on purpose whether to keep them. These aren't tested unless promoted to a numbered behavior.
 
-- Undo doesn't reverse automatic completion changes made by indent (ED-019, ED-020). Outdent's undo does (ED-021).
 - Outdent collects the rows below the outdented row (`siblingsToMove` in `Outline.moveRowsLeft`) but never uses them; those rows stay under the old parent (ED-015).
 - OPML import ignores `<expansionState>`: it's applied before the rows exist (`Account.importOPML`), so every imported row opens expanded.
 

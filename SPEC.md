@@ -37,6 +37,7 @@ The earlier attempt failed because its tests didn't check behavior anyone cared 
 4. **Undo is part of the behavior.** Every editing behavior that can be undone also asserts that undo restores the exact prior snapshot and redo re-applies it.
 5. **Go through stable entry points.** Tests use commands, `EditorViewController` actions, or key commands, never private internals. That way they keep working through refactors that preserve the behavior.
 6. **No tautologies.** No test that only exercises a mock, a getter, an initializer, or restates the implementation.
+7. **Zavala bugs are asserted correctly and marked as known.** When Zavala behaves wrongly, the test asserts the correct behavior and wraps the failing part in `withKnownIssue("ZB-nnn …")`, with the bug listed under "Known Zavala bugs" in `BEHAVIORS.md`. Quirks that are odd but not wrong are tested as they are (decided 2026-10-09).
 
 ## Tech Stack
 
