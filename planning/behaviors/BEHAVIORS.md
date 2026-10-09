@@ -110,14 +110,14 @@ Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-130 | Complete (Cmd-Return) marks the current row complete; pressing it again marks it incomplete | L2 | — | uncovered |
-| ED-131 | Completing a row doesn't change its children's completion | L1 | — | uncovered |
-| ED-132 | Completing the last incomplete child of a row marks that row complete too | L1 | — | uncovered |
-| ED-133 | Marking a child incomplete marks its completed parent incomplete too | L1 | — | uncovered |
-| ED-134 | With several rows selected, Complete marks them all complete if any is incomplete; otherwise it marks them all incomplete | L2 | — | uncovered |
-| ED-135 | With completed rows hidden, completing the current row hides it and moves the cursor to the row above | L2 | — | uncovered |
-| ED-136 | Hide Completed hides completed rows and their children; turning it off shows them again | L1 | — | uncovered |
-| ED-137 | Turn Filter On (Shift-Cmd-H) switches the Hide Completed and Hide Notes choices on and off together, without forgetting which ones were chosen | L1 | — | uncovered |
+| ED-130 | Complete (Cmd-Return) marks the current row complete; pressing it again marks it incomplete | L2 | CompleteEditorBehaviors/ed130() | covered · verified 2026-10-09 |
+| ED-131 | Completing a row doesn't change its children's completion | L1 | CompleteBehaviors/ed131() | covered · verified 2026-10-09 |
+| ED-132 | Completing the last incomplete child of a row marks that row complete too | L1 | CompleteBehaviors/ed132() | covered · verified 2026-10-09 |
+| ED-133 | Marking a child incomplete marks its completed parent incomplete too | L1 | CompleteBehaviors/ed133() | covered · verified 2026-10-09 |
+| ED-134 | With several rows selected, Complete marks them all complete if any is incomplete; otherwise it marks them all incomplete | L2 | CompleteEditorBehaviors/ed134() | covered · verified 2026-10-09 · known bug ZB-009 |
+| ED-135 | With completed rows hidden, completing the current row hides it and moves the cursor to the row above | L2 | CompleteEditorBehaviors/ed135() | covered · verified 2026-10-09 |
+| ED-136 | With the filter on, completed rows are hidden together with their children; turning the filter off shows them again | L1 | CompleteBehaviors/ed136() | covered · verified 2026-10-09 |
+| ED-137 | Turn Filter On (Shift-Cmd-H) switches the Hide Completed and Hide Notes choices on and off together, without forgetting which ones were chosen | L1 | CompleteBehaviors/ed137() | covered · verified 2026-10-09 |
 
 ## ED: Editing — Notes and in-row text
 
@@ -282,6 +282,7 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-006 | Undo of a delete changes the completion of the restored rows' parents: putting back a completed child marks its parent complete, and putting back an incomplete child marks a completed parent incomplete. Undo doesn't restore the earlier completion (same family as ZB-001). | ED-075 | open |
 | ZB-007 | After deleting several rows in row-selection mode, the selection lands at a different place from run to run. `DeleteRowCommand` keeps the rows in a `Set`, so "the first deleted row" is whichever comes out first. Intermittent: the test marks it `isIntermittent`. | ED-074 | open |
 | ZB-008 | Collapse All in Outline, or Option-clicking a disclosure triangle, while the cursor is in a row it hides leaves nothing focused: the cursor is gone. Plain Collapse moves the cursor to the end of the collapsed row (`EditorViewController.collapse(rows:)`); `collapseAll(containers:)` has no such step. | ED-117 | open |
+| ZB-009 | Undo of Complete marks every row it was given incomplete, including rows that were already complete. `CompleteCommand.undo` calls `uncomplete(rows:)` on all of them instead of only those it changed. | ED-134 | open |
 
 ---
 

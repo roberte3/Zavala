@@ -153,7 +153,7 @@ Each task below has the same shape:
 - [x] **Checkpoint D:** all green both destinations; spot-run 3 random mutations
 - [x] Task 10: Move up/down: within siblings, across parents, boundaries
 - [x] Task 11: Collapse/expand: single, all, collapsing hides descendants, actions on collapsed rows
-- [ ] Task 12: Complete/uncomplete: Cmd-Return, children, hide-completed interaction
+- [x] Task 12: Complete/uncomplete: Cmd-Return, children, hide-completed interaction
 - [ ] **Checkpoint E:** all green; spot-run 3 random mutations
 - [ ] Task 13: Notes: create/delete note, Option-Return newline, navigating topic⇄note
 - [ ] Task 14: Cut, copy, paste, duplicate: subtree preserved, paste position, pasting plain text vs rows
