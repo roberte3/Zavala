@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Runs the behavior suite and reports failures as behaviors.
+#
+#   tools/behavior-report.sh            Mac and iPad
+#   tools/behavior-report.sh --mac      Mac only
+#   tools/behavior-report.sh --ipad     iPad only
+#
+# Output: "all green", or one line per broken behavior:
+#   ED-010 · Tab indents a row under its previous sibling… · Mac
+# Failing tests without a behavior ID (e.g. upstream tests) are listed separately.
+#
+# Exit status: 0 all green, 1 failures, 2 a build or run error.
+
+set -uo pipefail
+source "$(dirname "$0")/behavior-common.sh"
+
+# Layers that exist so far. Add L2 (Task 5) and L3 (Task 19) here.
+LAYERS="L1"
+
+destinations=()
+case "${1:-}" in
+	--mac)  destinations=("Mac") ;;
+	--ipad) destinations=("iPad") ;;
+	"")     destinations=("Mac" "iPad") ;;
+	*) echo "usage: tools/behavior-report.sh [--mac|--ipad]" >&2; exit 2 ;;
+esac
+
+broken=""
+unmapped=""
+errors=""
+
+for platform in "${destinations[@]}"; do
+	if [ "$platform" = "Mac" ]; then destination="$MAC_DESTINATION"; else destination="$IPAD_DESTINATION"; fi
+	for layer in $LAYERS; do
+		# L3 smoke flows are Mac-only.
+		[ "$layer" = "L3" ] && [ "$platform" != "Mac" ] && continue
+		scheme="$(scheme_for_layer "$layer")"
+		echo "… $layer on $platform" >&2
+
+		log="$DERIVED_DATA/report-$layer-$platform.log"
+		mkdir -p "$DERIVED_DATA"
+		run_tests "$scheme" "$destination" > "$log"
+
+		if ! grep -qE "Test run with [0-9]+ tests?" "$log"; then
+			errors+="$layer on $platform: build failed or tests didn't run (log: ${log#$REPO_ROOT/})"$'\n'
+			continue
+		fi
+
+		# Swift Testing prints: ✘ Test "Display name" failed after …   or   ✘ Test name() failed after …
+		# Lines may start with zero-width spaces; the run summary ("✘ Test run with …") isn't a test.
+		parsed=0
+		while IFS= read -r name; do
+			[ -z "$name" ] && continue
+			parsed=$((parsed + 1))
+			id="$(echo "$name" | grep -oE '^[A-Z]{2,3}-[0-9]{3}')"
+			if [ -n "$id" ]; then
+				sentence="$(inventory_field "$(inventory_row "$id")" 2)"
+				broken+="$id · ${sentence:-<not in BEHAVIORS.md>} · $platform"$'\n'
+			else
+				unmapped+="$name · $layer · $platform"$'\n'
+			fi
+		done < <(perl -CSD -Mutf8 -ne '
+				s/\x{200B}//g;
+				next if /^✘ Test run with /;
+				print(($1 // $2), "\n") if /^✘ Test (?:"(.*)"|(\S+)) failed after/;
+			' "$log" | sort -u)
+
+		# Never report green when the run itself failed.
+		if [ $parsed -eq 0 ] && grep -q '^\*\* TEST FAILED \*\*' "$log"; then
+			errors+="$layer on $platform: run failed but no failing test could be parsed (log: ${log#$REPO_ROOT/})"$'\n'
+		fi
+	done
+done
+
+status=0
+if [ -n "$errors" ]; then
+	echo "RUN ERRORS"; printf '%s' "$errors"; echo; status=2
+fi
+if [ -n "$broken" ]; then
+	echo "BROKEN BEHAVIORS"; printf '%s' "$broken" | sort; echo; [ $status -eq 0 ] && status=1
+fi
+if [ -n "$unmapped" ]; then
+	echo "FAILING TESTS WITHOUT A BEHAVIOR ID"; printf '%s' "$unmapped" | sort; echo; [ $status -eq 0 ] && status=1
+fi
+[ $status -eq 0 ] && echo "all green (${destinations[*]}; layers: $LAYERS)"
+exit $status
