@@ -39,7 +39,7 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [ ] You edit, cut, or add behavior sentences. This list defines what "covered" means for P1.
 
 ### Phase 4: P1 coverage (one area per task)
-- [ ] Task 7: Create rows (Return, Shift-Return, inside/outside/before/after)
+- [x] Task 7: Create rows (Return, Shift-Return, inside/outside/before/after)
 - [ ] Task 8: Split and join (Return mid-text, Delete at start)
 - [ ] Task 9: Delete rows
 - [ ] Checkpoint D

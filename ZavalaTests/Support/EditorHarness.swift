@@ -49,7 +49,11 @@ final class EditorHarness {
 
 		editor.open(outline)
 		applyCollapse(outline.rows, nodes)
+		OutlineSnapshot.clearEmptyTopics(outline.rows)
 		editor.edit()
+
+		editor.undoManager?.groupsByEvent = false
+		editor.undoManager?.removeAllActions()
 
 		let harness = EditorHarness(outline: outline, editor: editor, window: window, account: account, document: document)
 		try await harness.waitUntil("the editor is on screen with a cell for every visible row", sourceLocation: sourceLocation) {
@@ -101,21 +105,78 @@ final class EditorHarness {
 
 	// MARK: Keyboard
 
-	/// Dispatches the key command the editor offers for this key, the way a key press reaches it.
-	/// Records a failure if the editor doesn't offer the key right now.
+	/// Types text into the focused row the way the keyboard does, so Return ("\n") and Tab go through
+	/// the row's own handling.
+	func type(_ text: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		let textView = try #require(focusedTextView, "Nothing has keyboard focus", sourceLocation: sourceLocation)
+		// Keyboard input asks the delegate first; that's where rows handle Return and Tab.
+		await event {
+			let allowed = textView.delegate?.textView?(textView, shouldChangeTextIn: textView.selectedRange, replacementText: text) ?? true
+			if allowed {
+				textView.insertText(text)
+			}
+		}
+	}
+
+	/// The Delete key (delete backward) in the focused row.
+	func deleteBackward(sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		let textView = try #require(focusedTextView, "Nothing has keyboard focus", sourceLocation: sourceLocation)
+		await event {
+			textView.deleteBackward()
+		}
+	}
+
+	/// Dispatches the key command offered for this key by the focused view or any responder above it
+	/// (row text view, editor, …), the way a key press reaches it.
+	/// Records a failure if nothing offers the key right now.
 	func press(_ input: String, _ modifiers: UIKeyModifierFlags = [], sourceLocation: SourceLocation = #_sourceLocation) async throws {
-		let command = try #require(
-			editor.keyCommands?.first(where: { $0.input == input && $0.modifierFlags == modifiers }),
-			"The editor offers no key command for \(Self.describe(input, modifiers)) right now",
-			sourceLocation: sourceLocation)
-		let action = try #require(command.action, sourceLocation: sourceLocation)
-		let handled = UIApplication.shared.sendAction(action, to: nil, from: command, for: nil)
-		#expect(handled, "No responder handled \(Self.describe(input, modifiers))", sourceLocation: sourceLocation)
-		await settle()
+		let command = try #require(offeredKeyCommand(input, modifiers),
+								   "Nothing offers a key command for \(Self.describe(input, modifiers)) right now",
+								   sourceLocation: sourceLocation)
+		try await send(command, sourceLocation: sourceLocation)
+	}
+
+	/// Presses a menu shortcut, as defined on the app's menu commands, and checks it reaches a responder.
+	func pressMenu(_ input: String, _ modifiers: UIKeyModifierFlags = [], sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		let menuCommands = Mirror(reflecting: appDelegate!).children.compactMap { $0.value as? UIKeyCommand }
+		let command = try #require(menuCommands.first(where: { $0.input == input && $0.modifierFlags == modifiers }),
+								   "No menu command uses \(Self.describe(input, modifiers))",
+								   sourceLocation: sourceLocation)
+		try await send(command, sourceLocation: sourceLocation)
 	}
 
 	func offersKey(_ input: String, _ modifiers: UIKeyModifierFlags = []) -> Bool {
-		editor.keyCommands?.contains(where: { $0.input == input && $0.modifierFlags == modifiers }) ?? false
+		offeredKeyCommand(input, modifiers) != nil
+	}
+
+	private func offeredKeyCommand(_ input: String, _ modifiers: UIKeyModifierFlags) -> UIKeyCommand? {
+		var responder: UIResponder? = focusedTextView ?? editor
+		while let current = responder {
+			if let command = current.keyCommands?.first(where: { $0.input == input && $0.modifierFlags == modifiers }) {
+				return command
+			}
+			responder = current.next
+		}
+		return nil
+	}
+
+	private func send(_ command: UIKeyCommand, sourceLocation: SourceLocation) async throws {
+		let action = try #require(command.action, sourceLocation: sourceLocation)
+		await event {
+			let handled = UIApplication.shared.sendAction(action, to: nil, from: command, for: nil)
+			#expect(handled, "No responder handled \(Self.describe(command.input ?? "", command.modifierFlags))", sourceLocation: sourceLocation)
+		}
+	}
+
+	private var focusedTextView: UITextView? {
+		func find(_ view: UIView) -> UITextView? {
+			if let textView = view as? UITextView, textView.isFirstResponder { return textView }
+			for subview in view.subviews {
+				if let found = find(subview) { return found }
+			}
+			return nil
+		}
+		return find(window)
 	}
 
 	private static func describe(_ input: String, _ modifiers: UIKeyModifierFlags) -> String {
@@ -126,7 +187,7 @@ final class EditorHarness {
 		if modifiers.contains(.shift) { parts.append("Shift") }
 		switch input {
 		case "\t": parts.append("Tab")
-		case "\r": parts.append("Return")
+		case "\r", "\n": parts.append("Return")
 		case UIKeyCommand.inputEscape: parts.append("Esc")
 		default: parts.append(input)
 		}
@@ -134,6 +195,25 @@ final class EditorHarness {
 	}
 
 	// MARK: Waiting
+
+	/// Runs one simulated key press as its own user event, with its own undo group, as in the app.
+	/// (In the app UIKit groups undo by run-loop event; a test never finishes an event, so the harness
+	/// turns that off in `open` and groups explicitly here.)
+	/// UIKit's text system can also leave a typing group open; an event boundary closes every open group.
+	private func event(_ body: () throws -> Void) async rethrows {
+		closeUndoGroups()
+		editor.undoManager?.beginUndoGrouping()
+		defer { closeUndoGroups() }
+		try body()
+		await settle()
+	}
+
+	private func closeUndoGroups() {
+		guard let undoManager = editor.undoManager else { return }
+		while undoManager.groupingLevel > 0 {
+			undoManager.endUndoGrouping()
+		}
+	}
 
 	/// Lets pending UI work (collection view updates, responder changes) run.
 	func settle() async {

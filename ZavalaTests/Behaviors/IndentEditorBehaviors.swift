@@ -36,16 +36,3 @@ struct IndentEditorBehaviors {
 		await editor.close()
 	}
 }
-
-/// Same comparison as VinOutlineKitTests' expectOutline, for editor tests.
-@MainActor
-func expectOutline(_ outline: Outline, _ expected: String, sourceLocation: SourceLocation = #_sourceLocation) {
-	let actual = OutlineSnapshot.render(OutlineSnapshot.nodes(from: outline))
-	do {
-		if let report = OutlineSnapshot.diff(expected: try OutlineSnapshot.normalize(expected), actual: actual) {
-			Issue.record(Comment(rawValue: report), sourceLocation: sourceLocation)
-		}
-	} catch {
-		Issue.record(error, sourceLocation: sourceLocation)
-	}
-}

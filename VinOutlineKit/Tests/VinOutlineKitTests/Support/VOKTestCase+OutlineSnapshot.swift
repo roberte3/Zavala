@@ -28,6 +28,7 @@ extension VOKTestCase {
 			}
 		}
 		applyCollapse(outline.rows, nodes)
+		OutlineSnapshot.clearEmptyTopics(outline.rows)
 
 		outline.prepareForViewing()
 		outline.incrementBeingViewedCount()

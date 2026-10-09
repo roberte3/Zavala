@@ -69,6 +69,20 @@ for platform in "${destinations[@]}"; do
 		if [ $parsed -eq 0 ] && grep -q '^\*\* TEST FAILED \*\*' "$log"; then
 			errors+="$layer on $platform: run failed but no failing test could be parsed (log: ${log#$REPO_ROOT/})"$'\n'
 		fi
+
+		# A crash or hang makes xcodebuild relaunch and still print "passed", dropping the test that died.
+		if grep -q 'Restarting after unexpected exit, crash, or test timeout' "$log"; then
+			errors+="$layer on $platform: the test host crashed or timed out and was restarted (log: ${log#$REPO_ROOT/})"$'\n'
+		fi
+		while IFS= read -r name; do
+			[ -z "$name" ] && continue
+			errors+="$layer on $platform: \"$name\" started but never finished"$'\n'
+		done < <(perl -CSD -Mutf8 -ne '
+				s/\x{200B}//g;
+				if (/^◇ Test "(.*)" started\./) { $started{$1} = 1 }
+				elsif (/^\S+ Test "(.*?)"(?: with \d+ test cases?)? (passed|failed|skipped)/) { $done{$1} = 1 }
+				END { print "$_\n" for grep { !$done{$_} } sort keys %started }
+			' "$log")
 	done
 done
 

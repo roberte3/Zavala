@@ -40,16 +40,16 @@ Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-030 | Return at the end of a row creates an empty row just below it at the same level, and the cursor moves into it | L2 | — | uncovered |
+| ED-030 | Return at the end of a row creates an empty row just below it at the same level, and the cursor moves into it | L2 | CreateRowEditorBehaviors/ed030() | covered · verified 2026-10-09 |
 | ED-031 | Return at the end of a row whose children are showing creates the new row as its first child | L1 | CreateRowBehaviors/ed031() | covered · verified 2026-10-09 |
 | ED-032 | Return at the end of a collapsed row with children creates the new row as its next sibling, after the hidden children | L1 | CreateRowBehaviors/ed032() | covered · verified 2026-10-09 |
-| ED-033 | With the "create rows at same level" setting, Return at the end of a row with showing children creates a sibling instead of a first child | L2 | — | uncovered |
-| ED-034 | Return at the start of a row that has text creates an empty row above it; the cursor stays in the original row | L2 | — | uncovered |
-| ED-035 | Return in an empty row that is the last child of its parent outdents it instead of creating a row | L2 | — | uncovered |
-| ED-036 | Return in an empty row that is not the last child (or is top-level) creates an empty row above it | L2 | — | uncovered |
-| ED-037 | Shift-Return creates an empty row above the current row and moves the cursor into it | L2 | — | uncovered |
-| ED-038 | Add Row Below (Ctrl-Return) and Add Row Above (Shift-Return via menu) create rows like Return at the end / start (?) | L2 | — | uncovered |
-| ED-039 | Add Row Inside (Cmd-}) creates an empty first child of the current row, expanding it if collapsed, and moves the cursor into it | L2 | — | uncovered |
+| ED-033 | With the "create rows at same level" setting, Return at the end of a row with showing children creates a sibling instead of a first child | L2 | CreateRowEditorBehaviors/ed033() | covered · verified 2026-10-09 |
+| ED-034 | Return at the start of a row that has text creates an empty row above it; the cursor stays in the original row | L2 | CreateRowEditorBehaviors/ed034() | covered · verified 2026-10-09 |
+| ED-035 | Return in an empty row that is the last child of its parent outdents it instead of creating a row | L2 | CreateRowEditorBehaviors/ed035() | covered · verified 2026-10-09 · known bug ZB-002 |
+| ED-036 | Return in an empty row that is not the last child (or is top-level) creates an empty row above it | L2 | CreateRowEditorBehaviors/ed036() | covered · verified 2026-10-09 |
+| ED-037 | Shift-Return creates an empty row above the current row and moves the cursor into it | L2 | CreateRowEditorBehaviors/ed037() | covered · verified 2026-10-09 |
+| ED-038 | Add Row Below (Ctrl-Return) creates an empty row below the current row and Add Row Above (Shift-Return) one above; both move the cursor into it | L2 | CreateRowEditorBehaviors/ed038() | covered · verified 2026-10-09 |
+| ED-039 | Add Row Inside (Cmd-}) creates an empty first child of the current row, expanding it if collapsed, and moves the cursor into it | L2 | CreateRowEditorBehaviors/ed039() | covered · verified 2026-10-09 |
 | ED-040 | Add Row Outside (Cmd-{) creates an empty row just after the current row's parent, and is unavailable for top-level rows | L1 | CreateRowBehaviors/ed040() | covered · verified 2026-10-09 |
 | ED-041 | Creating a row inside a completed row marks that row incomplete | L1 | CreateRowBehaviors/ed041() | covered · verified 2026-10-09 |
 | ED-042 | Text typed into the current row before creating a new row is kept; undo removes only the new row and leaves the text | L1 | CreateRowBehaviors/ed042() | covered · verified 2026-10-09 |
@@ -274,6 +274,7 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ID | Bug | Behaviors | Status |
 |---|---|---|---|
 | ZB-001 | Undo doesn't reverse automatic completion changes made by indent: undo moves the row back but the new parent keeps its changed completion. (Outdent's undo does reverse it, ED-021.) | ED-019, ED-020 | open |
+| ZB-002 | Return in an empty last child outdents it only if the row never had text. Once text was typed and deleted, Return creates another empty row above instead, because the outdent check (`Outline.shouldMoveLeftOnReturn`) requires no topic at all rather than an empty one. | ED-035 | open |
 
 ---
 

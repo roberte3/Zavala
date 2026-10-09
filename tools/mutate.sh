@@ -54,9 +54,10 @@ for id in "$@"; do
 	log="$DERIVED_DATA/mutate-$id.log"
 	mkdir -p "$DERIVED_DATA" && printf '%s\n' "$output" > "$log"
 
-	if echo "$output" | grep -qE "✘ Test \"$id .*\" (failed|recorded an issue)"; then
+	# Search the file, not a pipe: grep -q exits early and pipefail would turn that into "no match".
+	if grep -qE "✘ Test \"$id .*\" (failed|recorded an issue)" "$log"; then
 		echo "$id  KILLED"
-	elif echo "$output" | grep -qE "✔ Test \"$id .*\" passed"; then
+	elif grep -qE "(✔|━) Test \"$id .*\" passed" "$log"; then
 		echo "$id  SURVIVED  test passed with the behavior broken"; all_killed=1
 	else
 		echo "$id  BROKEN    build failed or test didn't run (log: ${log#$REPO_ROOT/})"; all_killed=1

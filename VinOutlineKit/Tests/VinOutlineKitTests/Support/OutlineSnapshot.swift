@@ -7,7 +7,7 @@
 //
 //  DSL, two spaces per level:
 //      - Topic              a row
-//      -                    an empty row
+//      -                    an empty row (no text at all, like a row just created in the app)
 //      - [x] Topic          a completed row
 //      - (+) Topic          a collapsed row
 //      - [x] (+) Topic      both, always in this order
@@ -131,6 +131,16 @@ enum OutlineSnapshot {
 		return lines.joined(separator: "\n")
 	}
 
+	/// Imported empty rows get an empty topic, but rows created in the app have none, and Zavala treats the
+	/// two differently (ZB-002). Fixtures use the app's form.
+	@MainActor
+	static func clearEmptyTopics(_ rows: [Row]) {
+		for row in rows {
+			if row.topic?.length == 0 { row.topic = nil }
+			clearEmptyTopics(row.rows)
+		}
+	}
+
 	@MainActor
 	static func nodes(from outline: Outline) -> [Node] {
 		func node(from row: Row) -> Node {
@@ -215,7 +225,7 @@ extension Outline {
 	func row(titled title: String, sourceLocation: SourceLocation = #_sourceLocation) throws -> Row {
 		var matches = [Row]()
 		func visit(_ row: Row) {
-			if row.topic?.string == title { matches.append(row) }
+			if (row.topic?.string ?? "") == title { matches.append(row) }
 			row.rows.forEach(visit)
 		}
 		rows.forEach(visit)
