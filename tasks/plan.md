@@ -25,7 +25,7 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [ ] You read the indent/outdent tests and inventory entries and confirm "this is the quality I want", or say what to change. Nothing else is built until then.
 
 ### Phase 2: Editor-level tests (highest technical risk)
-- [ ] Task 4: `ZavalaTests` hosted target with isolated app state
+- [x] Task 4: `ZavalaTests` hosted target with isolated app state
 - [ ] Task 5: L2 spike: Tab in a real `EditorViewController`, cursor checked, on Mac and iPad
 
 ### Checkpoint B

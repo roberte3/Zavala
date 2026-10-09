@@ -14,8 +14,8 @@
 set -uo pipefail
 source "$(dirname "$0")/behavior-common.sh"
 
-# Layers that exist so far. Add L2 (Task 5) and L3 (Task 19) here.
-LAYERS="L1"
+# Layers that exist so far. Add L3 (Task 19) here.
+LAYERS="L1 L2"
 
 destinations=()
 case "${1:-}" in

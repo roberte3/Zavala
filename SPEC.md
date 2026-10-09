@@ -44,6 +44,7 @@ The earlier attempt failed because its tests didn't check behavior anyone cared 
 - Swift 6, Swift Testing (`import Testing`, `@Test`, `#expect`, `#require`). XCTest is used only where XCUITest requires it.
 - Xcode 27 beta at `/Applications/Xcode-beta.app` (`xcode-select` currently points at the Command Line Tools, so commands set `DEVELOPER_DIR`).
 - VinOutlineKit (local SPM package, imports UIKit, so on the Mac its tests run under **Mac Catalyst**).
+- Upstream's Siri integration (`AppendTextToNoteAppIntent.swift`) needs a newer SDK than Xcode 27A5209h. It's excluded on this machine only, via `EXCLUDED_SOURCE_FILE_NAMES` in the untracked `../SharedXcodeSettings/DeveloperSettings.xcconfig`. Remove that line after updating Xcode (decided 2026-10-09).
 - Dependencies are pinned by `Zavala.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`. A bare `swift test` resolves fresh `main` branches that don't compile on Xcode 27 beta, so don't use it.
 
 ## Commands
