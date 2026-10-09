@@ -54,6 +54,8 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [ ] Task 16: Group and sort rows
 - [ ] Task 17: Keyboard navigation and focus (L2-heavy)
 - [ ] Task 18: Multi-step undo/redo sequences
+- [ ] Task 18a: Text formatting
+- [ ] Task 18b: Title and tags field
 - [ ] Checkpoint G
 - [ ] Task 19: L3 smoke flows (~10, Mac)
 - [ ] Task 20: P1 completion audit
@@ -62,7 +64,7 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [ ] All spec success criteria 1–5 met for P1
 
 ### Phase 5: Settings (P2) and sync (P3)
-- [ ] Task 21: P2 inventory (settings, search/replace, tags), then plan its coverage tasks
+- [ ] Task 21: P2 inventory (settings, search/replace, tags, links, images, numbering, zoom, history, Open Quickly, backlinks, lock, print, export, share), then plan its coverage tasks
 - [ ] Task 22: Sync/CloudKit inventory only (P3)
 
 ## Parallelization

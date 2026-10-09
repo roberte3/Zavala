@@ -184,22 +184,43 @@ Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not 
 | ED-251 | After undoing a sequence, redo re-applies each step in order, ending at the exact edited outline | L1 | — | uncovered |
 | ED-252 | Typing in a row and then a structural edit undo separately: the first undo reverts the structure, the next reverts the typing (?) | L2 | — | uncovered |
 
+## ED: Editing — Text formatting
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-270 | Bold (Cmd-B) toggles bold on the selected text in a topic or note | L2 | — | uncovered |
+| ED-271 | Italic (Cmd-I) toggles italic on the selected text | L2 | — | uncovered |
+| ED-272 | Code (Ctrl-Opt-Cmd-C) toggles inline code style on the selected text | L2 | — | uncovered |
+| ED-273 | Highlight (Ctrl-Opt-Cmd-H) toggles highlighting on the selected text | L2 | — | uncovered |
+| ED-274 | With no text selected, a formatting command applies to the text typed next (?) | L2 | — | uncovered |
+| ED-275 | Formatting stays with its text when the row is moved, copied, split, or joined | L1 | — | uncovered |
+| ED-276 | Formatting changes are undoable | L2 | — | uncovered |
+
+## ED: Editing — Title and tags field
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-290 | Editing the title row changes the outline's title | L2 | — | uncovered |
+| ED-291 | Return in the title moves the cursor to the tags field (?) | L2 | — | uncovered |
+| ED-292 | Return or Down in the tags field moves the cursor to the first row, creating one if the outline is empty (?) | L2 | — | uncovered |
+| ED-293 | Up from the tags field moves the cursor to the title (?) | L2 | — | uncovered |
+
 ---
 
-# Needs your call (not yet in a priority)
+# P2 — Planned for Task 21
 
-Editing features that aren't named in P1, P2, or P3. At Checkpoint C, put each in P1, P2, or out of scope.
+Recorded at Checkpoint C (2026-10-09); behaviors are drafted in Task 21.
 
-| Feature | Commands | My suggestion |
-|---|---|---|
-| Text formatting | Bold (Cmd-B), Italic (Cmd-I), Code (Ctrl-Opt-Cmd-C), Highlight (Ctrl-Opt-Cmd-H) | P1: part of editing feel |
-| Links | Edit Link (Cmd-K), Copy Row Link, automatic link creation and titles | P2 |
-| Images in rows | Insert Image (Opt-Cmd-I), image zoom | P2 |
-| Outline title and tags field | Editing the title row; moving between title, tags, and first row | P1: the cursor already goes there (ED-233) |
-| Numbering style | Outline numbering display | P2 (setting) |
-| Text zoom | Zoom In/Out/Actual Size (Cmd->/</0?) | P2 (setting) |
-| Back/forward history, Open Quickly | Cmd-[, Cmd-], Shift-Cmd-O | Out: navigation between outlines |
-| Backlinks, Get Info, Lock, Print, Export/Import, Share, Sync | various | Out: not part of the editing core |
+- Settings (each setting's default and its effect on the editor)
+- Search and replace; tags
+- Links (Edit Link, Copy Row Link, automatic link creation and titles); images in rows
+- Numbering style; text zoom
+- Back/forward history; Open Quickly; backlinks
+- Lock; print; export (OPML, Markdown, PDF, HTML output — not the saved file format); share
+
+# P3
+
+- Sync / CloudKit (inventory only)
 
 ---
 
@@ -240,6 +261,8 @@ Every editing command and its behaviors, as the Task 6 cross-check. A command wi
 | Opt-Cmd-→/← Focus In/Out | ED-238–239, ED-043 |
 | Typing · TextChangedCommand | ED-022, ED-042, ED-252 |
 | Undo/Redo | every edit test, ED-250–252 |
+| Cmd-B, Cmd-I, Ctrl-Opt-Cmd-C, Ctrl-Opt-Cmd-H | ED-270–276 |
+| Title row, tags field | ED-233, ED-290–293 |
 | CreateTagCommand, DeleteTagCommand, ReplaceSearchResultCommand | P2 (tags, search/replace) |
 
 ---

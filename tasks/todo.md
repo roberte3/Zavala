@@ -162,6 +162,8 @@ Each task below has the same shape:
 - [ ] Task 16: Group and sort rows
 - [ ] Task 17: Keyboard navigation and focus: arrows/Ctrl-P/N across rows, Escape mode toggle, focus after each structural edit (mostly L2)
 - [ ] Task 18: Multi-step undo/redo: sequences of mixed edits undo back to the exact original, then redo forward
+- [ ] Task 18a: Text formatting (ED-270–276)
+- [ ] Task 18b: Title and tags field (ED-290–293)
 - [ ] **Checkpoint G:** all green; full run under 5 min on both destinations
 
 ### Task 19: L3 smoke flows
@@ -194,5 +196,5 @@ Each task below has the same shape:
 
 ## Phase 5
 
-- [ ] Task 21: P2 inventory (settings, search/replace, tags). Then plan coverage tasks the same way as Phase 4, after your review.
+- [ ] Task 21: P2 inventory (see the P2 list in BEHAVIORS.md). Then plan coverage tasks the same way as Phase 4, after your review.
 - [ ] Task 22: Sync/CloudKit (P3) inventory only, no tests.

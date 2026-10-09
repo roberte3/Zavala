@@ -12,8 +12,8 @@ The user is the maintainer of the Embark-on-Mac fork. The suite exists so they c
 
 | P | Area | Examples |
 |---|---|---|
-| 1 | Outline editing & UI core | create/delete rows, indent/outdent, move up/down, collapse/expand (single and all), split/join on Return/Delete, notes, complete/uncomplete, cut/copy/paste/duplicate, drag-drop, keyboard navigation and focus, undo/redo of all of the above |
-| 2 | Settings, search/replace, tags | setting defaults and how each setting changes editor behavior; find/replace in an outline; adding, removing, and filtering by tags |
+| 1 | Outline editing & UI core | create/delete rows, indent/outdent, move up/down, collapse/expand (single and all), split/join on Return/Delete, notes, complete/uncomplete, cut/copy/paste/duplicate, drag-drop, keyboard navigation and focus, text formatting, title and tags field, undo/redo of all of the above |
+| 2 | Settings, search/replace, tags, links, images, numbering, text zoom, history, Open Quickly, backlinks, lock, print, export, share | setting defaults and how each setting changes editor behavior; find/replace; tags; everything else outside the editing core (decided at Checkpoint C) |
 | 3 | Sync / CloudKit | low priority, because this area will be heavily reworked |
 
 Mac (Catalyst) is the primary target. iPad (simulator) runs the same L1/L2 tests from the start; L3 is Mac-only.
@@ -22,7 +22,7 @@ Embark will be built on a fork of this repo, so the suite lives here and travels
 
 ### Out of scope
 
-- Persistence and file format (being replaced, possibly by Automerge). Tests may use OPML import as a *fixture* loader, but they never assert on file format, save timing, or migration.
+- Persistence and file format (being replaced, possibly by Automerge). Export output (P2) is a separate, user-facing feature and is in scope. Tests may use OPML import as a *fixture* loader, but they never assert on file format, save timing, or migration.
 - iPhone-only behavior.
 - Salvaging tests from the earlier attempt (commits `bc70519e`..`97bdc514`).
 - Upstream contributions. This suite serves the fork.
