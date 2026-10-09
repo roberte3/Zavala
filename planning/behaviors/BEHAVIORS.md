@@ -68,6 +68,7 @@ Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not 
 | ED-056 | Rows with children are never joined into the row above; Delete at their start does nothing | L2 | SplitJoinEditorBehaviors/ed056() | covered · verified 2026-10-09 · known bug ZB-003 |
 | ED-057 | After a join, the cursor sits at the join point | L2 | SplitJoinEditorBehaviors/ed057() | covered · verified 2026-10-09 |
 | ED-058 | Undo of a split restores the single row and its text; undo of a join restores both rows | L1 | SplitJoinBehaviors/ed058() | covered · verified 2026-10-09 |
+| ED-059 | Joining two rows keeps both notes: the lower row's note follows the upper row's | L1 | SplitJoinBehaviors/ed059() | covered · verified 2026-10-09 · known bug ZB-004 |
 
 ## ED: Editing — Deleting rows
 
@@ -237,7 +238,7 @@ Every editing command and its behaviors, as the Task 6 cross-check. A command wi
 | Ctrl-Return Add Row Below, menu Add Row Above | ED-038 |
 | Cmd-} Add Row Inside · CreateRowInsideCommand | ED-039, ED-041 |
 | Cmd-{ Add Row Outside · CreateRowOutsideCommand | ED-040 |
-| Delete (topic) · JoinRowCommand, DeleteRowCommand | ED-054–057, ED-070–071 |
+| Delete (topic) · JoinRowCommand, DeleteRowCommand | ED-054–057, ED-059, ED-070–071 |
 | Shift-Cmd-Delete Delete Rows · DeleteRowCommand | ED-072–074, ED-076 |
 | Cmd-D Delete Completed Rows | ED-075 |
 | Ctrl-Cmd-↑/↓ · MoveRowUpCommand, MoveRowDownCommand | ED-090–095 |
@@ -276,6 +277,7 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-001 | Undo doesn't reverse automatic completion changes made by indent: undo moves the row back but the new parent keeps its changed completion. (Outdent's undo does reverse it, ED-021.) | ED-019, ED-020 | open |
 | ZB-002 | Return in an empty last child outdents it only if the row never had text. Once text was typed and deleted, Return creates another empty row above instead, because the outdent check (`Outline.shouldMoveLeftOnReturn`) requires no topic at all rather than an empty one. | ED-035 | open |
 | ZB-003 | Delete at the start of a row that has children doesn't join it (correct), but Zavala still records a join, so the next Undo inserts that row a second time. The editor checks only that the row above is a sibling; the "no children" check is in `Outline.joinRows`, after `JoinRowCommand` has registered its undo. | ED-056 | open |
+| ZB-004 | Joining rows (Delete at the start of a row) drops the lower row's note; only its text is kept. Undo brings the note back. `Outline.joinRows` updates the upper row's topic and deletes the lower row without carrying its note over. | ED-059 | open |
 
 ---
 
@@ -285,7 +287,6 @@ Current behaviors that look unintended. They're recorded so the fork can decide 
 
 - Undo is inconsistent about text typed just before an edit: indent's undo restores the earlier text (ED-022), create-row's doesn't (ED-042). In the app, typing has its own undo step, so this rarely shows.
 - Outdent collects the rows below the outdented row (`siblingsToMove` in `Outline.moveRowsLeft`) but never uses them; those rows stay under the old parent (ED-015).
-- Joining rows (Delete at the start of a row) drops the lower row's note; only its text is kept. Undo brings the note back. Checked with a throwaway test, not covered by one.
 - Forward Delete at the end of a row joins the next visible row onto it, without the sibling check that Delete uses (`EditorViewController.pressesBegan`). Not in the inventory yet: the harness can't send hardware key presses.
 - OPML import ignores `<expansionState>`: it's applied before the rows exist (`Account.importOPML`), so every imported row opens expanded.
 

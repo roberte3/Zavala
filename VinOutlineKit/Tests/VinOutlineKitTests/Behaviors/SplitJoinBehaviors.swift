@@ -108,6 +108,38 @@ final class SplitJoinBehaviors: VOKTestCase {
 			""")
 	}
 
+	@Test("ED-059 Joining two rows keeps both notes: the lower row's note follows the upper row's")
+	func ed059() async throws {
+		let before = """
+			- Alpha
+			  > alpha note
+			- Bravo
+			  > bravo note
+			"""
+		let after = """
+			- AlphaBravo
+			  > alpha note
+			  > bravo note
+			"""
+		let (outline, accountManager) = try await makeOutline(before)
+		defer { deleteAccountManager(accountManager) }
+
+		JoinRowCommand(actionName: "Join Row", undoManager: undoManager, delegate: self, outline: outline,
+					   topRow: try outline.row(titled: "Alpha"), bottomRow: try outline.row(titled: "Bravo"),
+					   topic: NSAttributedString(string: "AlphaBravo")).execute()
+
+		#expect(outline.rows.map { $0.topic?.string } == ["AlphaBravo"])
+		withKnownIssue("ZB-004 Joining rows drops the lower row's note") {
+			expectOutline(outline, after)
+		}
+		undoManager.undo()
+		expectOutline(outline, before)
+		undoManager.redo()
+		withKnownIssue("ZB-004 Joining rows drops the lower row's note") {
+			expectOutline(outline, after)
+		}
+	}
+
 	// MARK: Helpers
 
 	/// What Return in the middle of a row's text does, with Zavala's default "create rows indented with children" setting.
