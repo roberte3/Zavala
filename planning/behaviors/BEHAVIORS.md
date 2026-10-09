@@ -97,14 +97,14 @@ Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-110 | Collapse (Cmd-0) hides a row's descendants; Expand (Cmd-9) shows them again with their own collapse state intact | L1 | — | uncovered |
-| ED-111 | Collapse and Expand are unavailable for rows without children | L1 | — | uncovered |
-| ED-112 | Collapse All in Row (Opt-Cmd-0) collapses the row and every descendant with children; Expand All in Row (Opt-Cmd-9) expands them all | L1 | — | uncovered |
-| ED-113 | Collapse All in Outline (Ctrl-Cmd-0) and Expand All in Outline (Ctrl-Cmd-9) apply to every row with children | L1 | — | uncovered |
-| ED-114 | Collapse Parent Row (Ctrl-Opt-Cmd-0) collapses the parent of the current row | L2 | — | uncovered |
-| ED-115 | Clicking a row's disclosure triangle toggles it; Option-click applies to all its descendants too (?) | L2 | — | uncovered |
-| ED-116 | Collapse and expand are undoable | L1 | — | uncovered |
-| ED-117 | Collapsing a row while the cursor is in one of its descendants moves the cursor to the collapsed row (?) | L2 | — | uncovered |
+| ED-110 | Collapse (Cmd-0) hides a row's descendants; Expand (Cmd-9) shows them again with their own collapse state intact | L1 | CollapseBehaviors/ed110() | covered · verified 2026-10-09 |
+| ED-111 | Collapse and Expand are unavailable for rows without children | L1 | CollapseBehaviors/ed111() | covered · verified 2026-10-09 |
+| ED-112 | Collapse All in Row (Opt-Cmd-0) collapses the row and every descendant with children; Expand All in Row (Opt-Cmd-9) expands them all | L1 | CollapseBehaviors/ed112() | covered · verified 2026-10-09 |
+| ED-113 | Collapse All in Outline (Ctrl-Cmd-0) and Expand All in Outline (Ctrl-Cmd-9) apply to every row with children | L1 | CollapseBehaviors/ed113() | covered · verified 2026-10-09 |
+| ED-114 | Collapse Parent Row (Ctrl-Opt-Cmd-0) collapses the parent of the current row | L2 | CollapseEditorBehaviors/ed114() | covered · verified 2026-10-09 |
+| ED-115 | Clicking a row's disclosure triangle toggles it; Option-click applies to all its descendants too | L2 | CollapseEditorBehaviors/ed115() | covered · verified 2026-10-09 |
+| ED-116 | Collapse and expand are undoable | L1 | CollapseBehaviors/ed116() | covered · verified 2026-10-09 |
+| ED-117 | Collapsing a row while the cursor is in one of its descendants moves the cursor to the end of the collapsed row | L2 | CollapseEditorBehaviors/ed117() | covered · verified 2026-10-09 · known bug ZB-008 |
 
 ## ED: Editing — Completing rows
 
@@ -281,6 +281,7 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-005 | Undo of deleting a collapsed row puts its hidden descendants at the top of the outline, flattened, and leaves the row without children. `DeleteRowCommand` remembers each deleted row's place by the visible row above it, and hidden rows have none, so undo inserts them at the top. | ED-076 | open |
 | ZB-006 | Undo of a delete changes the completion of the restored rows' parents: putting back a completed child marks its parent complete, and putting back an incomplete child marks a completed parent incomplete. Undo doesn't restore the earlier completion (same family as ZB-001). | ED-075 | open |
 | ZB-007 | After deleting several rows in row-selection mode, the selection lands at a different place from run to run. `DeleteRowCommand` keeps the rows in a `Set`, so "the first deleted row" is whichever comes out first. Intermittent: the test marks it `isIntermittent`. | ED-074 | open |
+| ZB-008 | Collapse All in Outline, or Option-clicking a disclosure triangle, while the cursor is in a row it hides leaves nothing focused: the cursor is gone. Plain Collapse moves the cursor to the end of the collapsed row (`EditorViewController.collapse(rows:)`); `collapseAll(containers:)` has no such step. | ED-117 | open |
 
 ---
 

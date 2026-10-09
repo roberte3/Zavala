@@ -131,6 +131,17 @@ final class EditorHarness {
 		}
 	}
 
+	// MARK: Mouse
+
+	/// Clicks a row's disclosure triangle, with or without Option held.
+	/// (Tests can't build the click's UIEvent, so this enters where the triangle's action hands off to the editor.)
+	func clickDisclosure(of title: String, option: Bool = false, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		let row = try outline.row(titled: title, sourceLocation: sourceLocation)
+		await event {
+			editor.editorRowToggleDisclosure(rowID: row.id, applyToAll: option)
+		}
+	}
+
 	// MARK: Keyboard
 
 	/// Types text into the focused row the way the keyboard does, so Return ("\n") and Tab go through
