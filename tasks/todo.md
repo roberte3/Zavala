@@ -148,7 +148,7 @@ Each task below has the same shape:
 - **Split rule:** if an area has more than about 12 behaviors, it gets split into two tasks before starting.
 
 - [ ] Task 7: Create rows: Return, Shift-Return, create inside/outside/before/after, cursor lands in new row
-- [ ] Task 8: Split and join: Return mid-text splits at cursor; Delete at start joins into previous; formatting kept
+- [x] Task 8: Split and join: Return mid-text splits at cursor; Delete at start joins into previous; formatting kept
 - [ ] Task 9: Delete rows: single/multi, with children, cursor/selection afterward
 - [ ] **Checkpoint D:** all green both destinations; spot-run 3 random mutations
 - [ ] Task 10: Move up/down: within siblings, across parents, boundaries

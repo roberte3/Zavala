@@ -23,10 +23,12 @@ Each entry: **symptom → cause → what to do.**
 - **Imported empty rows aren't "empty" the way app rows are.** An imported row with `text=""` gets an empty-string topic; a row created in the app has no topic (`nil`). Zavala treats these differently: Return outdents only `nil` (ZB-002). With imported empty rows, ED-036 passed for the wrong reason. → Fixtures convert empty topics to `nil` (`OutlineSnapshot.clearEmptyTopics`). To test an emptied row, type text and delete it in the editor.
 - **`row(titled: "")` finds nothing.** It compared `topic?.string`, which is `nil` for empty rows. → It treats a `nil` topic as `""`.
 - **The DSL lives in one file used by both test targets.** `VinOutlineKitTests/Support/OutlineSnapshot.swift` is symlinked into `ZavalaTests/Support/`. Keep that file free of target-specific code; helpers for VinOutlineKitTests go in `VOKTestCase+OutlineSnapshot.swift`, and editor helpers in `ZavalaTests/Support/`.
+- **Formatting isn't in the DSL.** Compare formatted text as Markdown (`markdownRepresentation` from VinMarkdown). Zavala writes italic as `_text_`, not `*text*` (ED-052).
 
 ## 3. The test host (app-hosted `ZavalaTests`)
 
 - **Running the hosted app touches real data.** Without isolation, the app opens the real accounts folder and settings, consumes the share-extension queue, and starts indexing. → `ZAVALA_TEST_HOST=1` (set only by the `ZavalaTests` scheme) switches the app to a temp accounts folder and a throwaway settings store, and skips iCloud, indexing, and the queue (`Zavala/Utility/TestHost.swift`). `HostIsolationTests` checks this on every run; if it fails, trust nothing else.
+- **Collapsed rows still show their children in the editor.** `editor.open` builds the list of visible rows, and `open` used to collapse the fixture's rows after that, so a `(+)` row's children stayed on screen and "the row above" was wrong (ED-054's collapsed case). → `open` rebuilds the visible rows (`outline.prepareForViewing()`) after collapsing. The editor's view isn't loaded yet at that point, so don't touch `collectionView` there.
 - **A setting changed in a test has no effect.** The editor reads some settings once, when it's created (for example `childRowIndent` from `createRows`). → Set the setting *before* `EditorHarness.open`, and restore it in a `defer`.
 
 ## 4. Driving the editor (`EditorHarness`)
@@ -43,6 +45,7 @@ Each entry: **symptom → cause → what to do.**
   - closing a group by hand while automatic grouping is on later crashed the app: "must begin a group before registering undo".
 
   → `open` turns off `groupsByEvent` on the editor window's undo manager. Every simulated key press runs inside `event { }`, which closes *all* open groups, opens one, runs the action, settles, and closes all again. Result: one undo step per key press, as in the app.
+- **`canUndo` is true after a key press that did nothing.** Each simulated key press opens its own undo group, and an empty group still counts as something to undo. → To show that a key did nothing, check that Undo and Redo leave the outline unchanged (`expectUndoRedo` with the same tree for `before` and `after`), not `canUndo`.
 - **Waiting.** Wait on state (`waitUntil`), never on a fixed sleep. `settle()` gives UIKit a few short passes after each action.
 
 ## 5. Reading results without being fooled

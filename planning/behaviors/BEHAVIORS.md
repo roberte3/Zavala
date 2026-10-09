@@ -59,15 +59,15 @@ Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-050 | Return in the middle of a row's text splits it: text after the cursor moves to a new row just below, and the cursor goes to the start of that row | L2 | — | uncovered |
-| ED-051 | Splitting a row whose children are showing puts the second half as its first child | L1 | — | uncovered |
-| ED-052 | Splitting keeps bold, italic, and links on each half of the text | L1 | — | uncovered |
-| ED-053 | Shift-Option-Return splits at the cursor like Return; at the very start of the row it creates an empty row above without moving the cursor | L2 | — | uncovered |
-| ED-054 | Delete at the start of a row joins its text onto the end of the row above, when that row is its previous sibling | L2 | — | uncovered |
-| ED-055 | Delete at the start of a row does nothing when the row above is not its sibling (e.g. it is the parent) | L2 | — | uncovered |
-| ED-056 | Rows with children are never joined into the row above; Delete at their start does nothing | L1 | — | uncovered |
-| ED-057 | After a join, the cursor sits at the join point (?) | L2 | — | uncovered |
-| ED-058 | Undo of a split restores the single row and its text; undo of a join restores both rows | L1 | — | uncovered |
+| ED-050 | Return in the middle of a row's text splits it: text after the cursor moves to a new row just below, and the cursor goes to the start of that row | L2 | SplitJoinEditorBehaviors/ed050() | covered · verified 2026-10-09 |
+| ED-051 | Splitting a row whose children are showing puts the second half as its first child | L1 | SplitJoinBehaviors/ed051() | covered · verified 2026-10-09 |
+| ED-052 | Splitting keeps bold, italic, and links on each half of the text | L1 | SplitJoinBehaviors/ed052() | covered · verified 2026-10-09 |
+| ED-053 | Shift-Option-Return splits at the cursor like Return; at the very start of the row it creates an empty row above without moving the cursor | L2 | SplitJoinEditorBehaviors/ed053() | covered · verified 2026-10-09 |
+| ED-054 | Delete at the start of a row joins its text onto the end of the row above, when that row is its previous sibling | L2 | SplitJoinEditorBehaviors/ed054() | covered · verified 2026-10-09 |
+| ED-055 | Delete at the start of a row does nothing when the row above is not its sibling (e.g. it is the parent) | L2 | SplitJoinEditorBehaviors/ed055() | covered · verified 2026-10-09 |
+| ED-056 | Rows with children are never joined into the row above; Delete at their start does nothing | L2 | SplitJoinEditorBehaviors/ed056() | covered · verified 2026-10-09 · known bug ZB-003 |
+| ED-057 | After a join, the cursor sits at the join point | L2 | SplitJoinEditorBehaviors/ed057() | covered · verified 2026-10-09 |
+| ED-058 | Undo of a split restores the single row and its text; undo of a join restores both rows | L1 | SplitJoinBehaviors/ed058() | covered · verified 2026-10-09 |
 
 ## ED: Editing — Deleting rows
 
@@ -275,6 +275,7 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 |---|---|---|---|
 | ZB-001 | Undo doesn't reverse automatic completion changes made by indent: undo moves the row back but the new parent keeps its changed completion. (Outdent's undo does reverse it, ED-021.) | ED-019, ED-020 | open |
 | ZB-002 | Return in an empty last child outdents it only if the row never had text. Once text was typed and deleted, Return creates another empty row above instead, because the outdent check (`Outline.shouldMoveLeftOnReturn`) requires no topic at all rather than an empty one. | ED-035 | open |
+| ZB-003 | Delete at the start of a row that has children doesn't join it (correct), but Zavala still records a join, so the next Undo inserts that row a second time. The editor checks only that the row above is a sibling; the "no children" check is in `Outline.joinRows`, after `JoinRowCommand` has registered its undo. | ED-056 | open |
 
 ---
 
@@ -284,5 +285,7 @@ Current behaviors that look unintended. They're recorded so the fork can decide 
 
 - Undo is inconsistent about text typed just before an edit: indent's undo restores the earlier text (ED-022), create-row's doesn't (ED-042). In the app, typing has its own undo step, so this rarely shows.
 - Outdent collects the rows below the outdented row (`siblingsToMove` in `Outline.moveRowsLeft`) but never uses them; those rows stay under the old parent (ED-015).
+- Joining rows (Delete at the start of a row) drops the lower row's note; only its text is kept. Undo brings the note back. Checked with a throwaway test, not covered by one.
+- Forward Delete at the end of a row joins the next visible row onto it, without the sibling check that Delete uses (`EditorViewController.pressesBegan`). Not in the inventory yet: the harness can't send hardware key presses.
 - OPML import ignores `<expansionState>`: it's applied before the rows exist (`Account.importOPML`), so every imported row opens expanded.
 
