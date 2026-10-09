@@ -50,6 +50,9 @@ final class EditorHarness {
 		editor.open(outline)
 		applyCollapse(outline.rows, nodes)
 		OutlineSnapshot.clearEmptyTopics(outline.rows)
+		// open() already built the visible rows; rebuild them so collapsed children are hidden.
+		// (The editor's view isn't loaded yet; it loads in edit() and reads the rebuilt rows.)
+		outline.prepareForViewing()
 		editor.edit()
 
 		editor.undoManager?.groupsByEvent = false
