@@ -8,7 +8,7 @@ The source of truth for what the behavior suite protects. See `SPEC.md` for the 
 - **Test:** `Suite/function()`, as `-only-testing` takes it.
 - **Status:** `uncovered`, `covered · verified <date>` (its mutation in `mutations/<ID>.patch` failed the test), or `diverged → DV-nnn`. A `· known bug ZB-nnn` suffix means part of the test is wrapped in `withKnownIssue`.
 
-Tools: `tools/behavior-report.sh` (what's broken), `tools/mutate.sh <ID>` (prove the test can fail).
+Tools: `tools/behavior-report.sh` (what's broken), `tools/mutate.sh <ID>` (prove the test can fail). Before writing tests, read `HARNESS-NOTES.md`.
 
 ---
 

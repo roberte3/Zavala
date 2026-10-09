@@ -1,6 +1,6 @@
 # Implementation Plan: Zavala Behavior Suite
 
-Spec: `SPEC.md` (approved 2026-10-09). Tasks: `tasks/todo.md`.
+Spec: `SPEC.md` (approved 2026-10-09). Tasks: `tasks/todo.md`. Harness lessons: `planning/behaviors/HARNESS-NOTES.md`.
 
 ## Overview
 

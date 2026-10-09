@@ -1,6 +1,7 @@
 # Spec: Zavala Behavior Suite
 
 Intent: `planning/intent/behavior-test-suite.md` (confirmed 2026-10-09).
+Harness lessons (read before writing tests or changing tools): `planning/behaviors/HARNESS-NOTES.md`.
 
 ## Objective
 

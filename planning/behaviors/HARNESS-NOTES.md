@@ -1,0 +1,72 @@
+# Behavior Suite: Harness Notes
+
+Lessons learned while building the suite, each one hit for real at least once. Read this before writing tests, changing the harness, or changing the tools. Rules live in `SPEC.md`; this file is about how to get the machinery to tell the truth.
+
+Each entry: **symptom → cause → what to do.**
+
+---
+
+## 1. Building and running
+
+- **`swift test` fails to build dependencies.** It resolves VinOutlineKit's `branch: main` dependencies fresh, and those don't compile on Xcode 27 beta. → Always use `xcodebuild` with the project's pinned `Package.resolved` (the `run_tests` function in `tools/behavior-common.sh`).
+- **"Unable to resolve module dependency: 'UIKit'".** VinOutlineKit imports UIKit. → On Mac, run it as Mac Catalyst (`platform=macOS,variant=Mac Catalyst`), never plain macOS.
+- **`xcodebuild` says it needs Xcode.** `xcode-select` points at the Command Line Tools. → The scripts set `DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer`.
+- **"Setting '…' should be in an xcconfig file".** Zavala's build checks (`tools/VerifyNoBS.swift`) reject build settings in `project.pbxproj`. → New targets get an `xcconfig/Zavala_*_target.xcconfig` and empty `buildSettings` in the project file. Xcode's "New Target" writes settings into the project file, so move them every time.
+- **Xcode edits unrelated schemes when you add a target.** It added the new test target to ShareExtension, SpotlightIndexExtension, and Zavala. → Revert those scheme changes; only the target's own scheme should change.
+- **App doesn't build: `.notes.appendText` not found.** Upstream's Siri intent needs a newer SDK. → It's excluded on this machine only, in the untracked `../SharedXcodeSettings/DeveloperSettings.xcconfig`. Remove that once Xcode is updated.
+- **In zsh, `tools/mutate.sh $ids` passes one argument.** zsh doesn't split variables into words. → Use `… | xargs tools/mutate.sh`.
+- **Long runs.** A full mutation sweep takes more than 10 minutes, so run it in the background. Never edit Zavala's source or `BEHAVIORS.md` while `mutate.sh` is running: it applies patches to the real files and reads test names from the inventory.
+
+## 2. Test outlines (the DSL fixtures)
+
+- **Collapsed rows come back expanded.** Zavala's OPML import applies `<expansionState>` before the rows exist (a recorded quirk). → `makeOutline` and `EditorHarness.open` set collapse state directly after loading.
+- **Imported empty rows aren't "empty" the way app rows are.** An imported row with `text=""` gets an empty-string topic; a row created in the app has no topic (`nil`). Zavala treats these differently: Return outdents only `nil` (ZB-002). With imported empty rows, ED-036 passed for the wrong reason. → Fixtures convert empty topics to `nil` (`OutlineSnapshot.clearEmptyTopics`). To test an emptied row, type text and delete it in the editor.
+- **`row(titled: "")` finds nothing.** It compared `topic?.string`, which is `nil` for empty rows. → It treats a `nil` topic as `""`.
+- **The DSL lives in one file used by both test targets.** `VinOutlineKitTests/Support/OutlineSnapshot.swift` is symlinked into `ZavalaTests/Support/`. Keep that file free of target-specific code; helpers for VinOutlineKitTests go in `VOKTestCase+OutlineSnapshot.swift`, and editor helpers in `ZavalaTests/Support/`.
+
+## 3. The test host (app-hosted `ZavalaTests`)
+
+- **Running the hosted app touches real data.** Without isolation, the app opens the real accounts folder and settings, consumes the share-extension queue, and starts indexing. → `ZAVALA_TEST_HOST=1` (set only by the `ZavalaTests` scheme) switches the app to a temp accounts folder and a throwaway settings store, and skips iCloud, indexing, and the queue (`Zavala/Utility/TestHost.swift`). `HostIsolationTests` checks this on every run; if it fails, trust nothing else.
+- **A setting changed in a test has no effect.** The editor reads some settings once, when it's created (for example `childRowIndent` from `createRows`). → Set the setting *before* `EditorHarness.open`, and restore it in a `defer`.
+
+## 4. Driving the editor (`EditorHarness`)
+
+- **The cursor can't be placed right after opening.** The collection view loads before the editor's view joins the window, so cells and first responder aren't available yet. → `open` waits until `editor.view.window != nil` and a cell exists for every visible row. Never wait only on `numberOfItems`.
+- **Return inserts a literal line break.** Calling `insertText` from code skips the text view's `shouldChangeTextIn` delegate check, and that check is where Zavala turns Return into a row (and Tab into indent). → `type()` asks the delegate first, as keyboard input does.
+- **Return and Delete aren't key commands.** They're text input. → Use `type("\n")` and `deleteBackward()`, not `press`.
+- **Some keys live on the row's text view, not the editor.** Shift-Return, Option-Return, Ctrl-P/N, and others. → `press()` searches the responder chain from the focused text view upward. `offersKey()` does the same, so "is this key available right now" is testable.
+- **Menu shortcuts aren't in any responder's `keyCommands`.** Examples: Ctrl-Return, Cmd-}. → `pressMenu()` finds the `UIKeyCommand` on `AppDelegate` (via `Mirror`), which checks the shortcut *and* its action, then sends the action along the responder chain.
+- **`restoreCursorPosition(_:scroll:)` isn't accessible.** It's private. → Use the public `restoreCursorPosition(_:)`. Fine for small fixtures that fit on screen.
+- **Undo grouping is the trap to remember.** In the app, UIKit wraps each event in an undo group. In a test the run loop never finishes an event, so:
+  - several key presses merged into one undo step, and "undo" reverted two actions;
+  - Zavala's `StackedUndoManager` and UIKit's text system open nested groups (typing coalescing), so closing one level isn't enough;
+  - closing a group by hand while automatic grouping is on later crashed the app: "must begin a group before registering undo".
+
+  → `open` turns off `groupsByEvent` on the editor window's undo manager. Every simulated key press runs inside `event { }`, which closes *all* open groups, opens one, runs the action, settles, and closes all again. Result: one undo step per key press, as in the app.
+- **Waiting.** Wait on state (`waitUntil`), never on a fixed sleep. `settle()` gives UIKit a few short passes after each action.
+
+## 5. Reading results without being fooled
+
+- **A crash reported as "passed".** When the test host crashes or hangs, xcodebuild relaunches it, prints "Restarting after unexpected exit…", drops the dead test, and still ends with `** TEST SUCCEEDED **`. → `behavior-report.sh` treats that line, and any test that started but never finished, as a run error.
+- **Zero-width spaces.** Swift Testing sometimes puts U+200B in front of `✘`/`✔`, so `^✘` misses those lines. → Strip `\x{200B}` first (Perl with `-CSD -Mutf8`).
+- **The run summary looks like a test.** `✘ Test run with N tests … failed` starts like a failing test. → Exclude `Test run with`.
+- **Parameterized tests finish differently.** `✔ Test "…" with 6 test cases passed`. → Match the optional `with N test cases`.
+- **Known issues.** A test with `withKnownIssue` reports `━ Test "…" passed … with 1 known issue`, which counts as passing. When the bug is fixed, it fails with "Known issue was not recorded".
+- **`grep -q` in a pipe under `set -o pipefail`.** grep exits on its first match, the writer gets SIGPIPE, and the pipeline reports failure: "found" reads as "not found". → grep the saved log file, not a pipe.
+- **A false "all green".** One early version of the report printed green for a failing run. → If xcodebuild says `** TEST FAILED **` but no failing test was parsed, the report shows a run error. Never let a parsing bug read as success.
+- **Readable output.** `test_results <log>` (in `behavior-common.sh`) prints only compile errors and Swift Testing results.
+
+## 6. Mutation checks (`tools/mutate.sh`)
+
+- **A patch can fail to break anything.** ED-014's first patch removed `expand(row:)`, but a later `isExpanded = true` did the same job. → Read the surrounding code and break the behavior, not a line. If a patch survives, decide whether the patch or the test is weak.
+- **A build failure isn't a kill.** `mutate.sh` reports BROKEN when the patched code doesn't compile or the test didn't run. Only a failing test counts.
+- **Killed for the wrong reason.** "KILLED" only means the test failed. → Read the failure diff in `build/behavior-dd/mutate-<ID>.log` (with `test_results`) and confirm it fails on the behavior.
+- **Results go stale.** After changing fixtures, harness, or tools, re-run *every* patch (`ls planning/behaviors/mutations/*.patch | xargs -n1 basename | sed 's/.patch//' | xargs tools/mutate.sh`).
+- **Editor-level patches.** They usually live in `Zavala/Editor/…` (for example `EditorRowTopicTextView.textView(_:shouldChangeTextIn:…)` for Return) or in the `Outline` method the editor calls. `mutate.sh` runs them on Mac only.
+
+## 7. Writing the sentences
+
+- **Read the code before writing the sentence, and let the test settle it.** Several drafts turned out wrong (ED-042's undo, ED-019/020's undo). When a test fails on unmodified Zavala, the sentence or the harness is wrong, not Zavala.
+- **Bug or quirk?** If Zavala is wrong (same visible state, different behavior; undo not restoring), the test asserts the correct behavior inside `withKnownIssue("ZB-nnn …")` and the bug is added to the "Known Zavala bugs" table. If it's only odd, test it as it is and note it under "Observed Zavala quirks".
+- **One layer per behavior.** If a sentence mentions the cursor, focus, a key, or a menu shortcut, it's L2, even when the structural part could be L1 (ED-039 moved for this reason).
+- **Check undo for every edit.** `expectEdit` (L1) and `expectUndoRedo` (L2) check after, undo, and redo against full snapshots.
