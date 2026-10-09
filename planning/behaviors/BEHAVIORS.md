@@ -14,9 +14,11 @@ Tools: `tools/behavior-report.sh` (what's broken), `tools/mutate.sh <ID>` (prove
 
 # P1 — Outline editing and UI core
 
-## ED: Editing — Indent / Outdent
+Unless noted, undo restores the outline exactly and redo re-applies the edit; every edit test checks both.
 
-Unless noted, undo restores the outline exactly and redo re-applies the edit; every test checks both.
+Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not sure matches Zavala; covering it either confirms it or rewrites it to match what Zavala does.
+
+## ED: Editing — Indent / Outdent
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
@@ -33,6 +35,212 @@ Unless noted, undo restores the outline exactly and redo re-applies the edit; ev
 | ED-020 | Indenting a completed row under an incomplete row whose children are then all complete marks that row complete | L1 | IndentBehaviors/ed020() | covered · verified 2026-10-09 · known bug ZB-001 |
 | ED-021 | Outdenting the last incomplete child of a row whose other children are complete marks that row complete | L1 | IndentBehaviors/ed021() | covered · verified 2026-10-09 |
 | ED-022 | Indenting while editing a row keeps its new text; undo restores both the position and the earlier text | L1 | IndentBehaviors/ed022() | covered · verified 2026-10-09 |
+
+## ED: Editing — Creating rows
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-030 | Return at the end of a row creates an empty row just below it at the same level, and the cursor moves into it | L2 | — | uncovered |
+| ED-031 | Return at the end of a row whose children are showing creates the new row as its first child | L1 | — | uncovered |
+| ED-032 | Return at the end of a collapsed row with children creates the new row as its next sibling, after the hidden children | L1 | — | uncovered |
+| ED-033 | With the "create rows at same level" setting, Return at the end of a row with showing children creates a sibling instead of a first child | L2 | — | uncovered |
+| ED-034 | Return at the start of a row that has text creates an empty row above it; the cursor stays in the original row | L2 | — | uncovered |
+| ED-035 | Return in an empty row that is the last child of its parent outdents it instead of creating a row | L2 | — | uncovered |
+| ED-036 | Return in an empty row that is not the last child (or is top-level) creates an empty row above it | L2 | — | uncovered |
+| ED-037 | Shift-Return creates an empty row above the current row and moves the cursor into it | L2 | — | uncovered |
+| ED-038 | Add Row Below (Ctrl-Return) and Add Row Above (Shift-Return via menu) create rows like Return at the end / start (?) | L2 | — | uncovered |
+| ED-039 | Add Row Inside (Cmd-}) creates an empty first child of the current row, expanding it if collapsed, and moves the cursor into it | L1 | — | uncovered |
+| ED-040 | Add Row Outside (Cmd-{) creates an empty row just after the current row's parent, and is unavailable for top-level rows | L1 | — | uncovered |
+| ED-041 | Creating a row inside a completed row marks that row incomplete | L1 | — | uncovered |
+| ED-042 | Text typed into the current row before creating a new row is kept; undo removes the new row and restores the earlier text | L1 | — | uncovered |
+| ED-043 | While focused on a row, Return at the end of the focused row creates its first child | L1 | — | uncovered |
+
+## ED: Editing — Split and join
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-050 | Return in the middle of a row's text splits it: text after the cursor moves to a new row just below, and the cursor goes to the start of that row | L2 | — | uncovered |
+| ED-051 | Splitting a row whose children are showing puts the second half as its first child | L1 | — | uncovered |
+| ED-052 | Splitting keeps bold, italic, and links on each half of the text | L1 | — | uncovered |
+| ED-053 | Shift-Option-Return splits at the cursor like Return; at the very start of the row it creates an empty row above without moving the cursor | L2 | — | uncovered |
+| ED-054 | Delete at the start of a row joins its text onto the end of the row above, when that row is its previous sibling | L2 | — | uncovered |
+| ED-055 | Delete at the start of a row does nothing when the row above is not its sibling (e.g. it is the parent) | L2 | — | uncovered |
+| ED-056 | Rows with children are never joined into the row above; Delete at their start does nothing | L1 | — | uncovered |
+| ED-057 | After a join, the cursor sits at the join point (?) | L2 | — | uncovered |
+| ED-058 | Undo of a split restores the single row and its text; undo of a join restores both rows | L1 | — | uncovered |
+
+## ED: Editing — Deleting rows
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-070 | Delete in an empty row without children deletes the row and puts the cursor at the end of the row above | L2 | — | uncovered |
+| ED-071 | Delete in an empty row that has children does nothing | L2 | — | uncovered |
+| ED-072 | Delete Rows (Shift-Cmd-Delete) deletes the selected rows together with all their children | L1 | — | uncovered |
+| ED-073 | Deleting the last incomplete child of a row whose other children are complete marks that row complete | L1 | — | uncovered |
+| ED-074 | Deleting rows in row-selection mode selects the row now in the first deleted row's place, or the last row if none (?) | L2 | — | uncovered |
+| ED-075 | Delete Completed Rows (Cmd-D) deletes every completed row in the outline, with their children, after a confirmation unless confirmation was turned off | L2 | — | uncovered |
+| ED-076 | Undo of a delete restores the rows, with children, in their original positions | L1 | — | uncovered |
+
+## ED: Editing — Moving rows up and down
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-090 | Move Up (Ctrl-Cmd-↑) swaps a row, with its children, with the sibling above it | L1 | — | uncovered |
+| ED-091 | Move Down (Ctrl-Cmd-↓) swaps a row, with its children, with the sibling below it | L1 | — | uncovered |
+| ED-092 | Move Up is unavailable for a first child and Move Down for a last child; rows never move to another parent this way | L1 | — | uncovered |
+| ED-093 | Moving several adjacent siblings up or down moves them together, keeping their order | L1 | — | uncovered |
+| ED-094 | Move Up/Down is unavailable when the selected rows have different parents | L1 | — | uncovered |
+| ED-095 | After Move Up/Down the cursor stays at the same position in the moved row | L2 | — | uncovered |
+
+## ED: Editing — Collapse and expand
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-110 | Collapse (Cmd-0) hides a row's descendants; Expand (Cmd-9) shows them again with their own collapse state intact | L1 | — | uncovered |
+| ED-111 | Collapse and Expand are unavailable for rows without children | L1 | — | uncovered |
+| ED-112 | Collapse All in Row (Opt-Cmd-0) collapses the row and every descendant with children; Expand All in Row (Opt-Cmd-9) expands them all | L1 | — | uncovered |
+| ED-113 | Collapse All in Outline (Ctrl-Cmd-0) and Expand All in Outline (Ctrl-Cmd-9) apply to every row with children | L1 | — | uncovered |
+| ED-114 | Collapse Parent Row (Ctrl-Opt-Cmd-0) collapses the parent of the current row | L2 | — | uncovered |
+| ED-115 | Clicking a row's disclosure triangle toggles it; Option-click applies to all its descendants too (?) | L2 | — | uncovered |
+| ED-116 | Collapse and expand are undoable | L1 | — | uncovered |
+| ED-117 | Collapsing a row while the cursor is in one of its descendants moves the cursor to the collapsed row (?) | L2 | — | uncovered |
+
+## ED: Editing — Completing rows
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-130 | Complete (Cmd-Return) marks the current row complete; pressing it again marks it incomplete | L2 | — | uncovered |
+| ED-131 | Completing a row doesn't change its children's completion | L1 | — | uncovered |
+| ED-132 | Completing the last incomplete child of a row marks that row complete too | L1 | — | uncovered |
+| ED-133 | Marking a child incomplete marks its completed parent incomplete too | L1 | — | uncovered |
+| ED-134 | With several rows selected, Complete marks them all complete if any is incomplete; otherwise it marks them all incomplete | L2 | — | uncovered |
+| ED-135 | With completed rows hidden, completing the current row hides it and moves the cursor to the row above | L2 | — | uncovered |
+| ED-136 | Hide Completed hides completed rows and their children; turning it off shows them again | L1 | — | uncovered |
+| ED-137 | Turn Filter On (Shift-Cmd-H) switches the Hide Completed and Hide Notes choices on and off together, without forgetting which ones were chosen | L1 | — | uncovered |
+
+## ED: Editing — Notes and in-row text
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-150 | Add Note (Ctrl--) gives the current row an empty note and moves the cursor into it | L2 | — | uncovered |
+| ED-151 | Ctrl-- on a row that already has a note moves the cursor between its topic and its note | L2 | — | uncovered |
+| ED-152 | Delete Note (Ctrl-Shift--) removes the note from the selected rows; undo brings the text back | L1 | — | uncovered |
+| ED-153 | Delete in an empty note removes the note and moves the cursor back to the topic (?) | L2 | — | uncovered |
+| ED-154 | Option-Return in a topic inserts a line break inside the row instead of creating a row | L2 | — | uncovered |
+| ED-155 | Option-Tab inserts a tab character instead of indenting | L2 | — | uncovered |
+| ED-156 | Hide Notes hides note text in the editor without deleting it | L2 | — | uncovered |
+
+## ED: Editing — Cut, copy, paste, duplicate
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-170 | Copying selected rows copies them with all their children, notes, and completion | L2 | — | uncovered |
+| ED-171 | Cutting selected rows removes them (with children) and puts them on the clipboard; undo restores them | L1 | — | uncovered |
+| ED-172 | Pasting rows inserts them after the current row at the same level, or as first children when its children are showing | L1 | — | uncovered |
+| ED-173 | Pasting plain text with several lines while editing a row's text inserts it as text in that row, not as new rows (?) | L2 | — | uncovered |
+| ED-174 | Duplicate Rows (Ctrl-Cmd-R) inserts a copy of the selected rows, with children, just after the last of them | L1 | — | uncovered |
+| ED-175 | Pasted and duplicated rows are new rows; changing them doesn't change the originals | L1 | — | uncovered |
+
+## ED: Editing — Drag and drop
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-190 | Dragging rows between two rows moves them, with children, to that position | L1 | — | uncovered |
+| ED-191 | Dropping rows onto a row makes them its children | L1 | — | uncovered |
+| ED-192 | Rows can't be dropped onto themselves or their own descendants (?) | L2 | — | uncovered |
+| ED-193 | Dropping rows from another outline copies them into this outline; the source outline is unchanged | L1 | — | uncovered |
+| ED-194 | Undo of a drop restores both the source and destination positions | L1 | — | uncovered |
+
+## ED: Editing — Group and sort
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-210 | Group Rows (Opt-Cmd-G) puts the selected adjacent siblings under a new empty row inserted where the first one was, and moves the cursor into it | L1 | — | uncovered |
+| ED-211 | Group Rows is unavailable when the selected rows aren't adjacent siblings | L1 | — | uncovered |
+| ED-212 | Sort Rows (Opt-Cmd-S) sorts the selected adjacent siblings alphabetically, ignoring case; children move with their rows | L1 | — | uncovered |
+| ED-213 | Sort Rows is unavailable for a single row or rows that aren't adjacent siblings | L1 | — | uncovered |
+| ED-214 | Undo of group or sort restores the original structure and order | L1 | — | uncovered |
+
+## ED: Editing — Keyboard navigation, selection, and focus
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-230 | Down arrow on a row's last line moves the cursor to the next visible row, keeping roughly the same horizontal position | L2 | — | uncovered |
+| ED-231 | Up arrow on a row's first line moves the cursor to the previous visible row, keeping roughly the same horizontal position | L2 | — | uncovered |
+| ED-232 | Ctrl-P and Ctrl-N move the cursor up and down a row, like the arrows | L2 | — | uncovered |
+| ED-233 | Up from the first row moves the cursor to the tags field (or title) | L2 | — | uncovered |
+| ED-234 | Down from the last row moves the cursor to the end of that row | L2 | — | uncovered |
+| ED-235 | Navigation skips rows hidden inside collapsed rows | L2 | — | uncovered |
+| ED-236 | Esc while editing a row selects that row (row-selection mode); Esc again returns the cursor to its text | L2 | — | uncovered |
+| ED-237 | Tab and Shift-Tab are only offered while editing a row's topic, not its note or the title | L2 | — | uncovered |
+| ED-238 | Focus In (Opt-Cmd-→) shows only the current row and its descendants; Focus Out (Opt-Cmd-←) shows the whole outline again | L1 | — | uncovered |
+| ED-239 | Focus Out is unavailable when not focused | L1 | — | uncovered |
+
+## ED: Editing — Undo across several edits
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ED-250 | A sequence of mixed edits (create, type, indent, move, complete, delete) undoes step by step back to the exact original outline | L1 | — | uncovered |
+| ED-251 | After undoing a sequence, redo re-applies each step in order, ending at the exact edited outline | L1 | — | uncovered |
+| ED-252 | Typing in a row and then a structural edit undo separately: the first undo reverts the structure, the next reverts the typing (?) | L2 | — | uncovered |
+
+---
+
+# Needs your call (not yet in a priority)
+
+Editing features that aren't named in P1, P2, or P3. At Checkpoint C, put each in P1, P2, or out of scope.
+
+| Feature | Commands | My suggestion |
+|---|---|---|
+| Text formatting | Bold (Cmd-B), Italic (Cmd-I), Code (Ctrl-Opt-Cmd-C), Highlight (Ctrl-Opt-Cmd-H) | P1: part of editing feel |
+| Links | Edit Link (Cmd-K), Copy Row Link, automatic link creation and titles | P2 |
+| Images in rows | Insert Image (Opt-Cmd-I), image zoom | P2 |
+| Outline title and tags field | Editing the title row; moving between title, tags, and first row | P1: the cursor already goes there (ED-233) |
+| Numbering style | Outline numbering display | P2 (setting) |
+| Text zoom | Zoom In/Out/Actual Size (Cmd->/</0?) | P2 (setting) |
+| Back/forward history, Open Quickly | Cmd-[, Cmd-], Shift-Cmd-O | Out: navigation between outlines |
+| Backlinks, Get Info, Lock, Print, Export/Import, Share, Sync | various | Out: not part of the editing core |
+
+---
+
+# Command map
+
+Every editing command and its behaviors, as the Task 6 cross-check. A command without an ID is unaccounted for.
+
+| Command / key | Behaviors |
+|---|---|
+| Tab / Shift-Tab, Move Right/Left (Ctrl-Cmd-→/←) · MoveRowRightCommand, MoveRowLeftCommand | ED-010–022, ED-237 |
+| Return · CreateRowAfterCommand, CreateRowBeforeCommand, SplitRowCommand | ED-030–036, ED-043, ED-050–051 |
+| Shift-Return (insertRow) · CreateRowBeforeCommand | ED-037 |
+| Shift-Option-Return (split) | ED-053 |
+| Ctrl-Return Add Row Below, menu Add Row Above | ED-038 |
+| Cmd-} Add Row Inside · CreateRowInsideCommand | ED-039, ED-041 |
+| Cmd-{ Add Row Outside · CreateRowOutsideCommand | ED-040 |
+| Delete (topic) · JoinRowCommand, DeleteRowCommand | ED-054–057, ED-070–071 |
+| Shift-Cmd-Delete Delete Rows · DeleteRowCommand | ED-072–074, ED-076 |
+| Cmd-D Delete Completed Rows | ED-075 |
+| Ctrl-Cmd-↑/↓ · MoveRowUpCommand, MoveRowDownCommand | ED-090–095 |
+| Cmd-0 / Cmd-9 · CollapseCommand, ExpandCommand | ED-110–111, ED-116–117 |
+| Opt-Cmd-0/9, Ctrl-Cmd-0/9 · CollapseAllCommand, ExpandAllCommand | ED-112–113 |
+| Ctrl-Opt-Cmd-0 Collapse Parent Row | ED-114 |
+| Disclosure triangle | ED-115 |
+| Cmd-Return · CompleteCommand, UncompleteCommand | ED-130–135 |
+| Hide Completed (filter), Turn Filter On (Shift-Cmd-H) | ED-135–137, ED-156 |
+| Ctrl-- · CreateNoteCommand | ED-150–151 |
+| Ctrl-Shift-- · DeleteNoteCommand; Delete in empty note | ED-152–153 |
+| Option-Return, Option-Tab | ED-154–155 |
+| Hide Notes (filter) | ED-156 |
+| Copy, Cut · CutRowCommand; Paste · PasteRowCommand | ED-170–173, ED-175 |
+| Ctrl-Cmd-R · DuplicateRowCommand | ED-174–175 |
+| Drag/drop · LocalDropRowCommand, RemoteDropRowCommand | ED-190–194 |
+| Opt-Cmd-G · GroupRowsCommand | ED-210–211, ED-214 |
+| Opt-Cmd-S · SortRowsCommand | ED-212–214 |
+| ↑ ↓, Ctrl-P, Ctrl-N | ED-230–235 |
+| Esc (toggle mode) | ED-236 |
+| Opt-Cmd-→/← Focus In/Out | ED-238–239, ED-043 |
+| Typing · TextChangedCommand | ED-022, ED-042, ED-252 |
+| Undo/Redo | every edit test, ED-250–252 |
+| CreateTagCommand, DeleteTagCommand, ReplaceSearchResultCommand | P2 (tags, search/replace) |
 
 ---
 

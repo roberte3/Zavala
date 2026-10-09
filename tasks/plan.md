@@ -33,7 +33,7 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
   - 2026-10-09: full report (L1+L2, Mac+iPad, warm build) 91s. L2 itself: ~0.8s Mac, ~1.6s iPad; 10/10 consecutive runs passed.
 
 ### Phase 3: Full P1 inventory
-- [ ] Task 6: Draft every P1 behavior sentence (all `uncovered`)
+- [x] Task 6: Draft every P1 behavior sentence (all `uncovered`)
 
 ### Checkpoint C: Inventory review (you)
 - [ ] You edit, cut, or add behavior sentences. This list defines what "covered" means for P1.
