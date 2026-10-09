@@ -149,7 +149,7 @@ Each task below has the same shape:
 
 - [ ] Task 7: Create rows: Return, Shift-Return, create inside/outside/before/after, cursor lands in new row
 - [x] Task 8: Split and join: Return mid-text splits at cursor; Delete at start joins into previous; formatting kept
-- [ ] Task 9: Delete rows: single/multi, with children, cursor/selection afterward
+- [x] Task 9: Delete rows: single/multi, with children, cursor/selection afterward
 - [ ] **Checkpoint D:** all green both destinations; spot-run 3 random mutations
 - [ ] Task 10: Move up/down: within siblings, across parents, boundaries
 - [ ] Task 11: Collapse/expand: single, all, collapsing hides descendants, actions on collapsed rows

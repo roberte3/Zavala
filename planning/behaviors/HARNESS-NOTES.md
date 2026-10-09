@@ -38,6 +38,7 @@ Each entry: **symptom → cause → what to do.**
 - **Return and Delete aren't key commands.** They're text input. → Use `type("\n")` and `deleteBackward()`, not `press`.
 - **Some keys live on the row's text view, not the editor.** Shift-Return, Option-Return, Ctrl-P/N, and others. → `press()` searches the responder chain from the focused text view upward. `offersKey()` does the same, so "is this key available right now" is testable.
 - **Menu shortcuts aren't in any responder's `keyCommands`.** Examples: Ctrl-Return, Cmd-}. → `pressMenu()` finds the `UIKeyCommand` on `AppDelegate` (via `Mirror`), which checks the shortcut *and* its action, then sends the action along the responder chain.
+- **Row-selection mode.** `selectRows([...])` ends text editing and selects rows in the collection view, the way Esc and Shift-click leave things; `selectedTitles` reads the selection back. Menu shortcuts such as Delete Rows then act on the selected rows.
 - **`restoreCursorPosition(_:scroll:)` isn't accessible.** It's private. → Use the public `restoreCursorPosition(_:)`. Fine for small fixtures that fit on screen.
 - **Undo grouping is the trap to remember.** In the app, UIKit wraps each event in an undo group. In a test the run loop never finishes an event, so:
   - several key presses merged into one undo step, and "undo" reverted two actions;
@@ -55,6 +56,7 @@ Each entry: **symptom → cause → what to do.**
 - **The run summary looks like a test.** `✘ Test run with N tests … failed` starts like a failing test. → Exclude `Test run with`.
 - **Parameterized tests finish differently.** `✔ Test "…" with 6 test cases passed`. → Match the optional `with N test cases`.
 - **Known issues.** A test with `withKnownIssue` reports `━ Test "…" passed … with 1 known issue`, which counts as passing. When the bug is fixed, it fails with "Known issue was not recorded".
+- **A bug that shows up only on some runs.** Anything that iterates a `Set` of rows (ZB-007) can change from run to run, because Swift seeds hashing per process. One passing run proves nothing; run the test several times. → Wrap it in `withKnownIssue(…, isIntermittent: true)`, so a run where the bug doesn't show isn't reported as "Known issue was not recorded". Its mutation patch has to break a part of the test outside that wrapper.
 - **`grep -q` in a pipe under `set -o pipefail`.** grep exits on its first match, the writer gets SIGPIPE, and the pipeline reports failure: "found" reads as "not found". → grep the saved log file, not a pipe.
 - **A false "all green".** One early version of the report printed green for a failing run. → If xcodebuild says `** TEST FAILED **` but no failing test was parsed, the report shows a run error. Never let a parsing bug read as success.
 - **Readable output.** `test_results <log>` (in `behavior-common.sh`) prints only compile errors and Swift Testing results.

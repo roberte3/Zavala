@@ -106,6 +106,31 @@ final class EditorHarness {
 		return "\"\(row.topic?.string ?? "")\" @ \(cursor.selection.location)\(cursor.isInNotes ? " (note)" : "")"
 	}
 
+	// MARK: Row selection
+
+	/// Selects whole rows (row-selection mode), as Esc and Shift-click do: text editing ends and the rows are selected.
+	func selectRows(_ titles: [String], sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		let rows = try titles.map { try outline.row(titled: $0, sourceLocation: sourceLocation) }
+		focusedTextView?.resignFirstResponder()
+		editor.collectionView.deselectAll()
+		for row in rows {
+			let index = try #require(row.shadowTableIndex, "\"\(row.topic?.string ?? "")\" isn't visible", sourceLocation: sourceLocation)
+			editor.collectionView.selectItem(at: IndexPath(row: index, section: Outline.Section.rows.rawValue), animated: false, scrollPosition: [])
+		}
+		await settle()
+		#expect(selectedTitles == titles, sourceLocation: sourceLocation)
+	}
+
+	/// Titles of the selected rows, in display order. Empty when not in row-selection mode.
+	var selectedTitles: [String] {
+		let indexPaths = editor.collectionView.indexPathsForSelectedItems?.sorted() ?? []
+		return indexPaths.compactMap { indexPath in
+			guard indexPath.section == Outline.Section.rows.rawValue,
+				  let shadowTable = outline.shadowTable, indexPath.row < shadowTable.count else { return nil }
+			return shadowTable[indexPath.row].topic?.string ?? ""
+		}
+	}
+
 	// MARK: Keyboard
 
 	/// Types text into the focused row the way the keyboard does, so Return ("\n") and Tab go through

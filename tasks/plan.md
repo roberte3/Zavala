@@ -41,7 +41,7 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 ### Phase 4: P1 coverage (one area per task)
 - [x] Task 7: Create rows (Return, Shift-Return, inside/outside/before/after)
 - [x] Task 8: Split and join (Return mid-text, Delete at start)
-- [ ] Task 9: Delete rows
+- [x] Task 9: Delete rows
 - [ ] Checkpoint D
 - [ ] Task 10: Move up/down
 - [ ] Task 11: Collapse/expand (single, all, effect on hidden children)

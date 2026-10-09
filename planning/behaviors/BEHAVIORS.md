@@ -74,13 +74,13 @@ Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-070 | Delete in an empty row without children deletes the row and puts the cursor at the end of the row above | L2 | — | uncovered |
-| ED-071 | Delete in an empty row that has children does nothing | L2 | — | uncovered |
-| ED-072 | Delete Rows (Shift-Cmd-Delete) deletes the selected rows together with all their children | L1 | — | uncovered |
-| ED-073 | Deleting the last incomplete child of a row whose other children are complete marks that row complete | L1 | — | uncovered |
-| ED-074 | Deleting rows in row-selection mode selects the row now in the first deleted row's place, or the last row if none (?) | L2 | — | uncovered |
-| ED-075 | Delete Completed Rows (Cmd-D) deletes every completed row in the outline, with their children, after a confirmation unless confirmation was turned off | L2 | — | uncovered |
-| ED-076 | Undo of a delete restores the rows, with children, in their original positions | L1 | — | uncovered |
+| ED-070 | Delete in an empty row without children deletes the row and puts the cursor at the end of the row above | L2 | DeleteRowEditorBehaviors/ed070() | covered · verified 2026-10-09 |
+| ED-071 | Delete in an empty row that has children does nothing | L2 | DeleteRowEditorBehaviors/ed071() | covered · verified 2026-10-09 |
+| ED-072 | Delete Rows (Shift-Cmd-Delete) deletes the selected rows together with all their children | L2 | DeleteRowEditorBehaviors/ed072() | covered · verified 2026-10-09 |
+| ED-073 | Deleting the last incomplete child of a row whose other children are complete marks that row complete | L1 | DeleteRowBehaviors/ed073() | covered · verified 2026-10-09 |
+| ED-074 | Deleting rows in row-selection mode selects the row now in the first deleted row's place, or the last row if none | L2 | DeleteRowEditorBehaviors/ed074() | covered · verified 2026-10-09 · known bug ZB-007 |
+| ED-075 | Delete Completed Rows (Cmd-D) deletes every completed row in the outline, with their children, after a confirmation unless confirmation was turned off | L2 | DeleteRowEditorBehaviors/ed075() | covered · verified 2026-10-09 · known bug ZB-006 |
+| ED-076 | Undo of a delete restores the rows, with children, in their original positions | L1 | DeleteRowBehaviors/ed076() | covered · verified 2026-10-09 · known bug ZB-005 |
 
 ## ED: Editing — Moving rows up and down
 
@@ -278,6 +278,9 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-002 | Return in an empty last child outdents it only if the row never had text. Once text was typed and deleted, Return creates another empty row above instead, because the outdent check (`Outline.shouldMoveLeftOnReturn`) requires no topic at all rather than an empty one. | ED-035 | open |
 | ZB-003 | Delete at the start of a row that has children doesn't join it (correct), but Zavala still records a join, so the next Undo inserts that row a second time. The editor checks only that the row above is a sibling; the "no children" check is in `Outline.joinRows`, after `JoinRowCommand` has registered its undo. | ED-056 | open |
 | ZB-004 | Joining rows (Delete at the start of a row) drops the lower row's note; only its text is kept. Undo brings the note back. `Outline.joinRows` updates the upper row's topic and deletes the lower row without carrying its note over. | ED-059 | open |
+| ZB-005 | Undo of deleting a collapsed row puts its hidden descendants at the top of the outline, flattened, and leaves the row without children. `DeleteRowCommand` remembers each deleted row's place by the visible row above it, and hidden rows have none, so undo inserts them at the top. | ED-076 | open |
+| ZB-006 | Undo of a delete changes the completion of the restored rows' parents: putting back a completed child marks its parent complete, and putting back an incomplete child marks a completed parent incomplete. Undo doesn't restore the earlier completion (same family as ZB-001). | ED-075 | open |
+| ZB-007 | After deleting several rows in row-selection mode, the selection lands at a different place from run to run. `DeleteRowCommand` keeps the rows in a `Set`, so "the first deleted row" is whichever comes out first. Intermittent: the test marks it `isIntermittent`. | ED-074 | open |
 
 ---
 
