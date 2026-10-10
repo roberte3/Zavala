@@ -158,7 +158,7 @@ Each task below has the same shape:
 - [x] Task 13: Notes: create/delete note, Option-Return newline, navigating topic⇄note
 - [x] Task 14: Cut, copy, paste, duplicate: subtree preserved, paste position, pasting plain text vs rows
 - [x] Task 15: Drag and drop: local reorder/reparent, drop from another outline
-- [ ] **Checkpoint F:** all green; spot-run 3 random mutations
+- [x] **Checkpoint F:** all green; spot-run 3 random mutations
 - [ ] Task 16: Group and sort rows
 - [ ] Task 17: Keyboard navigation and focus: arrows/Ctrl-P/N across rows, Escape mode toggle, focus after each structural edit (mostly L2)
 - [ ] Task 18: Multi-step undo/redo: sequences of mixed edits undo back to the exact original, then redo forward

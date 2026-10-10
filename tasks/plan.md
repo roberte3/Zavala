@@ -52,7 +52,8 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [x] Task 13: Notes (create, delete, Option-Return)
 - [x] Task 14: Cut, copy, paste, duplicate
 - [x] Task 15: Drag and drop (local and between outlines)
-- [ ] Checkpoint F
+- [x] Checkpoint F
+  - 2026-10-09: report all green on Mac and iPad (2:48, after Task 15 with no changes since). Random mutations ED-170, ED-012, ED-150: all killed.
 - [ ] Task 16: Group and sort rows
 - [ ] Task 17: Keyboard navigation and focus (L2-heavy)
 - [ ] Task 18: Multi-step undo/redo sequences
