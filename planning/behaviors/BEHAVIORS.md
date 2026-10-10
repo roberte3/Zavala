@@ -166,18 +166,20 @@ Drag and drop is tested at the command level: a test can't perform a real drag, 
 
 ## ED: Editing — Keyboard navigation, selection, and focus
 
+The arrow keys check whether the cursor is on the row's top or bottom line in the hardware-key path (`pressesBegan`), which a test can't drive (no `UIPress` can be built). ED-230, ED-231, ED-233, and ED-234 therefore drive Ctrl-N/Ctrl-P, which reach the same move, so the arrow-to-edge mapping is unverified until an L3 flow covers it (Task 19).
+
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-230 | Down arrow on a row's last line moves the cursor to the next visible row, keeping roughly the same horizontal position | L2 | — | uncovered |
-| ED-231 | Up arrow on a row's first line moves the cursor to the previous visible row, keeping roughly the same horizontal position | L2 | — | uncovered |
-| ED-232 | Ctrl-P and Ctrl-N move the cursor up and down a row, like the arrows | L2 | — | uncovered |
-| ED-233 | Up from the first row moves the cursor to the tags field (or title) | L2 | — | uncovered |
-| ED-234 | Down from the last row moves the cursor to the end of that row | L2 | — | uncovered |
-| ED-235 | Navigation skips rows hidden inside collapsed rows | L2 | — | uncovered |
-| ED-236 | Esc while editing a row selects that row (row-selection mode); Esc again returns the cursor to its text | L2 | — | uncovered |
-| ED-237 | Tab and Shift-Tab are only offered while editing a row's topic, not its note or the title | L2 | — | uncovered |
-| ED-238 | Focus In (Opt-Cmd-→) shows only the current row and its descendants; Focus Out (Opt-Cmd-←) shows the whole outline again | L1 | — | uncovered |
-| ED-239 | Focus Out is unavailable when not focused | L1 | — | uncovered |
+| ED-230 | Down arrow on a row's last line moves the cursor to the next visible row, keeping roughly the same horizontal position | L2 | KeyboardNavigationEditorBehaviors/ed230() | covered · verified 2026-10-09 |
+| ED-231 | Up arrow on a row's first line moves the cursor to the previous visible row, keeping roughly the same horizontal position | L2 | KeyboardNavigationEditorBehaviors/ed231() | covered · verified 2026-10-09 |
+| ED-232 | Ctrl-P and Ctrl-N move the cursor up and down a row, like the arrows | L2 | KeyboardNavigationEditorBehaviors/ed232() | covered · verified 2026-10-09 |
+| ED-233 | Up from the first row moves the cursor to the tags field | L2 | KeyboardNavigationEditorBehaviors/ed233() | covered · verified 2026-10-09 |
+| ED-234 | Down from the last row moves the cursor to the end of that row | L2 | KeyboardNavigationEditorBehaviors/ed234() | covered · verified 2026-10-09 |
+| ED-235 | Navigation skips rows hidden inside collapsed rows | L2 | KeyboardNavigationEditorBehaviors/ed235() | covered · verified 2026-10-09 |
+| ED-236 | Esc while editing a row selects that row (row-selection mode); Esc again returns the cursor to its text | L2 | KeyboardNavigationEditorBehaviors/ed236() | covered · verified 2026-10-09 |
+| ED-237 | Tab and Shift-Tab are only offered while editing a row's topic, not its note or the title | L2 | KeyboardNavigationEditorBehaviors/ed237() | covered · verified 2026-10-09 |
+| ED-238 | Focus In (Opt-Cmd-→) shows only the current row and its descendants; Focus Out (Opt-Cmd-←) shows the whole outline again | L2 | KeyboardNavigationEditorBehaviors/ed238() | covered · verified 2026-10-09 |
+| ED-239 | Focus Out is unavailable when not focused | L2 | KeyboardNavigationEditorBehaviors/ed239() | covered · verified 2026-10-09 |
 
 ## ED: Editing — Undo across several edits
 

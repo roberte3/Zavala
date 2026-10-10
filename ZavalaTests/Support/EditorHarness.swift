@@ -94,6 +94,8 @@ final class EditorHarness {
 		try await waitUntil("the cursor is in \"\(title)\" at \(offset)", sourceLocation: sourceLocation) {
 			self.cursor?.rowID == row.id && self.cursor?.selection.location == offset
 		}
+		// Let queued UI work finish (the row's "became active" task clears selection), as it would before a key press.
+		await settle()
 	}
 
 	var cursor: CursorCoordinates? {
@@ -106,7 +108,29 @@ final class EditorHarness {
 		return "\"\(row.topic?.string ?? "")\" @ \(cursor.selection.location)\(cursor.isInNotes ? " (note)" : "")"
 	}
 
+	/// Puts the cursor in the title, as tapping it does.
+	func tapTitle(sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		let titleView = try #require(firstSubview(of: EditorTitleTextView.self), "The editor has no title", sourceLocation: sourceLocation)
+		await event {
+			_ = titleView.becomeFirstResponder()
+		}
+		#expect(isTitleFocused, sourceLocation: sourceLocation)
+	}
+
+	var isTitleFocused: Bool {
+		focusedTextView is EditorTitleTextView
+	}
+
+	var isTagFieldFocused: Bool {
+		UIResponder.currentFirstResponder is EditorTagInputTextField
+	}
+
 	// MARK: What's on screen
+
+	/// Titles of the rows on screen, in order. Rows hidden by a collapsed parent or by Focus In are left out.
+	var visibleTitles: [String] {
+		(outline.shadowTable ?? []).map { $0.topic?.string ?? "" }
+	}
 
 	/// Whether a row's note text is shown under its topic.
 	func isNoteShown(for title: String, sourceLocation: SourceLocation = #_sourceLocation) throws -> Bool {
@@ -270,8 +294,12 @@ final class EditorHarness {
 	}
 
 	private var focusedTextView: UITextView? {
-		func find(_ view: UIView) -> UITextView? {
-			if let textView = view as? UITextView, textView.isFirstResponder { return textView }
+		firstSubview(of: UITextView.self, where: { $0.isFirstResponder })
+	}
+
+	private func firstSubview<T: UIView>(of type: T.Type, where matches: (T) -> Bool = { _ in true }) -> T? {
+		func find(_ view: UIView) -> T? {
+			if let match = view as? T, matches(match) { return match }
 			for subview in view.subviews {
 				if let found = find(subview) { return found }
 			}
