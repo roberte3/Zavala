@@ -171,8 +171,8 @@ Each task below has the same shape:
 **Description:** You create a `ZavalaUITests` target in Xcode. Then about 10 real-typing flows on Mac: type rows, Tab/Shift-Tab, Return to split, Delete to join, Cmd-Return to complete, Cmd-Z.
 
 **Acceptance criteria:**
-- [ ] About 10 flows, each named with the ID(s) of the L1/L2 behaviors it confirms.
-- [ ] Uses the same isolated app state as Task 4.
+- [x] About 10 flows, each named with the ID(s) of the L1/L2 behaviors it confirms.
+- [x] Uses the same isolated app state as Task 4.
 
 **Verification:** passes 3 runs in a row; report includes L3 (Mac only)
 **Dependencies:** Checkpoint G · **Needs you:** target creation

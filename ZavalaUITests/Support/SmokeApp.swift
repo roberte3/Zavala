@@ -42,8 +42,14 @@ final class SmokeApp {
 		let app = smoke.app
 		// Every flow starts in the isolated state: a temporary accounts folder with no outlines in it.
 		#expect(smoke.allOutlinesRow.value as? String == "0", "The app isn't running in its isolated test state", sourceLocation: sourceLocation)
+		// Right after launch a click on New Outline is sometimes lost (no outline appears), so click once more if
+		// none appears. This is setup, not a behavior under test.
+		let untitled = app.cells.matching(NSPredicate(format: "label == '(No Title)'")).firstMatch
 		app.buttons["New Outline"].firstMatch.click()
-		// Clicking waits until the new outline's title is on screen.
+		if !untitled.waitForExistence(timeout: 5) {
+			app.buttons["New Outline"].firstMatch.click()
+		}
+		try smoke.require(untitled.waitForExistence(timeout: 5), "the new outline is listed", sourceLocation: sourceLocation)
 		app.textViews.firstMatch.click()
 		app.typeText("\(title)\n\n")
 		// If any of that was lost, the first row won't have the cursor.

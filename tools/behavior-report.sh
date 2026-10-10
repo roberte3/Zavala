@@ -14,7 +14,10 @@
 set -uo pipefail
 source "$(dirname "$0")/behavior-common.sh"
 
-LAYERS="L1 L2 L3"
+# Layers to run; L3 (real keystrokes, Mac only, ~4 min) can be left out for a quick run:
+#   LAYERS="L1 L2" tools/behavior-report.sh
+# L3 types real keys: nobody may use the Mac while it runs.
+: "${LAYERS:=L1 L2 L3}"
 
 destinations=()
 case "${1:-}" in

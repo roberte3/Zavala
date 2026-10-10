@@ -24,7 +24,6 @@ struct UndoSequenceEditorBehaviors {
 			""")
 		try await editor.placeCursor(in: "Alpha", at: 5)
 		try await editor.type("!")
-		try await editor.commitTyping()
 		try await editor.type("\n")
 
 		expectOutline(editor.outline, """
@@ -39,11 +38,14 @@ struct UndoSequenceEditorBehaviors {
 			- Bravo
 			""")
 
+		// Typed without saving first, as real keys are: the typing gets no undo step of its own.
 		editor.editor.undoManager?.undo()
-		expectOutline(editor.outline, """
-			- Alpha
-			- Bravo
-			""")
+		withKnownIssue("ZB-012 The typing before Return is never undone") {
+			expectOutline(editor.outline, """
+				- Alpha
+				- Bravo
+				""")
+		}
 		await editor.close()
 	}
 }

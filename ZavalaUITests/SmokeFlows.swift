@@ -91,12 +91,15 @@ struct SmokeFlows {
 		#expect(outline == "* Alpha\n\t* Bravo\n* Charlie")
 	}
 
-	@Test("ED-130 Cmd-Return marks the current row complete")
+	@Test("ED-130 Cmd-Return marks the current row complete; pressing it again marks it incomplete")
 	func complete() async throws {
 		let smoke = try SmokeApp.newOutline()
 		defer { smoke.close() }
 
 		smoke.type("Alpha\nBravo")
+		smoke.key(.return, .command)
+		smoke.key(.upArrow)
+		smoke.key(.return, .command)
 		smoke.key(.return, .command)
 
 		let outline = try await smoke.outlineMarkdown()

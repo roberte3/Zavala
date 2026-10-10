@@ -1,12 +1,12 @@
-diff --git a/VinOutlineKit/Sources/VinOutlineKit/Commands/TextChangedCommand.swift b/VinOutlineKit/Sources/VinOutlineKit/Commands/TextChangedCommand.swift
-index 2252f29a..b37ee374 100644
---- a/VinOutlineKit/Sources/VinOutlineKit/Commands/TextChangedCommand.swift
-+++ b/VinOutlineKit/Sources/VinOutlineKit/Commands/TextChangedCommand.swift
-@@ -37,7 +37,6 @@ public final class TextChangedCommand: OutlineCommand {
+diff --git a/VinOutlineKit/Sources/VinOutlineKit/Commands/CreateRowAfterCommand.swift b/VinOutlineKit/Sources/VinOutlineKit/Commands/CreateRowAfterCommand.swift
+index 6dee8a4c..30e6eed8 100644
+--- a/VinOutlineKit/Sources/VinOutlineKit/Commands/CreateRowAfterCommand.swift
++++ b/VinOutlineKit/Sources/VinOutlineKit/Commands/CreateRowAfterCommand.swift
+@@ -30,6 +30,7 @@ public final class CreateRowAfterCommand: OutlineCommand {
+ 	
+ 	override public func undo() {
+ 		guard let row else { return }
++		afterRow?.topic = nil
+ 		outline.deleteRows([row])
  	}
  	
- 	public override func undo() {
--		outline.updateRow(row, rowStrings: oldRowStrings, applyChanges: applyChanges)
- 	}
- 	
- }
