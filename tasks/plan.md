@@ -58,9 +58,10 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [x] Task 17: Keyboard navigation and focus (L2-heavy)
   - 2026-10-09: ED-230..ED-239 covered, each mutation killed. Mac and iPad green. The iPad red for ED-210 (Task 16) is under Outstanding, as recorded in its commit.
 - [x] Task 18: Multi-step undo/redo sequences
-- [ ] Task 18a: Text formatting
-- [ ] Task 18b: Title and tags field
-- [ ] Checkpoint G
+- [x] Task 18a: Text formatting
+- [x] Task 18b: Title and tags field
+- [x] Checkpoint G
+  - 2026-10-09: report all green on Mac and iPad (3:30 for the whole script, builds included, nothing else testing). L1: 154 tests, 9 known issues, ~4s Mac / ~7s iPad. L2: 65 tests, 8 known issues, ~64s Mac / ~74s iPad. Random mutations ED-211, ED-135, ED-055: all killed. No `uncovered` rows left in the inventory.
 - [ ] Task 19: L3 smoke flows (~10, Mac)
 - [ ] Task 20: P1 completion audit
 

@@ -205,10 +205,13 @@ The arrow keys check whether the cursor is on the row's top or bottom line in th
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-290 | Editing the title row changes the outline's title | L2 | — | uncovered |
-| ED-291 | Return in the title moves the cursor to the tags field (?) | L2 | — | uncovered |
-| ED-292 | Return or Down in the tags field moves the cursor to the first row, creating one if the outline is empty (?) | L2 | — | uncovered |
-| ED-293 | Up from the tags field moves the cursor to the title (?) | L2 | — | uncovered |
+| ED-290 | Typing in the title changes the outline's title (saved once typing pauses); Undo and Redo change it back and forth | L2 | TitleTagsEditorBehaviors/ed290() | covered · verified 2026-10-09 |
+| ED-291 | Return in the title moves the cursor to the tags field, without adding a line break to the title | L2 | TitleTagsEditorBehaviors/ed291() | covered · verified 2026-10-09 |
+| ED-292 | Return in the empty tags field adds an empty row at the top of the outline and puts the cursor in it; Undo removes the row | L2 | TitleTagsEditorBehaviors/ed292() | covered · verified 2026-10-09 |
+| ED-293 | Up arrow in the tags field moves the cursor to the end of the title | L2 | TitleTagsEditorBehaviors/ed293() | covered · verified 2026-10-09 |
+| ED-294 | Down arrow in the title moves the cursor to the tags field | L2 | TitleTagsEditorBehaviors/ed294() | covered · verified 2026-10-09 |
+| ED-295 | Down arrow in the tags field moves the cursor to the end of the first row; in an empty outline it does nothing | L2 | TitleTagsEditorBehaviors/ed295() | covered · verified 2026-10-09 |
+| ED-296 | While focused in on a row, Return in the empty tags field moves the cursor to the end of the first row shown instead of adding a row | L2 | TitleTagsEditorBehaviors/ed296() | covered · verified 2026-10-09 |
 
 ---
 
@@ -267,7 +270,7 @@ Every editing command and its behaviors, as the Task 6 cross-check. A command wi
 | Typing · TextChangedCommand | ED-022, ED-042, ED-252 |
 | Undo/Redo | every edit test, ED-250–252 |
 | Cmd-B, Cmd-I, Ctrl-Opt-Cmd-C, Ctrl-Opt-Cmd-H | ED-270–276 |
-| Title row, tags field | ED-233, ED-290–293 |
+| Title row, tags field | ED-233, ED-290–296 |
 | CreateTagCommand, DeleteTagCommand, ReplaceSearchResultCommand | P2 (tags, search/replace) |
 
 ---

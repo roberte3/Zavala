@@ -121,6 +121,26 @@ final class EditorHarness {
 		focusedTextView is EditorTitleTextView
 	}
 
+	/// The title as shown in the editor (the outline's title is saved from it once typing pauses).
+	var titleText: String? {
+		firstSubview(of: EditorTitleTextView.self)?.text
+	}
+
+	/// Where the cursor is in the title, or nil when the title doesn't have keyboard focus.
+	var titleSelection: NSRange? {
+		guard let titleView = focusedTextView as? EditorTitleTextView else { return nil }
+		return titleView.selectedRange
+	}
+
+	/// Puts the cursor in the tags field, as clicking it does.
+	func tapTagField(sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		let tagField = try #require(firstSubview(of: EditorTagInputTextField.self), "The editor has no tags field", sourceLocation: sourceLocation)
+		await event {
+			_ = tagField.becomeFirstResponder()
+		}
+		#expect(isTagFieldFocused, sourceLocation: sourceLocation)
+	}
+
 	var isTagFieldFocused: Bool {
 		UIResponder.currentFirstResponder is EditorTagInputTextField
 	}
@@ -192,12 +212,34 @@ final class EditorHarness {
 	/// Types text into the focused row the way the keyboard does, so Return ("\n") and Tab go through
 	/// the row's own handling.
 	func type(_ text: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		if let textField = UIResponder.currentFirstResponder as? UITextField {
+			await typeInField(textField, text)
+			return
+		}
 		let textView = try #require(focusedTextView, "Nothing has keyboard focus", sourceLocation: sourceLocation)
 		// Keyboard input asks the delegate first; that's where rows handle Return and Tab.
 		await event {
 			let allowed = textView.delegate?.textView?(textView, shouldChangeTextIn: textView.selectedRange, replacementText: text) ?? true
 			if allowed {
 				textView.insertText(text)
+			}
+		}
+	}
+
+	/// Typing into a one-line field (the tags field): Return goes to the field's delegate, as the keyboard sends it.
+	private func typeInField(_ textField: UITextField, _ text: String) async {
+		await event {
+			if text == "\n" {
+				_ = textField.delegate?.textFieldShouldReturn?(textField)
+				return
+			}
+			let range = textField.selectedTextRange.map {
+				NSRange(location: textField.offset(from: textField.beginningOfDocument, to: $0.start),
+						length: textField.offset(from: $0.start, to: $0.end))
+			} ?? NSRange(location: 0, length: 0)
+			let allowed = textField.delegate?.textField?(textField, shouldChangeCharactersIn: range, replacementString: text) ?? true
+			if allowed {
+				textField.insertText(text)
 			}
 		}
 	}
@@ -268,6 +310,19 @@ final class EditorHarness {
 								   "No menu command uses \(Self.describe(input, modifiers))",
 								   sourceLocation: sourceLocation)
 		try await send(command, sourceLocation: sourceLocation)
+	}
+
+	/// Presses and releases an arrow key (or any key that isn't a key command), delivered to the editor, which
+	/// handles Up and Down from the title and the tags field in `pressesBegan`. In the app the press reaches the
+	/// editor up the responder chain from the focused text. The harness can't send it through the text: on iPad a
+	/// text field passes presses to the on-screen keyboard, which loops forever without a real event (a stack
+	/// overflow). What that skips is the tags field's own handling, which only acts while tag suggestions are shown.
+	func pressKey(_ keyCode: UIKeyboardHIDUsage, _ modifiers: UIKeyModifierFlags = [], sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		let presses: Set<UIPress> = [SimulatedPress(SimulatedKey(keyCode, modifiers))]
+		await event {
+			editor.pressesBegan(presses, with: nil)
+			editor.pressesEnded(presses, with: nil)
+		}
 	}
 
 	func offersKey(_ input: String, _ modifiers: UIKeyModifierFlags = []) -> Bool {
@@ -378,4 +433,36 @@ final class EditorHarness {
 			await settle()
 		}
 	}
+}
+
+/// A hardware key, for `pressKey`. UIKit has no public way to make one, so these override the properties it reads.
+private final class SimulatedKey: UIKey {
+	private let simulatedKeyCode: UIKeyboardHIDUsage
+	private let simulatedModifierFlags: UIKeyModifierFlags
+
+	init(_ keyCode: UIKeyboardHIDUsage, _ modifierFlags: UIKeyModifierFlags) {
+		simulatedKeyCode = keyCode
+		simulatedModifierFlags = modifierFlags
+		super.init()
+	}
+
+	required init?(coder: NSCoder) {
+		nil
+	}
+
+	override var keyCode: UIKeyboardHIDUsage { simulatedKeyCode }
+	override var modifierFlags: UIKeyModifierFlags { simulatedModifierFlags }
+	override var characters: String { "" }
+	override var charactersIgnoringModifiers: String { "" }
+}
+
+private final class SimulatedPress: UIPress {
+	private let simulatedKey: UIKey
+
+	init(_ key: UIKey) {
+		simulatedKey = key
+		super.init()
+	}
+
+	override var key: UIKey? { simulatedKey }
 }
