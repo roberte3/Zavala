@@ -17,6 +17,8 @@ Each entry: **symptom → cause → what to do.**
 - **In zsh, `tools/mutate.sh $ids` passes one argument.** zsh doesn't split variables into words. → Use `… | xargs tools/mutate.sh`.
 - **Long runs.** A full mutation sweep takes more than 10 minutes, so run it in the background. Never edit Zavala's source or `BEHAVIORS.md` while `mutate.sh` is running: it applies patches to the real files and reads test names from the inventory.
 
+- **Two test runs at once kill each other.** When another session (or a second terminal) runs tests at the same time, the log shows "Restarting after unexpected exit…" and tests that "started but never finished", with no crash message. Both runs install the same app: on iPad they share the simulator, on Mac there's only one Mac. → Run the report when nothing else is testing (`ps -Ao command | grep "xcodebuild test"`). For iPad, a private simulator avoids the clash: `xcrun simctl create "<name>" <device type> <runtime>`, then `IPAD_DESTINATION="platform=iOS Simulator,id=<udid>"`, and delete it afterwards. Mac has no such workaround. Also give each worktree its own `DERIVED_DATA`.
+
 ## 2. Test outlines (the DSL fixtures)
 
 - **Collapsed rows come back expanded.** Zavala's OPML import applies `<expansionState>` before the rows exist (a recorded quirk). → `makeOutline` and `EditorHarness.open` set collapse state directly after loading.

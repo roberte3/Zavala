@@ -70,6 +70,10 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [ ] Task 21: P2 inventory (settings, search/replace, tags, links, images, numbering, zoom, history, Open Quickly, backlinks, lock, print, export, share), then plan its coverage tasks
 - [ ] Task 22: Sync/CloudKit inventory only (P3)
 
+## Verification runs
+
+- 2026-10-09, `a26a8843` (Tasks 1–16 and 18 committed): all green on Mac and iPad, L1 and L2. Mac L2 alone: 42 tests, 8 known issues. Took two runs: another session was running tests at the same time, and its runs killed this run's test host (shared iPad simulator, and the one Mac). L1 Mac and L1/L2 iPad came from a run on a private iPad simulator; L2 Mac from a run with no other tests running. Timing isn't meaningful under that contention (5:17 for the shared run); measure at Checkpoint G on a quiet machine.
+
 ## Outstanding (look into at the end of the project)
 
 - [ ] **Open issue: ED-210 on iPad** (recorded 2026-10-09; decided: keep the full assertion on Mac, investigate at the end)
