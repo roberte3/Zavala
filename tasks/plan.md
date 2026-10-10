@@ -70,6 +70,23 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [ ] Task 21: P2 inventory (settings, search/replace, tags, links, images, numbering, zoom, history, Open Quickly, backlinks, lock, print, export, share), then plan its coverage tasks
 - [ ] Task 22: Sync/CloudKit inventory only (P3)
 
+## Outstanding (look into at the end of the project)
+
+- [ ] **Open issue: ED-210 on iPad** (recorded 2026-10-09; decided: keep the full assertion on Mac, investigate at the end)
+
+  **What happens.** ED-210 (`GroupSortEditorBehaviors/ed210()`): with Bravo and Charlie selected in row-selection mode, Group Rows (Opt-Cmd-G) groups them correctly on both platforms, and undo/redo restore the exact outlines. On Mac the cursor then sits in the new empty row (`"" @ 0`), as the sentence says. On the iPad simulator there's no cursor and nothing selected afterwards. The test asserts the cursor on Mac only (`#if targetEnvironment(macCatalyst)`); everything else is asserted on both.
+
+  **What was checked.**
+  - Not timing: waiting up to 2 s for a cursor on iPad (state-based wait) times out with `no cursor`, `selected=[]`.
+  - Group from the cursor (no row selection) on iPad *does* put the cursor in the new row (`"" @ 0`). So the difference is specific to starting from row-selection mode.
+  - Entering row-selection mode with Esc (the editor's own `toggleMode`) instead of `selectRows` on iPad: right after Esc, `selectedTitles` was `[]` and there was no cursor, so Group then had nothing to act on ("No responder handled Cmd-Option-g"). On Mac, Esc leaves the row selected. So on iPad, row-selection mode itself doesn't seem to hold in the harness, at least via Esc.
+  - `selectRows` (used by ED-210, ED-072, ED-074) does select the rows on iPad: its own `#expect(selectedTitles == titles)` passes. The editor's `didSelectItemAt` only resigns the text view and calls `updateUI()`, which `selectRows` matches, so the harness looked equivalent to a tap.
+  - `GroupRowsCommand` creates the row with `createRows(_:beforeRow:moveCursor: true)`; the cursor move goes through `applyChangesRestoringState` → `moveCursorToRow`, which has no platform branch. If the cell isn't ready it retries once in a `Task`.
+
+  **Not yet known.** Whether this is real iPad behavior (a Zavala bug, or deliberate: a comment near `restoreCursorPositionAfterScroll` says on iOS Zavala doesn't want the cursor and keyboard to come back until the user selects something) or a harness artifact (for example, what is first responder on iPad after the text view resigns, or whether the collection view keeps its selection). ED-072 and ED-074 (Delete Rows from row-selection mode) pass on iPad, so row-selection mode works at least long enough for a menu command.
+
+  **Next steps.** (1) On iPad, log `UIResponder.currentFirstResponder` and `collectionView.indexPathsForSelectedItems` before and after Group, and after Esc. (2) Read `toggleMode` and the selection/first-responder handling in `EditorViewController` for iOS-only paths. (3) If possible, try it by hand on an iPad or the simulator with a hardware keyboard: select two rows, press Opt-Cmd-G, and see where the cursor is. (4) Then either make ED-210 assert the iPad behavior (stating the platform in the sentence), file it as a ZB bug with `withKnownIssue`, or fix the harness.
+
 ## Parallelization
 
 Phase 4 area tasks are independent once Tasks 1–6 are done, and could run in parallel sessions. They all edit `BEHAVIORS.md`, but different sections of it, so conflicts are small. Running them one after another is simpler and lets each checkpoint catch drift in quality.
