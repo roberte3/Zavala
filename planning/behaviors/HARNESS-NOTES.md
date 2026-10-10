@@ -79,3 +79,9 @@ Each entry: **symptom → cause → what to do.**
 - **Bug or quirk?** If Zavala is wrong (same visible state, different behavior; undo not restoring), the test asserts the correct behavior inside `withKnownIssue("ZB-nnn …")` and the bug is added to the "Known Zavala bugs" table. If it's only odd, test it as it is and note it under "Observed Zavala quirks".
 - **One layer per behavior.** If a sentence mentions the cursor, focus, a key, or a menu shortcut, it's L2, even when the structural part could be L1 (ED-039 moved for this reason).
 - **Check undo for every edit.** `expectEdit` (L1) and `expectUndoRedo` (L2) check after, undo, and redo against full snapshots.
+
+## 8. Undo sequences in L1 (`UndoSequenceBehaviors`)
+
+- **Undoing several commands in a row reverts all of them at once.** With no run loop, `groupsByEvent` never closes the first group, so every command registered in a test lands in one undo step, and one `undo()` reverts the whole sequence. `expectEdit` only ever undoes one command, so this didn't show before ED-250. → Set `undoManager.groupsByEvent = false` before the first command, and wrap each command in `beginUndoGrouping()` / `endUndoGrouping()`. Those groups are then top-level, and one `undo()` reverts one command.
+- **Checking a sequence.** Record the outline after each step (`expectOutline` as you go), then undo through the recorded states in reverse, then redo forward through them. A check that only looks at the start and end can't tell whether each step is undoable by itself.
+- **Empty rows from a create command.** `CreateRowAfterCommand` with `rowStrings` gives the *current* row the typed text and leaves the new row empty. It doesn't put the text in the new row. Pass `rowStrings: nil` to get an empty new row, which the DSL writes as a bare `-`.
