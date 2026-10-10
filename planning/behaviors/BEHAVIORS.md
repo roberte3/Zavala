@@ -135,12 +135,12 @@ Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-170 | Copying selected rows copies them with all their children, notes, and completion | L2 | — | uncovered |
-| ED-171 | Cutting selected rows removes them (with children) and puts them on the clipboard; undo restores them | L1 | — | uncovered |
-| ED-172 | Pasting rows inserts them after the current row at the same level, or as first children when its children are showing | L1 | — | uncovered |
-| ED-173 | Pasting plain text with several lines while editing a row's text inserts it as text in that row, not as new rows (?) | L2 | — | uncovered |
-| ED-174 | Duplicate Rows (Ctrl-Cmd-R) inserts a copy of the selected rows, with children, just after the last of them | L1 | — | uncovered |
-| ED-175 | Pasted and duplicated rows are new rows; changing them doesn't change the originals | L1 | — | uncovered |
+| ED-170 | Copying selected rows copies them with all their children, notes, and completion | L2 | ClipboardEditorBehaviors/ed170() | covered · verified 2026-10-09 |
+| ED-171 | Cutting selected rows removes them (with children) and puts them on the clipboard; undo restores them | L2 | ClipboardEditorBehaviors/ed171() | covered · verified 2026-10-09 · known bug ZB-011 |
+| ED-172 | Pasting rows inserts them after the current row at the same level, or as first children when its children are showing | L1 | ClipboardBehaviors/ed172() | covered · verified 2026-10-09 |
+| ED-173 | Pasting plain text with several lines while editing a row's text inserts it as text in that row, not as new rows | L2 | ClipboardEditorBehaviors/ed173() | covered · verified 2026-10-09 |
+| ED-174 | Duplicate Rows (Ctrl-Cmd-R) inserts a copy of the selected rows, with children, just after the last of them | L1 | ClipboardBehaviors/ed174() | covered · verified 2026-10-09 · known bug ZB-010 |
+| ED-175 | Pasted and duplicated rows are new rows; changing them doesn't change the originals | L1 | ClipboardBehaviors/ed175() | covered · verified 2026-10-09 |
 
 ## ED: Editing — Drag and drop
 
@@ -283,6 +283,8 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-007 | After deleting several rows in row-selection mode, the selection lands at a different place from run to run. `DeleteRowCommand` keeps the rows in a `Set`, so "the first deleted row" is whichever comes out first. Intermittent: the test marks it `isIntermittent`. | ED-074 | open |
 | ZB-008 | Collapse All in Outline, or Option-clicking a disclosure triangle, while the cursor is in a row it hides leaves nothing focused: the cursor is gone. Plain Collapse moves the cursor to the end of the collapsed row (`EditorViewController.collapse(rows:)`); `collapseAll(containers:)` has no such step. | ED-117 | open |
 | ZB-009 | Undo of Complete marks every row it was given incomplete, including rows that were already complete. `CompleteCommand.undo` calls `uncomplete(rows:)` on all of them instead of only those it changed. | ED-134 | open |
+| ZB-010 | Redo of Duplicate Rows puts the copies after the first duplicated row instead of the last. `DuplicateRowCommand.perform` re-inserts with `afterRow: rows.sortedByDisplayOrder().first`, while the first run (`Outline.duplicateRows`) inserts after the last. | ED-174 | open |
+| ZB-011 | Undo of Cut puts a row back at the end of its level when the row shown above it was another row's child. `CutRowCommand` remembers the visible row above, not that row's ancestor among the cut row's siblings (`DeleteRowCommand` uses `ancestorSibling` for this). | ED-171 | open |
 
 ---
 
@@ -293,5 +295,7 @@ Current behaviors that look unintended. They're recorded so the fork can decide 
 - Undo is inconsistent about text typed just before an edit: indent's undo restores the earlier text (ED-022), create-row's doesn't (ED-042). In the app, typing has its own undo step, so this rarely shows.
 - Outdent collects the rows below the outdented row (`siblingsToMove` in `Outline.moveRowsLeft`) but never uses them; those rows stay under the old parent (ED-015).
 - Forward Delete at the end of a row joins the next visible row onto it, without the sibling check that Delete uses (`EditorViewController.pressesBegan`). Not in the inventory yet: the harness can't send hardware key presses.
+- Pasting copied rows while editing a row's text inserts them as Markdown text in that row ("Alpha * Bravo / * B1") instead of as rows: the text view handles Paste before the editor does. Checked with a throwaway test, not covered by one.
+- Pasting text into a row adds a space on each side of it (the system's smart paste, ED-173).
 - OPML import ignores `<expansionState>`: it's applied before the rows exist (`Account.importOPML`), so every imported row opens expanded.
 

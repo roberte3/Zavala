@@ -177,6 +177,28 @@ final class EditorHarness {
 		}
 	}
 
+	/// Cut, Copy, or Paste (Cmd-X/C/V): the standard edit action, sent to whatever has focus, as the Edit menu does.
+	func edit(_ action: Selector, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		await event {
+			let handled = UIApplication.shared.sendAction(action, to: nil, from: nil, for: nil)
+			#expect(handled, "No responder handled \(action)", sourceLocation: sourceLocation)
+		}
+	}
+
+	/// Paste (Cmd-V), waiting for the outline to change: the editor reads the clipboard asynchronously.
+	func pasteAndWait(sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		let before = OutlineSnapshot.render(OutlineSnapshot.nodes(from: outline))
+		try await edit(#selector(UIResponderStandardEditActions.paste(_:)), sourceLocation: sourceLocation)
+		try await waitUntil("the paste changes the outline", sourceLocation: sourceLocation) {
+			OutlineSnapshot.render(OutlineSnapshot.nodes(from: self.outline)) != before
+		}
+	}
+
+	/// Empties the system clipboard. Clipboard tests use the real one (decided 2026-10-09), so they start and end with this.
+	static func clearClipboard() {
+		UIPasteboard.general.items = []
+	}
+
 	/// Saves the focused row's typed text to the outline, as Zavala does when typing pauses or editing ends.
 	/// Until then, text typed or inserted by a key command is only in the text view.
 	func commitTyping(sourceLocation: SourceLocation = #_sourceLocation) async throws {

@@ -156,7 +156,7 @@ Each task below has the same shape:
 - [x] Task 12: Complete/uncomplete: Cmd-Return, children, hide-completed interaction
 - [x] **Checkpoint E:** all green; spot-run 3 random mutations
 - [x] Task 13: Notes: create/delete note, Option-Return newline, navigating topic⇄note
-- [ ] Task 14: Cut, copy, paste, duplicate: subtree preserved, paste position, pasting plain text vs rows
+- [x] Task 14: Cut, copy, paste, duplicate: subtree preserved, paste position, pasting plain text vs rows
 - [ ] Task 15: Drag and drop: local reorder/reparent, drop from another outline
 - [ ] **Checkpoint F:** all green; spot-run 3 random mutations
 - [ ] Task 16: Group and sort rows

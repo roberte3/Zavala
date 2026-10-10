@@ -49,6 +49,8 @@ Each entry: **symptom → cause → what to do.**
   → `open` turns off `groupsByEvent` on the editor window's undo manager. Every simulated key press runs inside `event { }`, which closes *all* open groups, opens one, runs the action, settles, and closes all again. Result: one undo step per key press, as in the app.
 - **`canUndo` is true after a key press that did nothing.** Each simulated key press opens its own undo group, and an empty group still counts as something to undo. → To show that a key did nothing, check that Undo and Redo leave the outline unchanged (`expectUndoRedo` with the same tree for `before` and `after`), not `canUndo`.
 - **`#expect(try !x)` prints `<not evaluated>`.** Swift Testing can't take apart a negated `try`, so a failure shows no value. → Write `#expect(try x == false)`.
+- **The clipboard is the real one.** Cut, Copy, and Paste use `UIPasteboard.general`, which on Mac is your system clipboard. Clipboard tests overwrite it and clear it before and after (`EditorHarness.clearClipboard()`), so running them loses whatever you had copied (decided 2026-10-09). Send Cut/Copy/Paste with `edit(_:)`, which goes to whatever has focus, as the Edit menu does: the row's text view while editing, the editor in row-selection mode.
+- **Paste is asynchronous.** The editor reads the clipboard in a `Task`. → `pasteAndWait()` waits until the outline changes.
 - **Waiting.** Wait on state (`waitUntil`), never on a fixed sleep. `settle()` gives UIKit a few short passes after each action.
 
 ## 5. Reading results without being fooled
