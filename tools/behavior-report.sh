@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Runs the behavior suite and reports failures as behaviors.
 #
-#   tools/behavior-report.sh            Mac and iPad
-#   tools/behavior-report.sh --mac      Mac only
-#   tools/behavior-report.sh --ipad     iPad only
+#   tools/behavior-report.sh                 L1 and L2, on Mac and iPad
+#   tools/behavior-report.sh --mac           Mac only
+#   tools/behavior-report.sh --ipad          iPad only
+#   tools/behavior-report.sh --with-l3       also the L3 smoke flows (Mac only, ~4 min)
+#
+# L3 is optional: it types real keys, so nobody may use the Mac while it runs
+# (decided 2026-10-10; revisit once tests can run on a second Mac).
 #
 # Output: "all green", or one line per broken behavior:
 #   ED-010 · Tab indents a row under its previous sibling… · Mac
@@ -14,18 +18,18 @@
 set -uo pipefail
 source "$(dirname "$0")/behavior-common.sh"
 
-# Layers to run; L3 (real keystrokes, Mac only, ~4 min) can be left out for a quick run:
-#   LAYERS="L1 L2" tools/behavior-report.sh
-# L3 types real keys: nobody may use the Mac while it runs.
-: "${LAYERS:=L1 L2 L3}"
+usage() { echo "usage: tools/behavior-report.sh [--mac|--ipad] [--with-l3]" >&2; exit 2; }
 
-destinations=()
-case "${1:-}" in
-	--mac)  destinations=("Mac") ;;
-	--ipad) destinations=("iPad") ;;
-	"")     destinations=("Mac" "iPad") ;;
-	*) echo "usage: tools/behavior-report.sh [--mac|--ipad]" >&2; exit 2 ;;
-esac
+LAYERS="L1 L2"
+destinations=("Mac" "iPad")
+for arg in "$@"; do
+	case "$arg" in
+		--mac)     destinations=("Mac") ;;
+		--ipad)    destinations=("iPad") ;;
+		--with-l3) LAYERS="L1 L2 L3" ;;
+		*) usage ;;
+	esac
+done
 
 broken=""
 unmapped=""

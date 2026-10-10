@@ -69,8 +69,10 @@ xcodebuild test -project Zavala.xcodeproj -scheme ZavalaTests -destination "$IPA
 # One behavior group, by Swift Testing tag/suite
 xcodebuild test ... -only-testing:VinOutlineKitTests/IndentBehaviors
 
-# Behavior report (to be built in Task 1): run all layers, map failures to behavior IDs
+# Behavior report: runs L1 and L2 on Mac and iPad, maps failures to behavior IDs
 tools/behavior-report.sh
+# Plus the L3 smoke flows (Mac only; nobody may use the Mac while they run)
+tools/behavior-report.sh --with-l3
 ```
 
 ## Test Layers

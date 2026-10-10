@@ -182,9 +182,9 @@ Each task below has the same shape:
 ### Task 20: P1 completion audit
 
 **Acceptance criteria:**
-- [ ] No `uncovered` P1 rows remain.
-- [ ] Mutations for 10 randomly chosen IDs all fail their tests (script picks them).
-- [ ] Full L1+L2 run on both destinations is under 5 minutes.
+- [x] No `uncovered` P1 rows remain.
+- [x] Mutations for 10 randomly chosen IDs all fail their tests (script picks them).
+- [x] Full L1+L2 run on both destinations is under 5 minutes.
 
 **Verification:** audit output pasted into plan.md
 **Dependencies:** Task 19

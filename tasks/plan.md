@@ -65,8 +65,12 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [x] Task 19: L3 smoke flows (~10, Mac)
   - 2026-10-10: 13 flows in `ZavalaUITests/SmokeFlows.swift`, each named with the IDs it confirms; every flow checks the app started isolated (0 outlines). Passed 3 runs in a row with the final code (each ~4:15, 2 known issues = ZB-012). Full report with L3 all green (7:36: L1+L2 Mac and iPad, L3 Mac). Flows fail under mutations ED-050 and ED-130 (the ED-130 flow was extended to cover un-completing after the first check survived).
   - Found ZB-012 (typing then Tab/Return gets no undo step of its own). ED-252's L2 test hid it by saving the typing first; it now types as real keys do, with the bug under `withKnownIssue`, and a new mutation patch (killed).
-  - L3 needs nobody using the Mac. Quick runs without it: `LAYERS="L1 L2" tools/behavior-report.sh`. Open question for you: keep L3 in the default report (adds ~4 min)?
-- [ ] Task 20: P1 completion audit
+  - Decided 2026-10-10: L3 is not in the default report; run it with `tools/behavior-report.sh --with-l3` when nobody is using the Mac (revisit with a second Mac).
+- [x] Task 20: P1 completion audit
+  - 2026-10-10: 116 P1 behaviors, all `covered · verified`, each with a mutation patch; no `uncovered` rows.
+  - Random mutations (picked by `sort -R`): ED-115, ED-150, ED-059, ED-230, ED-091, ED-019, ED-155, ED-273, ED-154, ED-272: 10/10 killed. (ED-273's first run didn't run: the test host hung before connecting; re-run killed.)
+  - Report, L1+L2 on Mac and iPad, warm build: all green in 3:24. L1: 154 tests (~4 s Mac, ~6 s iPad); L2: 65 tests (~64 s Mac, ~74 s iPad).
+  - Open: on 2026-10-10 L2 on Mac was sometimes much slower (360 s and 137 s instead of ~64 s, all passing; single tests up to 55 s) and once the test host hung. Cause not found; the screen wasn't locked and no stray app or runner was running. Possibly Automation Mode (enabled for L3) starting during L2 runs: `automationmode-writer` was running during an L2 run. A cold run after mutations took 5:18.
 
 ### Checkpoint H: P1 done
 - [ ] All spec success criteria 1–5 met for P1
@@ -114,3 +118,4 @@ Phase 4 area tasks are independent once Tasks 1–6 are done, and could run in p
 ## Decisions
 
 - 2026-10-09: Plan approved. Search/replace and tags are P2.
+- 2026-10-10: L3 smoke flows are optional (`--with-l3`), not in the default report, until tests can run on a second Mac.
