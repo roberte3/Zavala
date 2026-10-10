@@ -118,6 +118,15 @@ final class EditorHarness {
 		return noteView.superview != nil && !noteView.isHidden
 	}
 
+	/// Selects a range of text in a row's topic, as dragging or Shift-arrowing does.
+	func selectText(in title: String, _ range: NSRange, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		let row = try outline.row(titled: title, sourceLocation: sourceLocation)
+		editor.restoreCursorPosition(CursorCoordinates(rowID: row.id, isInNotes: false, selection: range))
+		try await waitUntil("\"\(title)\" has the selection \(range)", sourceLocation: sourceLocation) {
+			self.focusedTextView?.selectedRange == range
+		}
+	}
+
 	// MARK: Row selection
 
 	/// Selects whole rows (row-selection mode), as Esc and Shift-click do: text editing ends and the rows are selected.
@@ -197,6 +206,16 @@ final class EditorHarness {
 	/// Empties the system clipboard. Clipboard tests use the real one (decided 2026-10-09), so they start and end with this.
 	static func clearClipboard() {
 		UIPasteboard.general.items = []
+	}
+
+	/// The focused row's text as on screen, as Markdown (formatting is visible here before it's saved).
+	var focusedTextMarkdown: String? {
+		(focusedTextView as? EditorRowTextView)?.attributedText.markdownRepresentation
+	}
+
+	/// The undo manager of the focused row's text, which is where formatting is recorded (Cmd-Z goes here first).
+	var focusedUndoManager: UndoManager? {
+		focusedTextView?.undoManager
 	}
 
 	/// Saves the focused row's typed text to the outline, as Zavala does when typing pauses or editing ends.
@@ -284,17 +303,31 @@ final class EditorHarness {
 	/// UIKit's text system can also leave a typing group open; an event boundary closes every open group.
 	private func event(_ body: () throws -> Void) async rethrows {
 		closeUndoGroups()
+		// Formatting is recorded on the focused text's own undo manager, which groups by run-loop event too.
+		// A test never ends an event, so that manager gets the same one-group-per-key-press treatment.
+		let textUndoManager = focusedUndoManager
+		textUndoManager?.groupsByEvent = false
 		editor.undoManager?.beginUndoGrouping()
-		defer { closeUndoGroups() }
+		textUndoManager?.beginUndoGrouping()
+		defer {
+			endUndoGroups(textUndoManager)
+			endUndoGroups(editor.undoManager)
+		}
 		try body()
 		await settle()
 	}
 
-	private func closeUndoGroups() {
-		guard let undoManager = editor.undoManager else { return }
+	private func endUndoGroups(_ undoManager: UndoManager?) {
+		guard let undoManager else { return }
 		while undoManager.groupingLevel > 0 {
 			undoManager.endUndoGrouping()
 		}
+	}
+
+	/// Closes open groups before a key press starts, on the editor's manager and on the focused text's.
+	private func closeUndoGroups() {
+		endUndoGroups(editor.undoManager)
+		endUndoGroups(focusedUndoManager)
 	}
 
 	/// Lets pending UI work (collection view updates, responder changes) run.

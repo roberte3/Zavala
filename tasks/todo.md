@@ -162,7 +162,7 @@ Each task below has the same shape:
 - [x] Task 16: Group and sort rows
 - [ ] Task 17: Keyboard navigation and focus: arrows/Ctrl-P/N across rows, Escape mode toggle, focus after each structural edit (mostly L2)
 - [x] Task 18: Multi-step undo/redo: sequences of mixed edits undo back to the exact original, then redo forward
-- [ ] Task 18a: Text formatting (ED-270–276)
+- [x] Task 18a: Text formatting (ED-270–276)
 - [ ] Task 18b: Title and tags field (ED-290–293)
 - [ ] **Checkpoint G:** all green; full run under 5 min on both destinations
 

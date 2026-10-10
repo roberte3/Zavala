@@ -191,13 +191,13 @@ Drag and drop is tested at the command level: a test can't perform a real drag, 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-270 | Bold (Cmd-B) toggles bold on the selected text in a topic or note | L2 | — | uncovered |
-| ED-271 | Italic (Cmd-I) toggles italic on the selected text | L2 | — | uncovered |
-| ED-272 | Code (Ctrl-Opt-Cmd-C) toggles inline code style on the selected text | L2 | — | uncovered |
-| ED-273 | Highlight (Ctrl-Opt-Cmd-H) toggles highlighting on the selected text | L2 | — | uncovered |
-| ED-274 | With no text selected, a formatting command applies to the text typed next (?) | L2 | — | uncovered |
-| ED-275 | Formatting stays with its text when the row is moved, copied, split, or joined | L1 | — | uncovered |
-| ED-276 | Formatting changes are undoable | L2 | — | uncovered |
+| ED-270 | Bold (Cmd-B) toggles bold on the selected text in a topic or note | L2 | FormatEditorBehaviors/ed270() | covered · verified 2026-10-09 |
+| ED-271 | Italic (Cmd-I) toggles italic on the selected text | L2 | FormatEditorBehaviors/ed271() | covered · verified 2026-10-09 |
+| ED-272 | Code (Ctrl-Opt-Cmd-C) toggles inline code style on the selected text | L2 | FormatEditorBehaviors/ed272() | covered · verified 2026-10-09 |
+| ED-273 | Highlight (Ctrl-Opt-Cmd-H) toggles highlighting on the selected text | L2 | FormatEditorBehaviors/ed273() | covered · verified 2026-10-09 |
+| ED-274 | With no text selected, a formatting command applies to the text typed next | L2 | FormatEditorBehaviors/ed274() | covered · verified 2026-10-09 |
+| ED-275 | Formatting stays with its text when the row is moved, copied, split, or joined | L1 | FormatBehaviors/ed275() | covered · verified 2026-10-09 |
+| ED-276 | Formatting changes are undoable | L2 | FormatEditorBehaviors/ed276() | covered · verified 2026-10-09 |
 
 ## ED: Editing — Title and tags field
 
