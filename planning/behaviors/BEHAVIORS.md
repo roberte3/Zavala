@@ -183,9 +183,9 @@ Drag and drop is tested at the command level: a test can't perform a real drag, 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-250 | A sequence of mixed edits (create, type, indent, move, complete, delete) undoes step by step back to the exact original outline | L1 | — | uncovered |
-| ED-251 | After undoing a sequence, redo re-applies each step in order, ending at the exact edited outline | L1 | — | uncovered |
-| ED-252 | Typing in a row and then a structural edit undo separately: the first undo reverts the structure, the next reverts the typing (?) | L2 | — | uncovered |
+| ED-250 | A sequence of mixed edits (create, type, indent, move, complete, delete) undoes step by step back to the exact original outline | L1 | UndoSequenceBehaviors/ed250() | covered · verified 2026-10-09 |
+| ED-251 | After undoing a sequence, redo re-applies each step in order, ending at the exact edited outline | L1 | UndoSequenceBehaviors/ed251() | covered · verified 2026-10-09 |
+| ED-252 | Typing in a row and then a structural edit undo separately: the first undo reverts the structure, the next reverts the typing | L2 | UndoSequenceEditorBehaviors/ed252() | covered · verified 2026-10-09 |
 
 ## ED: Editing — Text formatting
 
