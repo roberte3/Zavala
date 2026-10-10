@@ -74,6 +74,7 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 
 ### Checkpoint H: P1 done
 - [ ] All spec success criteria 1–5 met for P1
+  - 2026-10-10: review prepared: https://claude.ai/artifact/VFk2eMqpZpcaarVYLES8Gd (criteria 1–5 met; also asks you to sign off Checkpoints A and C, and to decide on the 12 known bugs).
 
 ### Phase 5: Settings (P2) and sync (P3)
 - [ ] Task 21: P2 inventory (settings, search/replace, tags, links, images, numbering, zoom, history, Open Quickly, backlinks, lock, print, export, share), then plan its coverage tasks
