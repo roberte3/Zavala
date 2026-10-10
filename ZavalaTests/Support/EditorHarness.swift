@@ -106,6 +106,18 @@ final class EditorHarness {
 		return "\"\(row.topic?.string ?? "")\" @ \(cursor.selection.location)\(cursor.isInNotes ? " (note)" : "")"
 	}
 
+	// MARK: What's on screen
+
+	/// Whether a row's note text is shown under its topic.
+	func isNoteShown(for title: String, sourceLocation: SourceLocation = #_sourceLocation) throws -> Bool {
+		let row = try outline.row(titled: title, sourceLocation: sourceLocation)
+		let index = try #require(row.shadowTableIndex, "\"\(title)\" isn't visible", sourceLocation: sourceLocation)
+		let cell = try #require(editor.collectionView.cellForItem(at: IndexPath(row: index, section: Outline.Section.rows.rawValue)) as? EditorRowViewCell,
+								sourceLocation: sourceLocation)
+		guard let noteView = cell.noteTextView else { return false }
+		return noteView.superview != nil && !noteView.isHidden
+	}
+
 	// MARK: Row selection
 
 	/// Selects whole rows (row-selection mode), as Esc and Shift-click do: text editing ends and the rows are selected.
@@ -162,6 +174,15 @@ final class EditorHarness {
 		let textView = try #require(focusedTextView, "Nothing has keyboard focus", sourceLocation: sourceLocation)
 		await event {
 			textView.deleteBackward()
+		}
+	}
+
+	/// Saves the focused row's typed text to the outline, as Zavala does when typing pauses or editing ends.
+	/// Until then, text typed or inserted by a key command is only in the text view.
+	func commitTyping(sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		let textView = try #require(focusedTextView as? EditorRowTextView, "No row text has keyboard focus", sourceLocation: sourceLocation)
+		await event {
+			textView.saveText()
 		}
 	}
 

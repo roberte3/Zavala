@@ -49,7 +49,7 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [x] Task 12: Complete/uncomplete
 - [x] Checkpoint E
   - 2026-10-09: report all green on Mac and iPad (2:23). Random mutations ED-012, ED-011, ED-018: all killed.
-- [ ] Task 13: Notes (create, delete, Option-Return)
+- [x] Task 13: Notes (create, delete, Option-Return)
 - [ ] Task 14: Cut, copy, paste, duplicate
 - [ ] Task 15: Drag and drop (local and between outlines)
 - [ ] Checkpoint F

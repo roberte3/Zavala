@@ -37,6 +37,7 @@ Each entry: **symptom → cause → what to do.**
 - **Return inserts a literal line break.** Calling `insertText` from code skips the text view's `shouldChangeTextIn` delegate check, and that check is where Zavala turns Return into a row (and Tab into indent). → `type()` asks the delegate first, as keyboard input does.
 - **Return and Delete aren't key commands.** They're text input. → Use `type("\n")` and `deleteBackward()`, not `press`.
 - **Some keys live on the row's text view, not the editor.** Shift-Return, Option-Return, Ctrl-P/N, and others. → `press()` searches the responder chain from the focused text view upward. `offersKey()` does the same, so "is this key available right now" is testable.
+- **Typed text isn't in the outline yet.** Text typed or inserted by a key command (Option-Return, Option-Tab) stays in the text view until Zavala saves it, when typing pauses or editing ends. The cursor moved but the row's topic hadn't changed (ED-154). → Call `commitTyping()` (the row's `saveText()`, as its own undo step) before checking the outline.
 - **Menu shortcuts aren't in any responder's `keyCommands`.** Examples: Ctrl-Return, Cmd-}. → `pressMenu()` finds the `UIKeyCommand` on `AppDelegate` (via `Mirror`), which checks the shortcut *and* its action, then sends the action along the responder chain.
 - **Row-selection mode.** `selectRows([...])` ends text editing and selects rows in the collection view, the way Esc and Shift-click leave things; `selectedTitles` reads the selection back. Menu shortcuts such as Delete Rows then act on the selected rows.
 - **`restoreCursorPosition(_:scroll:)` isn't accessible.** It's private. → Use the public `restoreCursorPosition(_:)`. Fine for small fixtures that fit on screen.
@@ -47,6 +48,7 @@ Each entry: **symptom → cause → what to do.**
 
   → `open` turns off `groupsByEvent` on the editor window's undo manager. Every simulated key press runs inside `event { }`, which closes *all* open groups, opens one, runs the action, settles, and closes all again. Result: one undo step per key press, as in the app.
 - **`canUndo` is true after a key press that did nothing.** Each simulated key press opens its own undo group, and an empty group still counts as something to undo. → To show that a key did nothing, check that Undo and Redo leave the outline unchanged (`expectUndoRedo` with the same tree for `before` and `after`), not `canUndo`.
+- **`#expect(try !x)` prints `<not evaluated>`.** Swift Testing can't take apart a negated `try`, so a failure shows no value. → Write `#expect(try x == false)`.
 - **Waiting.** Wait on state (`waitUntil`), never on a fixed sleep. `settle()` gives UIKit a few short passes after each action.
 
 ## 5. Reading results without being fooled

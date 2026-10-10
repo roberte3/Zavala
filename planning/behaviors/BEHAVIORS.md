@@ -123,13 +123,13 @@ Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-150 | Add Note (Ctrl--) gives the current row an empty note and moves the cursor into it | L2 | — | uncovered |
-| ED-151 | Ctrl-- on a row that already has a note moves the cursor between its topic and its note | L2 | — | uncovered |
-| ED-152 | Delete Note (Ctrl-Shift--) removes the note from the selected rows; undo brings the text back | L1 | — | uncovered |
-| ED-153 | Delete in an empty note removes the note and moves the cursor back to the topic (?) | L2 | — | uncovered |
-| ED-154 | Option-Return in a topic inserts a line break inside the row instead of creating a row | L2 | — | uncovered |
-| ED-155 | Option-Tab inserts a tab character instead of indenting | L2 | — | uncovered |
-| ED-156 | Hide Notes hides note text in the editor without deleting it | L2 | — | uncovered |
+| ED-150 | Add Note (Ctrl--) gives the current row an empty note and moves the cursor into it | L2 | NoteEditorBehaviors/ed150() | covered · verified 2026-10-09 |
+| ED-151 | Ctrl-- on a row that already has a note moves the cursor between its topic and its note | L2 | NoteEditorBehaviors/ed151() | covered · verified 2026-10-09 |
+| ED-152 | Delete Note (Ctrl-Shift--) removes the note from the selected rows; undo brings the text back | L1 | NoteBehaviors/ed152() | covered · verified 2026-10-09 |
+| ED-153 | Delete in an empty note removes the note and moves the cursor back to the end of the topic | L2 | NoteEditorBehaviors/ed153() | covered · verified 2026-10-09 |
+| ED-154 | Option-Return in a topic inserts a line break inside the row instead of creating a row | L2 | NoteEditorBehaviors/ed154() | covered · verified 2026-10-09 |
+| ED-155 | Option-Tab inserts a tab character instead of indenting | L2 | NoteEditorBehaviors/ed155() | covered · verified 2026-10-09 |
+| ED-156 | Hide Notes hides note text in the editor without deleting it | L2 | NoteEditorBehaviors/ed156() | covered · verified 2026-10-09 |
 
 ## ED: Editing — Cut, copy, paste, duplicate
 
