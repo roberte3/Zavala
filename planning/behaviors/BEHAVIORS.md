@@ -158,11 +158,11 @@ Drag and drop is tested at the command level: a test can't perform a real drag, 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-210 | Group Rows (Opt-Cmd-G) puts the selected adjacent siblings under a new empty row inserted where the first one was, and moves the cursor into it | L1 | — | uncovered |
-| ED-211 | Group Rows is unavailable when the selected rows aren't adjacent siblings | L1 | — | uncovered |
-| ED-212 | Sort Rows (Opt-Cmd-S) sorts the selected adjacent siblings alphabetically, ignoring case; children move with their rows | L1 | — | uncovered |
-| ED-213 | Sort Rows is unavailable for a single row or rows that aren't adjacent siblings | L1 | — | uncovered |
-| ED-214 | Undo of group or sort restores the original structure and order | L1 | — | uncovered |
+| ED-210 | Group Rows (Opt-Cmd-G) puts the selected adjacent siblings under a new empty row inserted where the first one was, and moves the cursor into it | L2 | GroupSortEditorBehaviors/ed210() | covered · verified 2026-10-09 |
+| ED-211 | Group Rows is unavailable when the selected rows aren't adjacent siblings | L1 | GroupSortBehaviors/ed211() | covered · verified 2026-10-09 |
+| ED-212 | Sort Rows (Opt-Cmd-S) sorts the selected adjacent siblings alphabetically, ignoring case; children move with their rows | L1 | GroupSortBehaviors/ed212() | covered · verified 2026-10-09 |
+| ED-213 | Sort Rows is unavailable for a single row or rows that aren't adjacent siblings | L1 | GroupSortBehaviors/ed213() | covered · verified 2026-10-09 |
+| ED-214 | Undo of group or sort restores the original structure and order | L1 | GroupSortBehaviors/ed214() | covered · verified 2026-10-09 |
 
 ## ED: Editing — Keyboard navigation, selection, and focus
 

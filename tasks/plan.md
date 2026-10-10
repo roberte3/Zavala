@@ -54,7 +54,7 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [x] Task 15: Drag and drop (local and between outlines)
 - [x] Checkpoint F
   - 2026-10-09: report all green on Mac and iPad (2:48, after Task 15 with no changes since). Random mutations ED-170, ED-012, ED-150: all killed.
-- [ ] Task 16: Group and sort rows
+- [x] Task 16: Group and sort rows
 - [ ] Task 17: Keyboard navigation and focus (L2-heavy)
 - [ ] Task 18: Multi-step undo/redo sequences
 - [ ] Task 18a: Text formatting
