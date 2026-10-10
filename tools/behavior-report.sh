@@ -14,8 +14,7 @@
 set -uo pipefail
 source "$(dirname "$0")/behavior-common.sh"
 
-# Layers that exist so far. Add L3 (Task 19) here.
-LAYERS="L1 L2"
+LAYERS="L1 L2 L3"
 
 destinations=()
 case "${1:-}" in
@@ -52,10 +51,15 @@ for platform in "${destinations[@]}"; do
 		while IFS= read -r name; do
 			[ -z "$name" ] && continue
 			parsed=$((parsed + 1))
-			id="$(echo "$name" | grep -oE '^[A-Z]{2,3}-[0-9]{3}')"
-			if [ -n "$id" ]; then
-				sentence="$(inventory_field "$(inventory_row "$id")" 2)"
-				broken+="$id · ${sentence:-<not in BEHAVIORS.md>} · $platform"$'\n'
+			# L3 flows confirm several behaviors and start with all their IDs ("ED-054 ED-057 Delete at …").
+			ids="$(echo "$name" | grep -oE '^([A-Z]{2,3}-[0-9]{3} )+' | grep -oE '[A-Z]{2,3}-[0-9]{3}')"
+			where="$platform"
+			[ "$layer" = "L3" ] && where="$platform (L3 smoke flow)"
+			if [ -n "$ids" ]; then
+				for id in $ids; do
+					sentence="$(inventory_field "$(inventory_row "$id")" 2)"
+					broken+="$id · ${sentence:-<not in BEHAVIORS.md>} · $where"$'\n'
+				done
 			else
 				unmapped+="$name · $layer · $platform"$'\n'
 			fi

@@ -292,6 +292,7 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-009 | Undo of Complete marks every row it was given incomplete, including rows that were already complete. `CompleteCommand.undo` calls `uncomplete(rows:)` on all of them instead of only those it changed. | ED-134 | open |
 | ZB-010 | Redo of Duplicate Rows puts the copies after the first duplicated row instead of the last. `DuplicateRowCommand.perform` re-inserts with `afterRow: rows.sortedByDisplayOrder().first`, while the first run (`Outline.duplicateRows`) inserts after the last. | ED-174 | open |
 | ZB-011 | Undo of Cut puts a row back at the end of its level when the row shown above it was another row's child. `CutRowCommand` remembers the visible row above, not that row's ancestor among the cut row's siblings (`DeleteRowCommand` uses `ancestorSibling` for this). | ED-171 | open |
+| ZB-012 | Typing in a row and then pressing Tab or Return doesn't give the typing its own undo step. After Tab, one Undo reverts the indent and the typing together. After Return, Undo removes the new row and keeps the typing, but the typing is never undone: the next Undo reverts the edit before it, so undo runs out of order. Happens with or without a pause before the key. Found with real keystrokes (L3, `SmokeFlows`); the L2 test for ED-252 doesn't show it because the harness saves the typing as its own undo step first (`commitTyping()`), which real typing never does. | ED-252 | open |
 
 ---
 

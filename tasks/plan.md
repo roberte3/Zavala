@@ -62,7 +62,10 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [x] Task 18b: Title and tags field
 - [x] Checkpoint G
   - 2026-10-09: report all green on Mac and iPad (3:30 for the whole script, builds included, nothing else testing). L1: 154 tests, 9 known issues, ~4s Mac / ~7s iPad. L2: 65 tests, 8 known issues, ~64s Mac / ~74s iPad. Random mutations ED-211, ED-135, ED-055: all killed. No `uncovered` rows left in the inventory.
-- [ ] Task 19: L3 smoke flows (~10, Mac)
+- [ ] Task 19: L3 smoke flows (~10, Mac) — in progress (2026-10-10)
+  - Done: `ZavalaUITests` target (committed `7a393e93`); 13 flows in `ZavalaUITests/SmokeFlows.swift` with `Support/SmokeApp.swift`; report runs L3 on Mac (signed, own build folder) and lists every ID in a flow's name. One full run passed (14 tests then, 4:36); the latest run failed only because the Mac was in use during it.
+  - Found ZB-012 (typing then Tab/Return has no undo step of its own); the two ED-252 flows assert the correct behavior inside `withKnownIssue`.
+  - Next: (1) run L3 three times in a row with nobody using the Mac (acceptance); (2) make the ED-252 L2 test match real typing (drop `commitTyping()`, wrap in `withKnownIssue("ZB-012 …")` if it then shows the bug); (3) decide with the user whether L3 should be skippable for quick runs (it adds ~4–5 min to the report); (4) full report, then commit.
 - [ ] Task 20: P1 completion audit
 
 ### Checkpoint H: P1 done

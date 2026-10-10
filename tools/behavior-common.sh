@@ -35,12 +35,18 @@ inventory_field() {
 run_tests() { # scheme destination [extra xcodebuild args...]
 	local scheme="$1" destination="$2"
 	shift 2
+	# The UI test runner must be signed with a development certificate (macOS kills an unsigned or ad-hoc one),
+	# so L3 builds signed, in its own build folder so it doesn't force the unsigned L1/L2 builds to start over.
+	local signing=(CODE_SIGNING_ALLOWED=NO) derived_data="$DERIVED_DATA"
+	if [ "$scheme" = "ZavalaUITests" ]; then
+		signing=(-allowProvisioningUpdates) derived_data="$DERIVED_DATA-signed"
+	fi
 	xcodebuild test \
 		-project "$REPO_ROOT/Zavala.xcodeproj" \
 		-scheme "$scheme" \
 		-destination "$destination" \
-		-derivedDataPath "$DERIVED_DATA" \
-		CODE_SIGNING_ALLOWED=NO \
+		-derivedDataPath "$derived_data" \
+		"${signing[@]}" \
 		"$@" 2>&1
 }
 
