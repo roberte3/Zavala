@@ -146,11 +146,13 @@ Drafted from reading Zavala's code (Task 6). A **(?)** marks a sentence I'm not 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| ED-190 | Dragging rows between two rows moves them, with children, to that position | L1 | — | uncovered |
-| ED-191 | Dropping rows onto a row makes them its children | L1 | — | uncovered |
-| ED-192 | Rows can't be dropped onto themselves or their own descendants (?) | L2 | — | uncovered |
-| ED-193 | Dropping rows from another outline copies them into this outline; the source outline is unchanged | L1 | — | uncovered |
-| ED-194 | Undo of a drop restores both the source and destination positions | L1 | — | uncovered |
+| ED-190 | Dragging rows between two rows moves them, with children, to that position | L1 | DropBehaviors/ed190() | covered · verified 2026-10-09 |
+| ED-191 | Dropping rows onto a row makes them its first children | L1 | DropBehaviors/ed191() | covered · verified 2026-10-09 |
+| ED-192 | Dropping rows onto themselves or their own descendants does nothing | L1 | DropBehaviors/ed192() | covered · verified 2026-10-09 |
+| ED-193 | Dropping rows from another outline copies them into this outline; the source outline is unchanged | L1 | DropBehaviors/ed193() | covered · verified 2026-10-09 |
+| ED-194 | Undo of a drop restores both the source and destination positions | L1 | DropBehaviors/ed194() | covered · verified 2026-10-09 |
+
+Drag and drop is tested at the command level: a test can't perform a real drag, so each test runs the command the editor's drop delegate runs, with the destination the delegate computes. Open question: dragging a row *down* among its own siblings may land one place too far, because the delegate computes the index before the dragged row is removed (`Outline.moveRows` doesn't adjust it). That depends on UIKit's drag layout, so it needs a real drag (by hand, or an L3 flow in Task 19).
 
 ## ED: Editing — Group and sort
 
