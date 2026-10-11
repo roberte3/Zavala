@@ -78,7 +78,8 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 
 ### Phase 5: Settings (P2) and sync (P3)
 - [ ] Task 21: P2 inventory (settings, search/replace, tags, links, images, numbering, zoom, history, Open Quickly, backlinks, lock, print, export, share), then plan its coverage tasks
-- [ ] Task 22: Sync/CloudKit inventory only (P3)
+- [x] Task 22: Sync/CloudKit inventory only (P3)
+  - 2026-10-10: 56 `SY-` behaviors in `BEHAVIORS.md` (account/setup, when sync runs, sending, receiving, merging, sharing), all `uncovered` by design. Drafted from code only, nothing run against iCloud; three sentences flagged as uncertain (SY-016, SY-037, SY-041). Testing it would need a seam around `CKContainer`/`VCKZone` first.
 
 ## Verification runs
 

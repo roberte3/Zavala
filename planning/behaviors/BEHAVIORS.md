@@ -226,9 +226,92 @@ Recorded at Checkpoint C (2026-10-09); behaviors are drafted in Task 21.
 - Back/forward history; Open Quickly; backlinks
 - Lock; print; export (OPML, Markdown, PDF, HTML output — not the saved file format); share
 
-# P3
+# P3 — Sync / CloudKit (inventory only)
 
-- Sync / CloudKit (inventory only)
+Drafted 2026-10-10 (Task 22) from reading `VinOutlineKit/CloudKit/*`, the `*+CloudKit.swift` files, and the sync call sites in `Zavala/`. **No tests, no mutation patches**: SPEC says P3 is inventory-only unless promoted, and it's low priority because this area will be heavily reworked. Every row is `uncovered`. Nothing here was run against iCloud; sentences come from the code. IDs are `SY-nnn`, stable like the others. Sentences about merge and zone handling are the ones most likely to change under the fork; I've marked them **(rework)**.
+
+Persistence format, record field names, and CloudKit record shape are out of scope (SPEC). Rows below say what the user sees, and mention records only where the behavior is about them.
+
+## SY: Account and setup
+
+| ID | Behavior | Status |
+|---|---|---|
+| SY-001 | The iCloud account is optional: the Accounts settings have an "enable iCloud" switch, and turning it on creates the iCloud account (a section in the sidebar) and syncs for the first time | uncovered |
+| SY-002 | Turning the iCloud switch off asks for confirmation ("remove iCloud account"); cancelling leaves it on, confirming removes the account and its documents from this device | uncovered |
+| SY-003 | The iCloud switch is disabled in developer builds | uncovered |
+| SY-004 | First-time setup creates the iCloud zone if it doesn't exist and subscribes to private and shared changes, so other devices' edits arrive by notification | uncovered |
+| SY-005 | A document created, duplicated, or imported in the iCloud account is queued for upload as soon as it exists (create, import OPML/Markdown, duplicate) | uncovered |
+| SY-006 | Removing the iCloud account clears the stored shared-database change token, so a later re-enable fetches everything again | uncovered |
+| SY-007 | If the iCloud zone was written by an app with a different zone version, syncing stops with an "incompatible version" error instead of changing the data **(rework)** | uncovered |
+
+## SY: When a sync happens
+
+| ID | Behavior | Status |
+|---|---|---|
+| SY-010 | Sync runs when the app becomes active, when it enters the background (it finishes before the app suspends), and on the Sync menu command | uncovered |
+| SY-011 | Edits are queued, then sent about 5 seconds after the last queued change (debounced), without the user asking | uncovered |
+| SY-012 | A remote-change notification sends pending changes first, then fetches only what the notification names (the private zone, a shared zone, or all changes) | uncovered |
+| SY-013 | With no network, a sync call returns without doing anything and queued edits wait; when the network comes back the next debounce tick sends them | uncovered |
+| SY-014 | A network failure never shows an error: the sync is retried on the next tick. Any other sync error shows an "iCloud Syncing Error" alert | uncovered |
+| SY-015 | While a sync runs, a spinner next to the iCloud account in the sidebar animates; it stops when the sync completes (including when it failed) | uncovered |
+| SY-016 | A sync that is already sending or fetching doesn't overlap another: the second waits its turn | uncovered |
+
+## SY: Sending local edits
+
+| ID | Behavior | Status |
+|---|---|---|
+| SY-020 | Every local change to an outline (title, tags, numbering, link settings, lock, rows, images) queues an update for just the pieces that changed | uncovered |
+| SY-021 | A multi-row edit queues all its updates together (a batch), not one send per row | uncovered |
+| SY-022 | Queued updates survive quitting the app: they're stored on disk and sent on the next sync | uncovered |
+| SY-023 | Several queued updates for the same row are sent as one save of the row's current state | uncovered |
+| SY-024 | A queued update for a row, image, or document that no longer exists is sent as a delete; deleting a document deletes its rows and images with it | uncovered |
+| SY-025 | A save is accepted only if the server's copy hasn't changed since this device last saw it; otherwise the device merges (see SY-040s) and sends again | uncovered |
+| SY-026 | If the send fails, all requests that were taken for it are put back in the queue; if it partly succeeds, only the unsent ones are | uncovered |
+| SY-027 | A locked outline's row text and notes are encrypted before they're sent | uncovered |
+
+## SY: Receiving remote edits
+
+| ID | Behavior | Status |
+|---|---|---|
+| SY-030 | A remote edit to a row's text, note, completion, position, or parent shows up in the outline, and in the open editor if that outline is on screen | uncovered |
+| SY-031 | A row added elsewhere appears at the position its order value says, under the parent it names | uncovered |
+| SY-032 | A row deleted elsewhere disappears here, with its children | uncovered |
+| SY-033 | A remote image added, moved, or deleted shows up on the right row | uncovered |
+| SY-034 | A remote change to the title, tags, numbering style, link settings, lock state, or backlinks updates the document; removed tags are deleted from the account if nothing else uses them | uncovered |
+| SY-035 | A document created or deleted on another device appears in or disappears from the document list | uncovered |
+| SY-036 | A remote record that matches the one this device already holds (same change tag) is ignored | uncovered |
+| SY-037 | A remote change to a record that has a pending local update is ignored until the local update has been sent (it then merges, SY-040s) | uncovered |
+| SY-038 | A document changed by sync posts a "changed by sync" notification so the list and search index refresh | uncovered |
+| SY-039 | If the remote zone is deleted by the user in iCloud settings, the device removes its documents for that zone and shows an error; if the zone is simply missing, it removes the documents without an error | uncovered |
+
+## SY: Merging concurrent edits **(rework)**
+
+| ID | Behavior | Status |
+|---|---|---|
+| SY-040 | When two devices change different fields of the same record, both changes survive | uncovered |
+| SY-041 | When two devices change the same field, the local change wins for text fields, and the server value wins when only the server changed it (three-way merge against the last synced value) | uncovered |
+| SY-042 | A row's text and its note are merged as attributed strings, not as whole values | uncovered |
+| SY-043 | Rows keep a fractional-index order, so rows inserted at different places on two devices both appear in a consistent order | uncovered |
+| SY-044 | A document from the older "row order list" format is migrated to fractional ordering the first time it's received, and the result is sent back | uncovered |
+| SY-045 | The lock state merges like other fields; if the encryption key isn't on this device yet, the device retries up to 5 times, 2 seconds apart, before giving up (rows stay unreadable) | uncovered |
+
+## SY: Sharing
+
+| ID | Behavior | Status |
+|---|---|---|
+| SY-050 | Share is unavailable when sync isn't available (no iCloud account, or the iCloud account is off) | uncovered |
+| SY-051 | Choosing Share on a document in the iCloud account creates (or reuses) a share named after the document, shows the system sharing sheet, and syncs afterwards | uncovered |
+| SY-052 | Stopping sharing from the sheet triggers a sync | uncovered |
+| SY-053 | Opening a share link accepts the share, fetches the shared zone, and opens the shared document | uncovered |
+| SY-054 | Shared documents sit in the same iCloud list as the user's own documents, in their owner's zone; edits sync both ways through the shared database | uncovered |
+| SY-055 | If a document knows it's shared but lost the share record locally, the share record is fetched again the next time the account loads | uncovered |
+| SY-056 | The owner sees changes to the share (participants, stop sharing) because share records arriving or being deleted update the document | uncovered |
+
+## Notes for the fork
+
+- Almost all of this goes away or changes if the fork replaces CloudKit (SPEC mentions Automerge). SY-001–003, SY-015, SY-050–052 are user-facing and survive any sync backend; the rest describe CloudKit mechanics.
+- Testing this would need a fake `CKDatabase`/`CKContainer` (or a seam around `VCKZone`); there is none, and `CloudKitManager` creates its container directly. A promotion to tests would start with a seam, which is a production-code change.
+- Sentences I'm least sure of (marked by what I'd check first): SY-037 (`cloudKitDidModify` skips records that have pending requests, but I haven't confirmed a later fetch brings them back), SY-041 (the `merge(client:ancestor:server:)` rule lives in VinCloudKit, a dependency I didn't read), SY-016 (`syncSemaphore` guards `sendChanges` and `fetchChanges`, not `fetchAllChanges` as a whole).
 
 ---
 
