@@ -77,9 +77,10 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
   - 2026-10-10: review prepared: https://claude.ai/artifact/VFk2eMqpZpcaarVYLES8Gd (criteria 1–5 met; also asks you to sign off Checkpoints A and C, and to decide on the 12 known bugs).
 
 ### Phase 5: Settings (P2) and sync (P3)
-- [ ] Task 21: P2 inventory (settings, search/replace, tags, links, images, numbering, zoom, history, Open Quickly, backlinks, lock, print, export, share), then plan its coverage tasks
+- [x] Task 21: P2 inventory (settings, search/replace, tags, links, images, numbering, zoom, history, Open Quickly, backlinks, lock, print, export, share), then plan its coverage tasks
+  - 2026-10-10: inventory drafted in `BEHAVIORS.md` (P2): 14 areas, 108 rows; all `uncovered`, each with an intended layer, many marked **(?)** where the code alone didn't settle the sentence. Coverage tasks are **not** planned yet: they wait for your review of the inventory (proposal at the end of the P2 section: Tasks 23–31).
 - [x] Task 22: Sync/CloudKit inventory only (P3)
-  - 2026-10-10: 56 `SY-` behaviors in `BEHAVIORS.md` (account/setup, when sync runs, sending, receiving, merging, sharing), all `uncovered` by design. Drafted from code only, nothing run against iCloud; three sentences flagged as uncertain (SY-016, SY-037, SY-041). Testing it would need a seam around `CKContainer`/`VCKZone` first.
+  - 2026-10-10: 45 `SY-` behaviors in `BEHAVIORS.md` (account/setup, when sync runs, sending, receiving, merging, sharing), all `uncovered` by design. Drafted from code only, nothing run against iCloud; three sentences flagged as uncertain (SY-016, SY-037, SY-041). Testing it would need a seam around `CKContainer`/`VCKZone` first.
 
 ## Verification runs
 

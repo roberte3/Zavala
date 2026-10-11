@@ -215,16 +215,205 @@ The arrow keys check whether the cursor is on the row's top or bottom line in th
 
 ---
 
-# P2 — Planned for Task 21
+# P2 — Settings, search/replace, tags, links, images, numbering, zoom, history, Open Quickly, backlinks, lock, print, export, share
 
-Recorded at Checkpoint C (2026-10-09); behaviors are drafted in Task 21.
+Drafted 2026-10-10 (Task 21) from reading the code. Nothing here is covered yet: every row is `uncovered`, and the **Layer** column is the layer I'd test it at. A **(?)** marks a sentence I couldn't confirm from the code alone; covering it confirms or rewrites it, as in P1. Behaviors P1 already covers (Focus In/Out ED-238, Hide Completed/Hide Notes ED-135–137 and ED-156, the tags field ED-29x, the create-rows setting ED-033) are not repeated here.
 
-- Settings (each setting's default and its effect on the editor)
-- Search and replace; tags
-- Links (Edit Link, Copy Row Link, automatic link creation and titles); images in rows
-- Numbering style; text zoom
-- Back/forward history; Open Quickly; backlinks
-- Lock; print; export (OPML, Markdown, PDF, HTML output — not the saved file format); share
+Notes on testing:
+- Several settings live in `NSUbiquitousKeyValueStore` (outline defaults, owner, shortcuts menu), not `UserDefaults`. The harness has to prove it can set and reset them per test; that's the first thing Task 23 settles.
+- Lock uses `LAContext` (device authentication) and the keychain; tests need a seam for authentication. Print and PDF export go through UIKit printing; test the content that is handed to them, not the print dialog.
+- Share (the system share sheet) and Manage Sharing are CloudKit (P3, SY-050–SY-052). Only what Zavala builds before the sheet is P2.
+
+## ST: Settings
+
+Defaults and what each setting changes. "Default" means a fresh install.
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| ST-001 | Create Rows defaults to "indented with children": Return at the end of a row with showing children makes a first child (the other choice is ED-033) | L2 | uncovered |
+| ST-002 | Editor width defaults to Normal (a readable column, 700 pt scaled to the text size); Wide is 900 pt; Full Width removes the limit, and the editor uses the new width without reopening the outline | L2 | uncovered |
+| ST-003 | Row Indent and Row Spacing default to Medium; changing either re-lays out the open outline: Small/Medium/Large change the indent per level, and the spacing above each row (1/2/4 pt for the row highlight) | L2 | uncovered |
+| ST-004 | Scroll mode "Typewriter" keeps the typing line vertically centered as the cursor moves; "Normal" only scrolls enough to keep it visible | L2 **(?)** | uncovered |
+| ST-005 | "Disable animations" makes scrolling to a row, row-note and title transitions, and centering happen instantly | L2 **(?)** | uncovered |
+| ST-006 | Color palette defaults to Automatic (follows the system); Light and Dark force the appearance for every window | L2 | uncovered |
+| ST-007 | The Shortcuts menu is hidden by default; turning "show shortcuts menu" on adds it to the menu bar and off removes it | L2 | uncovered |
+| ST-008 | "Use main window as default" (Mac only) is off by default; when on, launching with no windows opens the main window instead of a lone outline window **(?)** | L3 | uncovered |
+| ST-009 | Outline defaults for a new outline: numbering style None, automatic links on, link-title replacement off, spell checking and auto-correct on; a new outline takes these values, and changing a default does not change existing outlines | L1 | uncovered |
+| ST-010 | The Auto-correct switch is disabled while spell checking is off | L3 **(?)** | uncovered |
+| ST-011 | Owner name, email, and URL default to empty; a new outline copies them, and the OPML export includes whichever are set (EX-006) | L1 | uncovered |
+| ST-012 | The default fonts are Zavala's built-in set (title, tags, numbering, topic, and note per level, plus backlinks); Restore Defaults asks first and is disabled when nothing differs from the defaults | L1 / L3 | uncovered |
+| ST-013 | Fonts can have a level added for numbering, topics, or notes; only the deepest added level can be deleted, and level 1 of each can't be | L1 | uncovered |
+| ST-014 | A changed font setting changes the open outline's text without reopening it; rows deeper than the last configured level use the last level's font **(?)** | L2 | uncovered |
+| ST-016 | "Confirm delete completed rows" is on by default: Delete Completed Rows asks, with "Delete once" and "Always delete"; "Always" turns the confirmation off for later | L2 | uncovered |
+
+## SR: Search and replace
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| SR-001 | Searching shows only rows whose text or note contains the query (with their ancestors), and counts every match; the first match is current | L1 | uncovered |
+| SR-002 | Search is case-sensitive unless "ignore case" is on, and with "whole words" only matches a standalone word | L1 | uncovered |
+| SR-003 | Next/Previous moves the current match through the results and wraps from the last to the first and the first to the last | L1 | uncovered |
+| SR-004 | Rows marked complete are skipped while Hide Completed is on; notes are skipped while Hide Notes is on | L1 | uncovered |
+| SR-005 | An empty query shows the whole outline with no matches; changing the query replaces the previous results | L1 | uncovered |
+| SR-006 | Ending the search restores the whole outline, including collapsed rows, and clears the highlights | L1 / L2 | uncovered |
+| SR-007 | Replace changes the current match in a topic or a note, and that match can't be replaced a second time | L1 | uncovered |
+| SR-008 | Replace All changes every match, including in notes, in one step | L1 | uncovered |
+| SR-009 | Undo of Replace / Replace All restores the text exactly **(?)** — `replaceSearchResults` sets text directly, so there may be no undo step | L1 | uncovered |
+| SR-010 | Matches are found regardless of smart quotes and accents **(?)** (`makeSearchable`) | L1 | uncovered |
+| SR-011 | Searching a locked outline is unavailable until it is unlocked **(?)** | L2 | uncovered |
+
+## TG: Tags (account level; the tags field in an outline is ED-29x)
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| TG-001 | Tag names are trimmed around every "/" part and empty parts are dropped ("  a / b/ " becomes "a/b") | L1 | uncovered |
+| TG-002 | Creating a tag that already exists returns the existing one; tags are listed alphabetically ignoring case | L1 | uncovered |
+| TG-003 | A tag with a "/" is nested under its parent; creating "a/b/c" also creates "a" and "a/b" | L1 | uncovered |
+| TG-004 | A tag's document list includes documents with its sub-tags; selecting several tags shows only documents that have all of them | L1 | uncovered |
+| TG-005 | Renaming a tag renames its sub-tags to match; renaming to a name that exists fails with an error and changes nothing | L1 | uncovered |
+| TG-006 | Renaming a nested tag to a different parent creates the new parent levels and removes the old ones if nothing else uses them | L1 | uncovered |
+| TG-007 | Deleting a tag from a document leaves it in the sidebar while any other document uses it, and removes it (and unused parent levels) when none does | L1 | uncovered |
+| TG-008 | Delete Tag in the sidebar removes the tag and its sub-tags from every document, after asking | L1 / L3 | uncovered |
+| TG-009 | A document gets a tag only once; adding it again changes nothing | L1 | uncovered |
+| TG-010 | New outlines created while one or more tags are selected start with those tags; the same goes for imports | L1 | uncovered |
+| TG-011 | The sidebar shows the tags in a tree with the document count of each, updating as documents are tagged | L2 / L3 | uncovered |
+
+## LK: Links
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| LK-001 | Copy Row Link puts the current row's Zavala link (`zavala://…`) on the pasteboard; it is the first selected row when several are selected | L2 | uncovered |
+| LK-002 | Copy Document Link puts the document's link on the pasteboard | L2 | uncovered |
+| LK-003 | Opening a Zavala link to a document opens that document; for a row link, it also shows the row **(?)** | L3 | uncovered |
+| LK-004 | Edit Link on selected text (or the link under the cursor) opens a dialog with the link and text; saving sets the link on the text; removing the link leaves the text | L2 | uncovered |
+| LK-005 | With "create links automatically" on, URLs and similar data typed or pasted in a row become links; with it off they stay plain text. Each outline has its own setting (Get Info) | L1 | uncovered |
+| LK-006 | With "change link titles" on, a link whose text is its URL is replaced by the page's title after a fetch; links with other text are left alone; with it off, nothing is fetched | L1 | uncovered |
+| LK-007 | Following a link to a Zavala document adds it to this outline's document links; removing the link (text deleted or link cleared) removes it, whether in a topic or a note | L1 | uncovered |
+| LK-008 | Get Info shows the per-outline settings (title, owner, link switches, spelling, numbering); changing them applies to this outline only | L1 / L3 | uncovered |
+| LK-009 | A link inside a row survives indent, move, and duplicate; undo of the text edit restores the link **(?)** | L2 | uncovered |
+
+## BL: Backlinks
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| BL-001 | When outline A links to outline B, B lists A as a backlink; removing the last link to B removes it | L1 | uncovered |
+| BL-002 | An outline's backlinks section appears under its tags when it has any and disappears when it has none | L2 | uncovered |
+| BL-003 | Clicking a backlink opens the linking document | L2 / L3 | uncovered |
+| BL-004 | Deleting an outline removes its backlinks from the outlines it linked to | L1 | uncovered |
+| BL-005 | Duplicating an outline links the copy to the same documents (and registers backlinks on them) | L1 | uncovered |
+
+## IM: Images in rows
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| IM-001 | Insert Image adds one image to the current row (topic or note) at the cursor; it appears in the text and stays there after reopening | L2 | uncovered |
+| IM-002 | An image keeps its position in the text when text before it is edited | L2 | uncovered |
+| IM-003 | Deleting an image's attachment character removes the image | L2 | uncovered |
+| IM-004 | Undo/redo of inserting or deleting an image restores it at the same place | L2 | uncovered |
+| IM-005 | Duplicating, copying, or pasting a row carries its images to the new row | L1 | uncovered |
+| IM-006 | Tapping an image opens it full-screen with a share button; closing returns to the same place | L3 | uncovered |
+| IM-007 | An imported OPML/Markdown with images attaches them to their rows | L1 | uncovered |
+| IM-008 | A row's images in the topic and in the note are kept apart | L1 | uncovered |
+
+## NM: Numbering
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| NM-001 | None shows no numbers. Simple numbers each row 1., 2., 3. among its siblings. Decimal prefixes the parent's number (1.2.1.). Legal uses a different form per level: I., A., 1., a., (1), (a), (i), and "(??)" beyond level 7 | L1 | uncovered |
+| NM-002 | Numbers follow the visible order: moving, inserting, deleting, or indenting renumbers at once | L2 | uncovered |
+| NM-003 | The numbering style is per outline, defaults from Settings, and changes immediately in the open outline | L2 | uncovered |
+| NM-004 | The style is carried in exports: Markdown list uses the row's sibling number when numbering is on (EX-003) | L1 | uncovered |
+| NM-005 | The numbering font follows the Settings numbering font for the row's level | L2 **(?)** | uncovered |
+
+## ZM: Text zoom
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| ZM-001 | Zoom In and Zoom Out raise or lower every outline font by one point each time; Actual Size returns to 0 | L2 | uncovered |
+| ZM-002 | A zoomed font size never goes below 1 point | L1 | uncovered |
+| ZM-003 | Zoom applies to the title, tags, numbering, topic, note, and backlinks fonts, in every open window | L2 | uncovered |
+| ZM-004 | The zoom level is remembered between launches | L2 **(?)** | uncovered |
+
+## HS: History and navigation
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| HS-001 | Back and Forward are unavailable when their stacks are empty | L2 | uncovered |
+| HS-002 | Opening another document from the list puts the previous one on the Back stack; Back returns to it and Forward goes to the one you left | L2 | uncovered |
+| HS-003 | Opening a new document after going Back clears the Forward stack | L2 | uncovered |
+| HS-004 | The Back stack keeps the 10 most recent entries | L2 | uncovered |
+| HS-005 | Clicking the same document twice in a row doesn't add it twice to the Back stack | L2 | uncovered |
+| HS-006 | Back/Forward is saved with the window and restored on relaunch | L3 **(?)** | uncovered |
+| HS-007 | The recently opened list (Open Recent, shortcut items) shows the last documents opened, most recent first, 4 as app shortcuts; documents that were deleted drop out | L2 | uncovered |
+
+## OQ: Open Quickly
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| OQ-001 | Open Quickly lists all documents that aren't locked in an active account and filters them as you type (autocomplete) | L2 / L3 | uncovered |
+| OQ-002 | Choosing a result (click, Return, or Done) opens that document and closes the dialog; Cancel closes it with no change | L2 / L3 | uncovered |
+| OQ-003 | Done is disabled until the typed text matches at least one result | L2 | uncovered |
+| OQ-004 | On Mac, the dialog shows a collection list beside the documents, and remembers the last collection | L3 **(?)** | uncovered |
+
+## LC: Lock
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| LC-001 | Add Lock asks the device to authenticate, then locks the outline: it's shown as locked and its content is hidden until unlocked | L2 | uncovered |
+| LC-002 | Locking removes the outline from the Spotlight index; Remove Lock puts it back **(?)** (encrypted storage itself is out of scope) | L1 | uncovered |
+| LC-003 | Opening a locked outline asks for authentication; after unlocking, the outline stays open until locked again | L2 | uncovered |
+| LC-004 | Lock Now re-locks every unlocked outline; it's only available when at least one is unlocked | L2 | uncovered |
+| LC-005 | Outlines lock themselves after the app has been in the background for 8 minutes on Mac (3 on iPad), and whenever the device locks | L2 | uncovered |
+| LC-006 | Add Lock is unavailable while the outline is shared; Share and Manage Sharing are unavailable while locked | L2 | uncovered |
+| LC-007 | Shortcuts and Siri actions refuse locked outlines and leave them out of results | L1 | uncovered |
+| LC-008 | Remove Lock is available only while the outline is unlocked | L2 | uncovered |
+| LC-009 | Authentication cancelled or failed leaves the outline as it was and shows an error | L2 | uncovered |
+
+## PR: Print
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| PR-001 | Print Doc prints the outline as a document: the title, then rows as headings, paragraphs, and lists (the same structure as the Markdown Doc export) | L1 | uncovered |
+| PR-002 | Print List prints the outline as an indented list that follows the outline's numbering style | L1 | uncovered |
+| PR-003 | Print Doc, Print List, and Print Screen are unavailable when no outline is open | L2 | uncovered |
+| PR-004 | Printing several selected documents prints each one in turn | L2 / L3 **(?)** | uncovered |
+
+## EX: Export
+
+Output only; the saved-file format is out of scope (SPEC).
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| EX-001 | Markdown List starts with `# Title`, then each row as a list item (`*`, or the sibling number when numbering is on) nested with tabs, notes indented under the item | L1 | uncovered |
+| EX-002 | Completed rows are exported as struck through (`~~text~~`) in Markdown | L1 | uncovered |
+| EX-003 | Markdown Doc turns rows with a note into headings (deeper rows into deeper headings) and rows without a note into list items | L1 | uncovered |
+| EX-004 | Rows with links, bold, italic, and code are exported with their Markdown syntax; Zavala links use relative file links in Markdown and HTML, and the alt link form when requested **(?)** | L1 | uncovered |
+| EX-005 | HTML List and HTML Doc are the Markdown exports rendered as one HTML page, with the title in `<title>` | L1 | uncovered |
+| EX-006 | OPML export has the title, dates, owner fields, tags, each row as `<outline text=… _note=… _status="checked">` nested by level, plus Zavala's own settings (numbering, link and spelling switches) | L1 | uncovered |
+| EX-007 | Special characters are escaped in OPML and HTML (&, <, >, quotes) | L1 | uncovered |
+| EX-008 | PDF export (Doc and List) saves the same content as Print Doc / Print List **(?)** | L1 / L3 | uncovered |
+| EX-009 | Exporting several documents saves one file per document, named after the document | L3 | uncovered |
+| EX-010 | Exporting a locked outline is unavailable | L2 | uncovered |
+| EX-011 | Export includes images (as files beside the Markdown, or inline for HTML) **(?)** (`useSidecar`) | L1 | uncovered |
+| EX-012 | OPML import is the fixture loader; a round trip of export then import gives back the same rows, completion, and notes | L1 | uncovered |
+
+## SH: Share (not CloudKit)
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| SH-001 | Share offers the document as OPML, Markdown, or PDF **(?)** through the system share sheet, named after the document | L3 **(?)** | uncovered |
+| SH-002 | Share is unavailable when no outline is open | L2 | uncovered |
+| SH-003 | Sharing several documents offers all of them at once | L3 **(?)** | uncovered |
+| SH-004 | Sharing an image from the image viewer offers that image | L3 **(?)** | uncovered |
+
+## Gaps and proposals (for your review)
+
+- **Not in your P2 list, but found:** Get Info (per-outline settings, LK-008), Delete Completed Rows confirmation (ST-016), font settings (ST-012–014). I put them under the nearest area; tell me if you'd rather drop them.
+- **Many of these are not worth covering for the fork** — for example ST-004/005 (scroll mode, animations), SH-*, PR-004 are UI plumbing. Proposed bar: cover L1 and L2 rows; leave rows marked L3, `(?)`, or in a UI dialog as inventory unless you promote them.
+- **Likely bugs to look for while covering:** SR-009 (Replace may not be undoable), LK-009, NM-005, HS-006.
+- **Proposed coverage tasks (not yet added to the plan):** 23 settings harness and ST rows; 24 search/replace; 25 tags; 26 links and backlinks; 27 images and numbering; 28 zoom, history, Open Quickly; 29 lock; 30 print and export; 31 P2 completion audit and checkpoint. I'll add them to `tasks/plan.md` after you review this inventory.
+
+---
 
 # P3 — Sync / CloudKit (inventory only)
 
