@@ -189,7 +189,7 @@ DSL markers: `- ` is a row, two spaces per level, `[x]` means complete, `(+)` me
 
 ## Persistence tests (Priority 1b)
 
-**Why this was added.** Zavala has open reports of random data loss (discussion #285: outlines disappearing or corrupted with iCloud Drive, not reproducible). The maintainer also noted (discussion #328) that rich-text formatting is limited by how `NSAttributedString` is serialized: custom attributes are dropped, and Code formatting is restored from a special font. The storage layer is likely to change, so the suite needs tests that describe what must never be lost, and that still pass after the format changes.
+**Why this was added.** Zavala has open reports of random data loss (discussion #285: outlines disappearing or corrupted, reported by users who sync through iCloud, not reproducible; Zavala keeps its files in the app group container and syncs through CloudKit). The maintainer also noted (discussion #328) that rich-text formatting is limited by how `NSAttributedString` is serialized: custom attributes are dropped, and Code formatting is restored from a special font. The storage layer is likely to change, so the suite needs tests that describe what must never be lost, and that still pass after the format changes.
 
 **Approach.**
 - **Characterize behavior, not bytes.** Each test builds an outline, saves it through the public API (`Outline.save()`, `forceSave()`, `unload()`, `suspend()`), discards the in-memory state, loads it again, and compares the result with `OutlineSnapshot`. The test never opens the file.
@@ -205,7 +205,7 @@ DSL markers: `- ` is a row, two spaces per level, `[x]` means complete, `(+)` me
 6. A locked outline round-trips and stays locked; its contents are not readable without the key.
 7. Corrupt or truncated data is reported, and does not silently replace a good outline with an empty one.
 
-**Not testable here.** Races in iCloud Drive file coordination, files evicted by the OS on low disk space, and cross-device merges need real devices or a real container. They stay in the P3 sync inventory, and the findings feed the issue tracker.
+**Not testable here.** Races between processes that share the files, files evicted by the OS on low disk space, and cross-device merges through CloudKit need real devices or a real container. They stay in the P3 sync inventory, and the findings feed the issue tracker.
 
 **Order of work.** The PS rows are drafted and `uncovered`. Cover them in the order given in the P1b notes; the first group targets the failure mode reported in #285.
 

@@ -2,9 +2,9 @@
 //  VOKTestCase+ExternalChanges.swift
 //  VinOutlineKitTests
 //
-//  Helpers for the PS behaviors about changes made outside the app: another device writing the outline's
-//  file (for example through iCloud Drive). The file is replaced through file coordination, as another
-//  process would, so the app is notified the way it is in real use.
+//  Helpers for the PS behaviors about changes made outside the app: another process writing the outline's
+//  file. The file is replaced through file coordination, as another process would, so the app is notified
+//  the way it is in real use.
 //
 
 import Foundation

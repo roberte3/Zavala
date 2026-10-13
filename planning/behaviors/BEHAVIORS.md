@@ -270,7 +270,7 @@ How storage is laid out, for the reader (not asserted by tests): each outline ha
 | PS-043 | A save that can't build its data (encoding or encryption fails) is tried again later and reported **(?)** (same cleared-flag path; not coverable yet: a valid key never fails to encrypt and nothing lets a test make encoding fail, so it needs a seam) | L1 |  | uncovered |
 | PS-044 | An outline listed in the account whose rows file is missing opens as an empty outline without crashing | L1 | PersistenceDamageBehaviors/ps044() | covered · verified 2026-10-13 |
 
-## PS: Changes made outside the app (another device, iCloud Drive)
+## PS: Changes made outside the app (another process writing the file)
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
@@ -280,7 +280,7 @@ How storage is laid out, for the reader (not asserted by tests): each outline ha
 
 ## Notes and likely bugs
 
-- **Out of reach of these tests:** iCloud Drive placeholders and low-disk eviction (reported in #285), real cross-device races, and the debug-only assertion for an extra `unload()`. Those need real devices or a release build.
+- **Out of reach of these tests:** files evicted by the OS on low disk space (mentioned in #285), real cross-device sync races (CloudKit), and the debug-only assertion for an extra `unload()`. Those need real devices or a release build.
 - **Likely bugs to look for while covering (from reading the code, not yet run):**
   - PS-040 / PS-032: a read failure leaves the outline empty with no message. The next edit marks it changed, and the save then replaces the unreadable file with the new, mostly empty, content.
   - PS-042 / PS-043: `saveIfNecessary()` sets the changed flag to false before it saves, and a failed write is only logged, so the edit is never retried.
@@ -655,6 +655,6 @@ Current behaviors that look unintended. They're recorded so the fork can decide 
 - Forward Delete at the end of a row joins the next visible row onto it, without the sibling check that Delete uses (`EditorViewController.pressesBegan`). Not in the inventory yet: the harness can't send hardware key presses.
 - Pasting copied rows while editing a row's text inserts them as Markdown text in that row ("Alpha * Bravo / * B1") instead of as rows: the text view handles Paste before the editor does. Checked with a throwaway test, not covered by one.
 - Pasting text into a row adds a space on each side of it (the system's smart paste, ED-173).
-- When another device changes an outline's file while the outline has unsaved edits, the incoming change is ignored and the next save writes the user's version over it, so the other device's edits are lost without a message (PS-051). This is last-writer-wins and may be intended; it matters most if outlines are kept in iCloud Drive, as in discussion #285. A partly written incoming file is ignored, but it stays on disk until the next edit, so quitting right then leaves an unreadable file (see ZB-013).
+- When something else replaces an outline's file while the outline has unsaved edits, the incoming change is ignored and the user's version ends up on disk over it, so the other writer's change is lost without a message (PS-051). This is last-writer-wins and may be intended. Zavala's own files live in the app group container (`Accounts/local`), shared with its extensions, and sync goes through CloudKit, so which real writers can hit this is a question for the maintainer; the test replaces the file under file coordination as any other process would. A partly written incoming file is ignored, but it stays on disk until the next edit, so quitting right then leaves an unreadable file (see ZB-013).
 - OPML import ignores `<expansionState>`: it's applied before the rows exist (`Account.importOPML`), so every imported row opens expanded.
 

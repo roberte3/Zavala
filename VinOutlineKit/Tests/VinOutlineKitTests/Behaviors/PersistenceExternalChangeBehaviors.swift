@@ -3,7 +3,7 @@
 //  VinOutlineKitTests
 //
 //  PS-050 … PS-052: what an open outline does when its file is changed from elsewhere, such as another
-//  device through iCloud Drive. Sentences live in planning/behaviors/BEHAVIORS.md.
+//  process. Sentences live in planning/behaviors/BEHAVIORS.md.
 //
 
 import Foundation
