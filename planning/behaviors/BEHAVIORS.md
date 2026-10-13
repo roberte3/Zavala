@@ -304,23 +304,31 @@ Notes on testing:
 
 Defaults and what each setting changes. "Default" means a fresh install.
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| ST-001 | Create Rows defaults to "indented with children": Return at the end of a row with showing children makes a first child (the other choice is ED-033) | L2 | uncovered |
-| ST-002 | Editor width defaults to Normal (a readable column, 700 pt scaled to the text size); Wide is 900 pt; Full Width removes the limit, and the editor uses the new width without reopening the outline | L2 | uncovered |
-| ST-003 | Row Indent and Row Spacing default to Medium; changing either re-lays out the open outline: Small/Medium/Large change the indent per level, and the spacing above each row (1/2/4 pt for the row highlight) | L2 | uncovered |
-| ST-004 | Scroll mode "Typewriter" keeps the typing line vertically centered as the cursor moves; "Normal" only scrolls enough to keep it visible | L2 **(?)** | uncovered |
-| ST-005 | "Disable animations" makes scrolling to a row, row-note and title transitions, and centering happen instantly | L2 **(?)** | uncovered |
-| ST-006 | Color palette defaults to Automatic (follows the system); Light and Dark force the appearance for every window | L2 | uncovered |
-| ST-007 | The Shortcuts menu is hidden by default; turning "show shortcuts menu" on adds it to the menu bar and off removes it | L2 | uncovered |
-| ST-008 | "Use main window as default" (Mac only) is off by default; when on, launching with no windows opens the main window instead of a lone outline window **(?)** | L3 | uncovered |
-| ST-009 | Outline defaults for a new outline: numbering style None, automatic links on, link-title replacement off, spell checking and auto-correct on; a new outline takes these values, and changing a default does not change existing outlines | L1 | uncovered |
-| ST-010 | The Auto-correct switch is disabled while spell checking is off | L3 **(?)** | uncovered |
-| ST-011 | Owner name, email, and URL default to empty; a new outline copies them, and the OPML export includes whichever are set (EX-006) | L1 | uncovered |
-| ST-012 | The default fonts are Zavala's built-in set (title, tags, numbering, topic, and note per level, plus backlinks); Restore Defaults asks first and is disabled when nothing differs from the defaults | L1 / L3 | uncovered |
-| ST-013 | Fonts can have a level added for numbering, topics, or notes; only the deepest added level can be deleted, and level 1 of each can't be | L1 | uncovered |
-| ST-014 | A changed font setting changes the open outline's text without reopening it; rows deeper than the last configured level use the last level's font **(?)** | L2 | uncovered |
-| ST-016 | "Confirm delete completed rows" is on by default: Delete Completed Rows asks, with "Delete once" and "Always delete"; "Always" turns the confirmation off for later | L2 | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ST-001 | Create Rows defaults to "indented with children"; the other choice is "at same level" (what each does is ED-031 and ED-033) | L2 | SettingsBehaviors/st001() | covered · verified 2026-10-13 |
+| ST-002 | Editor width defaults to Normal (a readable column, 700 pt scaled to the text size); Wide is 900 pt; Full Width has no limit | L2 | SettingsBehaviors/st002() | covered · verified 2026-10-13 |
+| ST-003 | Row Indent and Row Spacing default to Medium, and each can be set to Small, Medium, or Large | L2 | SettingsBehaviors/st003() | covered · verified 2026-10-13 |
+| ST-004 | Scroll mode "Typewriter" keeps the typing line vertically centered as the cursor moves; "Normal" only scrolls enough to keep it visible | L2 **(?)** |  | uncovered |
+| ST-005 | "Disable animations" makes scrolling to a row, row-note and title transitions, and centering happen instantly | L2 **(?)** |  | uncovered |
+| ST-006 | Color palette defaults to Automatic (follows the system); Light and Dark can be chosen | L2 | SettingsBehaviors/st006() | covered · verified 2026-10-13 |
+| ST-007 | The Shortcuts menu is hidden by default, and the setting can be turned on and off | L2 | SettingsBehaviors/st007() | covered · verified 2026-10-13 |
+| ST-008 | "Use main window as default" is off by default, and "Disable animations" is off by default | L2 | SettingsBehaviors/st008() | covered · verified 2026-10-13 |
+| ST-009 | Outline defaults for a new outline: numbering style None, automatic links on, link-title replacement off, spell checking and auto-correct on; a new outline takes these values, and changing a default does not change existing outlines | L2 | SettingsBehaviors/st009() | covered · verified 2026-10-13 |
+| ST-010 | The Auto-correct switch is disabled while spell checking is off | L3 **(?)** |  | uncovered |
+| ST-011 | Owner name, email, and URL default to empty; a new outline copies them, and the OPML export includes whichever are set (EX-006) | L2 | SettingsBehaviors/st011() | covered · verified 2026-10-13 |
+| ST-012 | The default fonts are Zavala's built-in set (title, tags, numbering, topic, and note per level, plus backlinks); Restore Defaults asks first and is disabled when nothing differs from the defaults | L1 / L3 |  | uncovered |
+| ST-013 | Fonts can have a level added for numbering, topics, or notes; only the deepest added level can be deleted, and level 1 of each can't be | L1 |  | uncovered |
+| ST-014 | A changed font setting changes the open outline's text without reopening it; rows deeper than the last configured level use the last level's font **(?)** | L2 |  | uncovered |
+| ST-016 | "Confirm delete completed rows" is on by default: Delete Completed Rows asks, with "Delete once" and "Always delete"; "Always" turns the confirmation off for later | L2 | SettingsBehaviors/st016() | covered · verified 2026-10-13 |
+| ST-017 | The editor uses a new editor width without reopening the outline | L2 | | uncovered |
+| ST-018 | Changing Row Indent or Row Spacing re-lays out the open outline: Small/Medium/Large change the indent per level, and the spacing above each row (1/2/4 pt for the row highlight) | L2 | | uncovered |
+| ST-019 | Light and Dark force the appearance for every window | L2 | | uncovered |
+| ST-020 | Turning "show shortcuts menu" on adds the Shortcuts menu to the menu bar, and turning it off removes it | L2 | | uncovered |
+| ST-021 | With "Use main window as default" on, launching with no windows opens the main window instead of a lone outline window **(?)** | L3 | | uncovered |
+| ST-022 | Delete Completed Rows asks first when confirmation is on, offering "Delete once" and "Always delete"; "Always" turns the confirmation off for later | L2 | | uncovered |
+
+ST-017 to ST-022 are the on-screen effects split off ST-002, ST-003, ST-006, ST-007, ST-008, and ST-016, which now say only what their tests check: the default value and that the setting can be changed.
 
 ## SR: Search and replace
 
