@@ -1,0 +1,66 @@
+//
+//  VOKTestCase+Persistence.swift
+//  VinOutlineKitTests
+//
+//  Helpers for the PS behaviors: drop an outline from memory, open it again from disk, and damage its file.
+//
+
+import Foundation
+import Testing
+import UIKit
+@testable import VinOutlineKit
+
+extension VOKTestCase {
+
+	/// Closes the outline everywhere until its rows are gone from memory. Fails if they could not be dropped,
+	/// because then nothing that comes back later was read from disk.
+	@MainActor
+	func dropFromMemory(_ outline: Outline, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		for _ in 0..<5 where !outline.rows.isEmpty {
+			await outline.unload()
+		}
+		try #require(outline.rows.isEmpty, "The outline's rows were still in memory, so nothing was reloaded from disk.", sourceLocation: sourceLocation)
+	}
+
+	/// Drops the outline from memory, then opens it once. The rows that come back were read from disk.
+	@MainActor
+	func reopen(_ outline: Outline, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		try await dropFromMemory(outline, sourceLocation: sourceLocation)
+		outline.load()
+		outline.prepareForViewing()
+	}
+
+	/// Replaces a row's text the way typing does, so the outline is marked as changed.
+	@MainActor
+	func typeIntoRow(_ title: String, text: String, in outline: Outline) throws {
+		let row = try outline.row(titled: title)
+		let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.preferredFont(forTextStyle: .body)]
+		let strings = RowStrings.topic(NSMutableAttributedString(string: text, attributes: attributes))
+		TextChangedCommand(actionName: "Typing", undoManager: undoManager, delegate: self, outline: outline,
+						   row: row, rowStrings: strings, isInNotes: false, selection: NSRange(location: text.count, length: 0)).execute()
+	}
+
+	/// Adds a new empty last row, the way pressing Return at the end does, so the outline is marked as changed.
+	@MainActor
+	func addEmptyRow(to outline: Outline) {
+		CreateRowAfterCommand(actionName: "New Row", undoManager: undoManager, delegate: self, outline: outline,
+							  afterRow: outline.rows.last, rowStrings: nil, childRowIndent: false).execute()
+	}
+
+	/// Where the outline's rows are stored. Tests use this only to damage, replace, or remove the file; they never
+	/// read it, and never depend on what is inside it.
+	@MainActor
+	func rowsFileURL(for outline: Outline) throws -> URL {
+		let account = try #require(outline.account)
+		return account.folder.appendingPathComponent("\(outline.id.documentUUID).plist")
+	}
+
+	/// True if any file in the outline's account folder holds exactly these bytes. That is what "kept for recovery" means.
+	@MainActor
+	func accountFolderContains(_ bytes: Data, for outline: Outline) throws -> Bool {
+		let account = try #require(outline.account)
+		let urls = try FileManager.default.contentsOfDirectory(at: account.folder, includingPropertiesForKeys: nil)
+		return urls.contains { (try? Data(contentsOf: $0)) == bytes }
+	}
+
+}

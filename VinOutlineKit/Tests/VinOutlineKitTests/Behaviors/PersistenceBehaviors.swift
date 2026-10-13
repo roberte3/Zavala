@@ -159,32 +159,3 @@ final class PersistenceBehaviors: VOKTestCase {
 	}
 
 }
-
-// MARK: Helpers
-
-private extension PersistenceBehaviors {
-
-	/// Closes the outline everywhere until its rows are gone from memory, then opens it once. The rows that
-	/// come back were read from disk. Fails if the rows could not be dropped, because then nothing was reloaded.
-	@MainActor
-	func reopen(_ outline: Outline, sourceLocation: SourceLocation = #_sourceLocation) async throws {
-		for _ in 0..<5 where !outline.rows.isEmpty {
-			await outline.unload()
-		}
-		try #require(outline.rows.isEmpty, "The outline's rows were still in memory, so nothing was reloaded from disk.", sourceLocation: sourceLocation)
-
-		outline.load()
-		outline.prepareForViewing()
-	}
-
-	/// Replaces a row's text the way typing does, so the outline is marked as changed.
-	@MainActor
-	func typeIntoRow(_ title: String, text: String, in outline: Outline) throws {
-		let row = try outline.row(titled: title)
-		let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.preferredFont(forTextStyle: .body)]
-		let strings = RowStrings.topic(NSMutableAttributedString(string: text, attributes: attributes))
-		TextChangedCommand(actionName: "Typing", undoManager: undoManager, delegate: self, outline: outline,
-						   row: row, rowStrings: strings, isInNotes: false, selection: NSRange(location: text.count, length: 0)).execute()
-	}
-
-}

@@ -262,13 +262,13 @@ How storage is laid out, for the reader (not asserted by tests): each outline ha
 
 ## PS: Damaged data and failed saves
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| PS-040 | A rows file that can't be read is not silently replaced by an empty outline: the user is told, and the original file is kept for recovery **(?)** (today a decode failure is logged and the outline loads with no rows) | L1 | uncovered |
-| PS-041 | A rows file that was cut short, as after a crash in the middle of a write, is treated the same as PS-040 **(?)** | L1 | uncovered |
-| PS-042 | A save that fails (for example the disk is full) leaves the previous saved copy untouched, and the edit is tried again later rather than forgotten **(?)** (the changed flag is cleared before the write, and a write error is only logged) | L1 | uncovered |
-| PS-043 | A save that can't build its data (encoding or encryption fails) is tried again later and reported **(?)** (same cleared-flag path) | L1 | uncovered |
-| PS-044 | An outline listed in the account whose rows file is missing opens as an empty outline without crashing | L1 | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| PS-040 | A rows file that can't be read is not silently replaced by an empty outline: the user is told, and the original file is kept for recovery **(?)** (today a decode failure is logged and the outline loads with no rows) | L1 | PersistenceDamageBehaviors/ps040() | covered · verified 2026-10-13 · known bug ZB-013 |
+| PS-041 | A rows file that was cut short, as after a crash in the middle of a write, is treated the same as PS-040 **(?)** | L1 | PersistenceDamageBehaviors/ps041() | covered · verified 2026-10-13 · known bug ZB-013 |
+| PS-042 | A save that fails (for example the disk is full) leaves the previous saved copy untouched, and the edit is tried again later rather than forgotten **(?)** (the changed flag is cleared before the write, and a write error is only logged) | L1 | PersistenceDamageBehaviors/ps042() | covered · verified 2026-10-13 · known bug ZB-014 |
+| PS-043 | A save that can't build its data (encoding or encryption fails) is tried again later and reported **(?)** (same cleared-flag path; not coverable yet: a valid key never fails to encrypt and nothing lets a test make encoding fail, so it needs a seam) | L1 |  | uncovered |
+| PS-044 | An outline listed in the account whose rows file is missing opens as an empty outline without crashing | L1 | PersistenceDamageBehaviors/ps044() | covered · verified 2026-10-13 |
 
 ## PS: Changes made outside the app (another device, iCloud Drive)
 
@@ -641,6 +641,8 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-010 | Redo of Duplicate Rows puts the copies after the first duplicated row instead of the last. `DuplicateRowCommand.perform` re-inserts with `afterRow: rows.sortedByDisplayOrder().first`, while the first run (`Outline.duplicateRows`) inserts after the last. | ED-174 | open |
 | ZB-011 | Undo of Cut puts a row back at the end of its level when the row shown above it was another row's child. `CutRowCommand` remembers the visible row above, not that row's ancestor among the cut row's siblings (`DeleteRowCommand` uses `ancestorSibling` for this). | ED-171 | open |
 | ZB-012 | Typing in a row and then pressing Tab or Return doesn't give the typing its own undo step. After Tab, one Undo reverts the indent and the typing together. After Return, Undo removes the new row and keeps the typing, but the typing is never undone: the next Undo reverts the edit before it, so undo runs out of order. Happens with or without a pause before the key. Found with real keystrokes (L3, `SmokeFlows`). The L2 test for ED-252 used to hide it by saving the typing as its own undo step first (`commitTyping()`), which real typing never does; it now types without saving and shows it too. | ED-252 | open |
+| ZB-013 | A rows file that can't be read (garbage, or cut short as after a crash) is not reported: the outline loads empty and the user is told nothing. The next save then replaces the damaged file, so nothing is kept that could be recovered. `Outline.loadRowFileData` only logs a decode failure and returns. | PS-040, PS-041 | open |
+| ZB-014 | After a save fails (for example the write is refused), the edit is never written. `ManagedResourceFile.saveIfNecessary` clears its changed flag before it saves, and a write error is only logged, so a later save or closing the outline finds nothing to write. (The code is in the VinUtility package, not in this repo.) | PS-042 | open |
 
 ---
 
