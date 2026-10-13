@@ -272,11 +272,11 @@ How storage is laid out, for the reader (not asserted by tests): each outline ha
 
 ## PS: Changes made outside the app (another device, iCloud Drive)
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| PS-050 | A change to the rows file made elsewhere appears in the open outline when the outline has no unsaved edits | L1 | uncovered |
-| PS-051 | A change from elsewhere that arrives while the outline has unsaved edits does not make either side's changes vanish **(?)** (today the incoming file is ignored while the outline is marked changed, and the next save overwrites it) | L1 | uncovered |
-| PS-052 | A file that is only partly downloaded or still being written elsewhere is not loaded as if it were complete **(?)** | L1 | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| PS-050 | A change to the rows file made elsewhere appears in the open outline when the outline has no unsaved edits | L1 | PersistenceExternalChangeBehaviors/ps050() | covered · verified 2026-10-13 |
+| PS-051 | While the outline has unsaved edits, a change from elsewhere is not applied, and the user's version ends up on disk over it; the other version is not kept anywhere (last writer wins; recorded under quirks, since whether that is right is for the maintainer to say) | L1 | PersistenceExternalChangeBehaviors/ps051() | covered · verified 2026-10-13 |
+| PS-052 | A file that was only partly written elsewhere is not loaded as if it were complete: the open outline keeps its rows, and the next edit saves a good file over the partial one | L1 | PersistenceExternalChangeBehaviors/ps052() | covered · verified 2026-10-13 |
 
 ## Notes and likely bugs
 
@@ -655,5 +655,6 @@ Current behaviors that look unintended. They're recorded so the fork can decide 
 - Forward Delete at the end of a row joins the next visible row onto it, without the sibling check that Delete uses (`EditorViewController.pressesBegan`). Not in the inventory yet: the harness can't send hardware key presses.
 - Pasting copied rows while editing a row's text inserts them as Markdown text in that row ("Alpha * Bravo / * B1") instead of as rows: the text view handles Paste before the editor does. Checked with a throwaway test, not covered by one.
 - Pasting text into a row adds a space on each side of it (the system's smart paste, ED-173).
+- When another device changes an outline's file while the outline has unsaved edits, the incoming change is ignored and the next save writes the user's version over it, so the other device's edits are lost without a message (PS-051). This is last-writer-wins and may be intended; it matters most if outlines are kept in iCloud Drive, as in discussion #285. A partly written incoming file is ignored, but it stays on disk until the next edit, so quitting right then leaves an unreadable file (see ZB-013).
 - OPML import ignores `<expansionState>`: it's applied before the rows exist (`Account.importOPML`), so every imported row opens expanded.
 
