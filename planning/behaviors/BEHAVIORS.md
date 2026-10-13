@@ -254,11 +254,11 @@ How storage is laid out, for the reader (not asserted by tests): each outline ha
 
 ## PS: Locked outlines
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| PS-030 | A locked outline reopens with all its rows, notes, and images intact once unlocked | L1 | uncovered |
-| PS-031 | Adding a lock, and removing it, keeps every row and note | L1 | uncovered |
-| PS-032 | A locked outline whose key isn't available does not lose its rows: they come back once the key is, and nothing overwrites them in between **(?)** (a failed decrypt is only logged and the outline loads empty) | L1 | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| PS-030 | A locked outline reopens with all its rows, notes, and images intact once unlocked | L1 | PersistenceLockBehaviors/ps030() | covered · verified 2026-10-13 |
+| PS-031 | Adding a lock, and removing it, keeps every row and note | L1 | PersistenceLockBehaviors/ps031() | covered · verified 2026-10-13 |
+| PS-032 | A locked outline whose key can't be fetched does not lose its rows: they come back once the key does, even if the outline was saved in between (for example by a change arriving from iCloud) (today a save without the key writes an empty, unencrypted outline over the file, and the rows can't be recovered) | L1 | PersistenceLockBehaviors/ps032() | covered · verified 2026-10-13 · known bug ZB-013 |
 
 ## PS: Damaged data and failed saves
 
@@ -641,7 +641,7 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-010 | Redo of Duplicate Rows puts the copies after the first duplicated row instead of the last. `DuplicateRowCommand.perform` re-inserts with `afterRow: rows.sortedByDisplayOrder().first`, while the first run (`Outline.duplicateRows`) inserts after the last. | ED-174 | open |
 | ZB-011 | Undo of Cut puts a row back at the end of its level when the row shown above it was another row's child. `CutRowCommand` remembers the visible row above, not that row's ancestor among the cut row's siblings (`DeleteRowCommand` uses `ancestorSibling` for this). | ED-171 | open |
 | ZB-012 | Typing in a row and then pressing Tab or Return doesn't give the typing its own undo step. After Tab, one Undo reverts the indent and the typing together. After Return, Undo removes the new row and keeps the typing, but the typing is never undone: the next Undo reverts the edit before it, so undo runs out of order. Happens with or without a pause before the key. Found with real keystrokes (L3, `SmokeFlows`). The L2 test for ED-252 used to hide it by saving the typing as its own undo step first (`commitTyping()`), which real typing never does; it now types without saving and shows it too. | ED-252 | open |
-| ZB-013 | A rows file that can't be read (garbage, or cut short as after a crash) is not reported: the outline loads empty and the user is told nothing. The next save then replaces the damaged file, so nothing is kept that could be recovered. `Outline.loadRowFileData` only logs a decode failure and returns. | PS-040, PS-041 | open |
+| ZB-013 | A rows file that can't be read (garbage, or cut short as after a crash) is not reported: the outline loads empty and the user is told nothing. The next save then replaces the damaged file, so nothing is kept that could be recovered. `Outline.loadRowFileData` only logs a decode failure and returns. A locked outline hits the same path when its key can't be fetched: a save then writes an empty, unencrypted outline over the encrypted file. | PS-040, PS-041, PS-032 | open |
 | ZB-014 | After a save fails (for example the write is refused), the edit is never written. `ManagedResourceFile.saveIfNecessary` clears its changed flag before it saves, and a write error is only logged, so a later save or closing the outline finds nothing to write. (The code is in the VinUtility package, not in this repo.) | PS-042 | open |
 
 ---
