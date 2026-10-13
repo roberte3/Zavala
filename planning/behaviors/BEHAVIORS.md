@@ -215,6 +215,82 @@ The arrow keys check whether the cursor is on the row's top or bottom line in th
 
 ---
 
+# P1b — Persistence: nothing the user typed is lost
+
+Drafted 2026-10-13 from reading `Outline.swift` (`load`, `unload`, `save`, `forceSave`), `Outline+Persistence.swift`, `RowsFile`, `ImagesFile`, `AccountFile`, and `ManagedResourceFile` (in the VinUtility package). Nothing here is covered yet: every row is `uncovered`. A **(?)** marks a sentence I couldn't confirm from the code alone; covering it confirms or rewrites it, as in P1. See `SPEC.md`, "Persistence tests", for why this area is in scope and what the tests may and may not assert.
+
+How these are tested: build an outline, save it through the public API, drop the in-memory copy (`unload()`, or a new account manager on the same folder), load it again, and compare with `OutlineSnapshot`. A test never opens the file, and it never asserts on the file's format or on exact save timing. Waiting for an automatic save uses a generous timeout.
+
+How storage is laid out, for the reader (not asserted by tests): each outline has a rows file (`<uuid>.plist`) and, if it has images, an images file; the list of outlines and each outline's title, tags, and settings live in the account file (`account.plist`). Saves are debounced by about 5 seconds, and happen at once on `unload()`, `save()`, `suspend()`, or when another process asks for the file.
+
+## PS: Reopening what was saved
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| PS-001 | A saved outline reopens with the same rows, in the same order and nesting, with the same text | L1 | PersistenceBehaviors/ps001() | covered · verified 2026-10-13 |
+| PS-002 | Row notes, completion, and collapsed/expanded state reopen as they were | L1 | PersistenceBehaviors/ps002() | covered · verified 2026-10-13 |
+| PS-003 | Bold, italic, and links in row text reopen as typed (highlight is not covered yet) | L1 | PersistenceBehaviors/ps003() | covered · verified 2026-10-13 |
+| PS-004 | Code formatting reopens as Code **(?)** (it's restored from a font because custom attributes aren't encoded; text edited after reopening should still be Code, not only the loaded text) | L1 |  | uncovered |
+| PS-005 | The outline's title, tags, and per-outline settings (such as numbering style) reopen unchanged | L1 |  | uncovered |
+| PS-006 | After many moves, indents, outdents, and undos, the rows reopen in exactly the order they were showing | L1 |  | uncovered |
+| PS-007 | Images attached to rows reopen on the same rows | L1 |  | uncovered |
+| PS-008 | Removing the last image from an outline, then reopening, shows no images (and no stale ones come back) **(?)** | L1 |  | uncovered |
+| PS-009 | Rows deleted before saving stay deleted after reopening; so do outlines deleted from the account | L1 |  | uncovered |
+| PS-010 | An outline created or imported (OPML, Markdown) and then closed without further edits reopens with its content | L1 |  | uncovered |
+| PS-011 | The list of outlines, and which tags exist, reopen when the app restarts (a new account manager on the same folder) | L1 |  | uncovered |
+
+## PS: Edits are kept when the app stops
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| PS-020 | An edit followed by `save()` is there after reopening | L1 | PersistenceBehaviors/ps020() | covered · verified 2026-10-13 |
+| PS-021 | An edit followed by `unload()` (closing the outline) is there after reopening, even if the automatic save hasn't fired yet | L1 | PersistenceBehaviors/ps021() | covered · verified 2026-10-13 |
+| PS-022 | An edit followed by `suspend()` (app goes to the background) is there after reopening **(?)** (suspend runs the pending save, but the save itself is asynchronous) | L1 |  | uncovered |
+| PS-023 | An edit left alone is saved without any action from the user, and is there after reopening | L1 |  | uncovered |
+| PS-024 | Undo and Redo changes are saved like any other edit | L1 |  | uncovered |
+| PS-025 | Typing that hasn't yet been turned into an edit (ZB-012 area) is saved when the outline is closed right after typing **(?)** | L2 |  | uncovered |
+| PS-026 | An outline open in two places is not unloaded when one place closes it: its rows are still there, and the last close saves it | L1 | PersistenceBehaviors/ps026() | covered · verified 2026-10-13 |
+| PS-027 | `forceSave()` writes the outline even if nothing marked it changed | L1 |  | uncovered |
+
+## PS: Locked outlines
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| PS-030 | A locked outline reopens with all its rows, notes, and images intact once unlocked | L1 | uncovered |
+| PS-031 | Adding a lock, and removing it, keeps every row and note | L1 | uncovered |
+| PS-032 | A locked outline whose key isn't available does not lose its rows: they come back once the key is, and nothing overwrites them in between **(?)** (a failed decrypt is only logged and the outline loads empty) | L1 | uncovered |
+
+## PS: Damaged data and failed saves
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| PS-040 | A rows file that can't be read is not silently replaced by an empty outline: the user is told, and the original file is kept for recovery **(?)** (today a decode failure is logged and the outline loads with no rows) | L1 | uncovered |
+| PS-041 | A rows file that was cut short, as after a crash in the middle of a write, is treated the same as PS-040 **(?)** | L1 | uncovered |
+| PS-042 | A save that fails (for example the disk is full) leaves the previous saved copy untouched, and the edit is tried again later rather than forgotten **(?)** (the changed flag is cleared before the write, and a write error is only logged) | L1 | uncovered |
+| PS-043 | A save that can't build its data (encoding or encryption fails) is tried again later and reported **(?)** (same cleared-flag path) | L1 | uncovered |
+| PS-044 | An outline listed in the account whose rows file is missing opens as an empty outline without crashing | L1 | uncovered |
+
+## PS: Changes made outside the app (another device, iCloud Drive)
+
+| ID | Behavior | Layer | Status |
+|---|---|---|---|
+| PS-050 | A change to the rows file made elsewhere appears in the open outline when the outline has no unsaved edits | L1 | uncovered |
+| PS-051 | A change from elsewhere that arrives while the outline has unsaved edits does not make either side's changes vanish **(?)** (today the incoming file is ignored while the outline is marked changed, and the next save overwrites it) | L1 | uncovered |
+| PS-052 | A file that is only partly downloaded or still being written elsewhere is not loaded as if it were complete **(?)** | L1 | uncovered |
+
+## Notes and likely bugs
+
+- **Out of reach of these tests:** iCloud Drive placeholders and low-disk eviction (reported in #285), real cross-device races, and the debug-only assertion for an extra `unload()`. Those need real devices or a release build.
+- **Likely bugs to look for while covering (from reading the code, not yet run):**
+  - PS-040 / PS-032: a read failure leaves the outline empty with no message. The next edit marks it changed, and the save then replaces the unreadable file with the new, mostly empty, content.
+  - PS-042 / PS-043: `saveIfNecessary()` sets the changed flag to false before it saves, and a failed write is only logged, so the edit is never retried.
+  - PS-051: `presentedItemDidChange` skips loading while the outline is changed, so a change from another device is ignored and then overwritten.
+  - PS-004: Code formatting depends on a font, so it can be lost if the font mapping changes.
+- **Seams the tests will need:** a way to drop the in-memory outline and load it again from the same folder without a full app restart. `TestHost` already gives a temporary accounts folder. Any new hook goes in `TestHost` and is listed in its commit.
+- **Ordering when covering:** PS-001 to PS-003, PS-020 to PS-021, PS-026 first (the #285 failure mode), then PS-040 to PS-043, then the rest.
+
+---
+
 # P2 — Settings, search/replace, tags, links, images, numbering, zoom, history, Open Quickly, backlinks, lock, print, export, share
 
 Drafted 2026-10-10 (Task 21) from reading the code. Nothing here is covered yet: every row is `uncovered`, and the **Layer** column is the layer I'd test it at. A **(?)** marks a sentence I couldn't confirm from the code alone; covering it confirms or rewrites it, as in P1. Behaviors P1 already covers (Focus In/Out ED-238, Hide Completed/Hide Notes ED-135–137 and ED-156, the tags field ED-29x, the create-rows setting ED-033) are not repeated here.
