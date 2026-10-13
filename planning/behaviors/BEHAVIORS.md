@@ -317,9 +317,9 @@ Defaults and what each setting changes. "Default" means a fresh install.
 | ST-009 | Outline defaults for a new outline: numbering style None, automatic links on, link-title replacement off, spell checking and auto-correct on; a new outline takes these values, and changing a default does not change existing outlines | L2 | SettingsBehaviors/st009() | covered · verified 2026-10-13 |
 | ST-010 | The Auto-correct switch is disabled while spell checking is off | L3 **(?)** |  | uncovered |
 | ST-011 | Owner name, email, and URL default to empty; a new outline copies them, and the OPML export includes whichever are set (EX-006) | L2 | SettingsBehaviors/st011() | covered · verified 2026-10-13 |
-| ST-012 | The default fonts are Zavala's built-in set (title, tags, numbering, topic, and note per level, plus backlinks); Restore Defaults asks first and is disabled when nothing differs from the defaults | L1 / L3 |  | uncovered |
-| ST-013 | Fonts can have a level added for numbering, topics, or notes; only the deepest added level can be deleted, and level 1 of each can't be | L1 |  | uncovered |
-| ST-014 | A changed font setting changes the open outline's text without reopening it; rows deeper than the last configured level use the last level's font **(?)** | L2 |  | uncovered |
+| ST-012 | The default fonts are Zavala's built-in set: title, tags, backlinks, and level 1 of numbering, topic, and note; Restore Defaults is disabled while the saved fonts equal the defaults (a fresh install doesn't, see ZB-015) | L2 | SettingsFontBehaviors/st012() | covered · verified 2026-10-13 · known bug ZB-015 |
+| ST-013 | Fonts can have a level added for numbering, topics, or notes; only the deepest added level can be deleted, and level 1 of each can't be; the list is in a fixed order (it isn't, see ZB-016) | L2 | SettingsFontBehaviors/st013() | covered · verified 2026-10-13 · known bug ZB-016 |
+| ST-014 | A changed font setting changes the fonts the editor looks up without reopening the outline; rows deeper than the last configured level use the last level's font | L2 | SettingsFontBehaviors/st014() | covered · verified 2026-10-13 |
 | ST-016 | "Confirm delete completed rows" is on by default: Delete Completed Rows asks, with "Delete once" and "Always delete"; "Always" turns the confirmation off for later | L2 | SettingsBehaviors/st016() | covered · verified 2026-10-13 |
 | ST-017 | The editor uses a new editor width without reopening the outline | L2 | | uncovered |
 | ST-018 | Changing Row Indent or Row Spacing re-lays out the open outline: Small/Medium/Large change the indent per level, and the spacing above each row (1/2/4 pt for the row highlight) | L2 | | uncovered |
@@ -327,6 +327,8 @@ Defaults and what each setting changes. "Default" means a fresh install.
 | ST-020 | Turning "show shortcuts menu" on adds the Shortcuts menu to the menu bar, and turning it off removes it | L2 | | uncovered |
 | ST-021 | With "Use main window as default" on, launching with no windows opens the main window instead of a lone outline window **(?)** | L3 | | uncovered |
 | ST-022 | Delete Completed Rows asks first when confirmation is on, offering "Delete once" and "Always delete"; "Always" turns the confirmation off for later | L2 | | uncovered |
+| ST-023 | Restore Defaults in the Fonts settings asks for confirmation first, and Cancel leaves the fonts alone | L3 | | uncovered |
+| ST-024 | An open outline's text is drawn in a new font setting (size, family, colour) without reopening it | L2 | | uncovered |
 
 ST-017 to ST-022 are the on-screen effects split off ST-002, ST-003, ST-006, ST-007, ST-008, and ST-016, which now say only what their tests check: the default value and that the setting can be changed.
 
@@ -651,6 +653,8 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-012 | Typing in a row and then pressing Tab or Return doesn't give the typing its own undo step. After Tab, one Undo reverts the indent and the typing together. After Return, Undo removes the new row and keeps the typing, but the typing is never undone: the next Undo reverts the edit before it, so undo runs out of order. Happens with or without a pause before the key. Found with real keystrokes (L3, `SmokeFlows`). The L2 test for ED-252 used to hide it by saving the typing as its own undo step first (`commitTyping()`), which real typing never does; it now types without saving and shows it too. | ED-252 | open |
 | ZB-013 | A rows file that can't be read (garbage, or cut short as after a crash) is not reported: the outline loads empty and the user is told nothing. The next save then replaces the damaged file, so nothing is kept that could be recovered. `Outline.loadRowFileData` only logs a decode failure and returns. A locked outline hits the same path when its key can't be fetched: a save then writes an empty, unencrypted outline over the encrypted file. | PS-040, PS-041, PS-032 | open |
 | ZB-014 | After a save fails (for example the write is refused), the edit is never written. `ManagedResourceFile.saveIfNecessary` clears its changed flag before it saves, and a write error is only logged, so a later save or closing the outline finds nothing to write. (The code is in the VinUtility package, not in this repo.) | PS-042 | open |
+| ZB-015 | On a fresh install the saved fonts already differ from the built-in defaults, so Restore Defaults is enabled with nothing to restore. The first-launch colour upgrade (`addSecondaryColorFields`) sets the numbering colour to primary, because `OutlineFontField.isSecondary` doesn't list `rowNumbering`, while the built-in default is secondary. | ST-012 | open |
+| ZB-016 | Two font fields share a display order: `rowNumbering(n+1)` and `rowNote(n)` both sort as `n*10+5`. `sortedFields` sorts a dictionary's keys, so their order in the Fonts list isn't fixed. | ST-013 | open |
 
 ---
 
