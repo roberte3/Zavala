@@ -293,6 +293,14 @@ final class EditorHarness {
 		}
 	}
 
+	/// What the editor does first when the user leaves the outline (picks another, or closes the window): it ends
+	/// editing, which saves any typed text to the outline. The outline itself is left open for the test to close.
+	func leaveOutline() async {
+		await event {
+			editor.checkPointOutline()
+		}
+	}
+
 	/// Dispatches the key command offered for this key by the focused view or any responder above it
 	/// (row text view, editor, …), the way a key press reaches it.
 	/// Records a failure if nothing offers the key right now.

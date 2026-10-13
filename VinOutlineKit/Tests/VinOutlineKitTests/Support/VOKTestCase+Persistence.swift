@@ -80,4 +80,20 @@ extension VOKTestCase {
 		return outline
 	}
 
+	/// What a fresh copy of the app would show if it opened the file as it is on disk right now. The bytes are loaded
+	/// into a throwaway outline in another account, so this reads the file through Zavala's own loading and never
+	/// depends on the format, and it doesn't make the outline under test save anything.
+	@MainActor
+	func savedContents(of outline: Outline, sourceLocation: SourceLocation = #_sourceLocation) async throws -> String {
+		let bytes = try Data(contentsOf: rowsFileURL(for: outline))
+		let (probe, probeAccountManager) = try await makeOutline("- probe")
+		defer { deleteAccountManager(probeAccountManager) }
+		await probe.forceSave()
+		try await dropFromMemory(probe, sourceLocation: sourceLocation)
+		try bytes.write(to: rowsFileURL(for: probe))
+		probe.load()
+		probe.prepareForViewing()
+		return OutlineSnapshot.render(OutlineSnapshot.nodes(from: probe))
+	}
+
 }

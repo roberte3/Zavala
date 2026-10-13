@@ -245,12 +245,12 @@ How storage is laid out, for the reader (not asserted by tests): each outline ha
 |---|---|---|---|---|
 | PS-020 | An edit followed by `save()` is there after reopening | L1 | PersistenceBehaviors/ps020() | covered · verified 2026-10-13 |
 | PS-021 | An edit followed by `unload()` (closing the outline) is there after reopening, even if the automatic save hasn't fired yet | L1 | PersistenceBehaviors/ps021() | covered · verified 2026-10-13 |
-| PS-022 | An edit followed by `suspend()` (app goes to the background) is there after reopening **(?)** (suspend runs the pending save, but the save itself is asynchronous) | L1 |  | uncovered |
-| PS-023 | An edit left alone is saved without any action from the user, and is there after reopening | L1 |  | uncovered |
-| PS-024 | Undo and Redo changes are saved like any other edit | L1 |  | uncovered |
-| PS-025 | Typing that hasn't yet been turned into an edit (ZB-012 area) is saved when the outline is closed right after typing **(?)** | L2 |  | uncovered |
+| PS-022 | An edit followed by `suspend()` (the app goes to the background) is on disk right away, both for the outline and for the whole app (suspending the account) | L1 | PersistenceEditsKeptBehaviors/ps022() | covered · verified 2026-10-13 |
+| PS-023 | An edit left alone is saved without any action from the user | L1 | PersistenceEditsKeptBehaviors/ps023() | covered · verified 2026-10-13 |
+| PS-024 | Undo and Redo changes are saved like any other edit | L1 | PersistenceEditsKeptBehaviors/ps024() | covered · verified 2026-10-13 |
+| PS-025 | Text typed into a row and not yet turned into an edit is kept when the user leaves the outline right after typing | L2 | PersistenceEditorBehaviors/ps025() | covered · verified 2026-10-13 |
 | PS-026 | An outline open in two places is not unloaded when one place closes it: its rows are still there, and the last close saves it | L1 | PersistenceBehaviors/ps026() | covered · verified 2026-10-13 |
-| PS-027 | `forceSave()` writes the outline even if nothing marked it changed | L1 |  | uncovered |
+| PS-027 | `forceSave()` writes the outline even when nothing marked it as changed | L1 | PersistenceEditsKeptBehaviors/ps027() | covered · verified 2026-10-13 |
 
 ## PS: Locked outlines
 
