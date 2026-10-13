@@ -230,14 +230,14 @@ How storage is laid out, for the reader (not asserted by tests): each outline ha
 | PS-001 | A saved outline reopens with the same rows, in the same order and nesting, with the same text | L1 | PersistenceBehaviors/ps001() | covered · verified 2026-10-13 |
 | PS-002 | Row notes, completion, and collapsed/expanded state reopen as they were | L1 | PersistenceBehaviors/ps002() | covered · verified 2026-10-13 |
 | PS-003 | Bold, italic, and links in row text reopen as typed (highlight is not covered yet) | L1 | PersistenceBehaviors/ps003() | covered · verified 2026-10-13 |
-| PS-004 | Code formatting reopens as Code **(?)** (it's restored from a font because custom attributes aren't encoded; text edited after reopening should still be Code, not only the loaded text) | L1 |  | uncovered |
-| PS-005 | The outline's title, tags, and per-outline settings (such as numbering style) reopen unchanged | L1 |  | uncovered |
-| PS-006 | After many moves, indents, outdents, and undos, the rows reopen in exactly the order they were showing | L1 |  | uncovered |
-| PS-007 | Images attached to rows reopen on the same rows | L1 |  | uncovered |
-| PS-008 | Removing the last image from an outline, then reopening, shows no images (and no stale ones come back) **(?)** | L1 |  | uncovered |
-| PS-009 | Rows deleted before saving stay deleted after reopening; so do outlines deleted from the account | L1 |  | uncovered |
-| PS-010 | An outline created or imported (OPML, Markdown) and then closed without further edits reopens with its content | L1 |  | uncovered |
-| PS-011 | The list of outlines, and which tags exist, reopen when the app restarts (a new account manager on the same folder) | L1 |  | uncovered |
+| PS-004 | Code formatting reopens as Code (Zavala recognizes Code by its monospaced font, because the saved form drops custom attributes; the fix to that limit is the maintainer's open question in discussion #328) | L1 | PersistenceReopenBehaviors/ps004() | covered · verified 2026-10-13 |
+| PS-005 | The outline's title, tags, owner, and numbering style reopen unchanged after the app restarts | L1 | PersistenceReopenBehaviors/ps005() | covered · verified 2026-10-13 |
+| PS-006 | After many moves, indents, outdents, and undos, the rows reopen in exactly the order they were showing | L1 | PersistenceReopenBehaviors/ps006() | covered · verified 2026-10-13 |
+| PS-007 | Images attached to rows reopen on the same rows | L1 | PersistenceReopenBehaviors/ps007() | covered · verified 2026-10-13 |
+| PS-008 | Removing the last image from an outline, then reopening, shows no images (no stale ones come back), and a picture added afterwards is kept | L1 | PersistenceReopenBehaviors/ps008() | covered · verified 2026-10-13 |
+| PS-009 | Rows deleted before saving stay deleted after reopening; so do outlines deleted from the account | L1 | PersistenceReopenBehaviors/ps009() | covered · verified 2026-10-13 |
+| PS-010 | An outline created or imported (OPML, Markdown) and then closed without further edits reopens with its content | L1 | PersistenceReopenBehaviors/ps010() | covered · verified 2026-10-13 |
+| PS-011 | The list of outlines, and which tags exist, reopen when the app restarts (a new account manager on the same folder) | L1 | PersistenceReopenBehaviors/ps011() | covered · verified 2026-10-13 |
 
 ## PS: Edits are kept when the app stops
 

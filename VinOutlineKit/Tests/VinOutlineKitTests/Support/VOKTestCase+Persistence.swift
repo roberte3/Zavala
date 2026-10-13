@@ -63,4 +63,21 @@ extension VOKTestCase {
 		return urls.contains { (try? Data(contentsOf: $0)) == bytes }
 	}
 
+	/// Quits the app and starts it again on the same folder: everything is written out, then a new account manager
+	/// reads the folder. Use the returned manager from then on (and delete only that one at the end).
+	@MainActor
+	func restart(_ accountManager: AccountManager) async -> AccountManager {
+		await accountManager.suspend()
+		return AccountManager(accountsFolderPath: accountManager.accountsFolder.path, errorHandler: self)
+	}
+
+	/// The outline with this id in the account, opened for use, as the app does when the user picks it.
+	@MainActor
+	func openOutline(_ id: EntityID, in accountManager: AccountManager, sourceLocation: SourceLocation = #_sourceLocation) throws -> Outline {
+		let outline = try #require(accountManager.localAccount?.findDocument(id)?.outline, "The outline is not in the account.", sourceLocation: sourceLocation)
+		outline.load()
+		outline.prepareForViewing()
+		return outline
+	}
+
 }
