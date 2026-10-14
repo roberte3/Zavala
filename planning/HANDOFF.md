@@ -25,17 +25,24 @@ The upstream maintainer asked the user to fork and send pull requests.
 |---|---|
 | ED (editing core, P1) | 116 of 116 covered |
 | PS (persistence, P1b) | 29 of 30 covered. PS-043 needs a production seam (a way to make a save fail to build its data) |
-| ST (settings, P2) | 23 of 24 covered. Open: ST-010 (L3) |
+| ST (settings, P2) | 20 of 24 covered (ST-010 and ST-023 are L3 flows). Open: ST-019 appearance, ST-020 Shortcuts menu, ST-021 (L3, blocked: needs a seam), ST-025 animations for scroll-to-row |
 | EX (export) | 10 of 14 covered (EX-001..007, 011..013). Open: EX-008, EX-009, EX-010, EX-014 |
-| SR (search/replace) | 13 of 16 covered. Open: SR-011, SR-015, SR-016 |
-| TG (tags) | 12 of 14 covered. Open: TG-011, TG-014 |
+| SR (search/replace) | 15 of 17 covered (SR-016, SR-017 are L3 flows). Open: SR-011, SR-015 (L2) |
+| TG (tags) | 14 of 14 covered (TG-011, TG-014 are L3 flows) |
 | NM (numbering) | 6 of 9 covered (NM-001, 004, 006..009). Open: NM-002, NM-003, NM-005 (L2) |
 | ZM (text zoom) | 4 of 4 covered (L2) |
-| LK, BL, IM, HS, OQ, LC, PR, SH (P2) | inventory drafted, **all uncovered**. Next in the agreed order: HS, then BL/LK/IM, then LC/OQ/PR/SH |
+| OQ, IM, LK (partly) | OQ-001/002 (L3), IM-006 (L3), LK-008 (L3) covered. The rest of LK, BL, IM, HS, LC, OQ, PR, SH are uncovered. Next in the agreed order: HS, then BL/LK/IM, then LC/PR/SH |
 | SY (sync, P3) | 45 rows, inventory only; low priority |
 
-Latest full runs (2026-10-14, Mac Catalyst, `behavior-suite-export` @ 6ec46ffd): L1 223 tests pass with 24 known issues; L2 88 tests pass with 11 known issues
-(ED-074 / ZB-007 is intermittent by design). iPad and L3 have not been run since the settings work; the new EX/SR/TG/NM tests have only run on Mac.
+Latest full run (2026-10-14, `tools/behavior-report.sh --with-l3`, `behavior-suite-export`): **not all green.**
+- Mac: L1 223 tests pass; L2 88 pass with 11 known issues except ED-210 (once, "no cursor"; it passed 3 of 3 re-runs alone: intermittent, probably focus); L3 23 tests pass (13 smoke flows + 10 UIFlows) with 2 known issues.
+- iPad (first run since the settings work): L1 passes except PS-050/051/052 (timeouts; they pass 3 of 3 when run alone, so interference or a cold simulator). L2 fails ST-004 and ST-012 every time: **pre-existing iPad portability problems in the settings tests, not caused by the export/search/tags/numbering/zoom work.** ST-012 compares against the Mac font sizes (its comment says so; iPad's are larger: title 34, tags 14, numbering 17). ST-004 (Typewriter vs Normal scroll) differs on iPad: Normal scrolled although the cursor was visible, and Typewriter never centered. Per SPEC these need a platform condition, not a skip. Not fixed yet.
+
+## L3 (UI tests, `ZavalaUITests`)
+`UIFlows.swift` (10 tests) and `Support/SmokeApp+Screens.swift` are new: ST-010, ST-023, LK-008, OQ-001, OQ-002, TG-011, TG-014, IM-006, SR-016, SR-017. Each has a mutation patch (killed 2026-10-14; second halves checked for ST-010, ST-023, LK-008, OQ-002, TG-011, TG-014, IM-006).
+**12 L3 rows are blocked** (reason is in the Test column of each row): ST-021 and HS-006 (the test app clears its settings at every launch, so a relaunch can't show saved state: needs a seam in `TestHost`); LK-003 and BL-003 (**a link click goes through macOS, which hands `zavala://` links to `/Applications/Zavala.app`, not the test build, so these must not be tried without a seam; probing them sent a few random test URLs to the user's installed Zavala**); OQ-004 (a different Mac window); PR-004, EX-008, EX-009, EX-014, SH-001, SH-003, SH-004 (system print, file, and share dialogs).
+Finding from L3: Restore Defaults is enabled on a fresh install (ZB-015) in the real app too. Replace in the find bar replaces the second match first (UIKit moves the current match when focus leaves the find field), so SR-016 doesn't assert the order.
+How the UI is reached: Settings is a SwiftUI form; scroll `settings.collectionViews.firstMatch` with `scroll(byDeltaX:deltaY:)` (the rest is only in the tree while visible). Alerts are `sheets` with buttons found by `title`. A sidebar tag expands with a click at the left end of its row. Open Quickly on Mac is a one-field sheet (`textFields["Open Quickly"]`). The find bar's fields are `find.searchField` and `find.replaceField`.
 
 ## Recommended next order (agreed in conversation)
 Done: export, search/replace, tags, numbering, zoom. Next: history (HS, 7 rows), then backlinks (BL), links (LK), images (IM), then lock (LC), Open Quickly (OQ), print (PR), share (SH),
@@ -43,7 +50,7 @@ mostly UI-level. Sync merge rules (SY-040s) last. For each area: read the code f
 
 ## Commits on `behavior-suite-export` (oldest first)
 e7b97a91 export (EX-001..007, 011..013, NM-004; ZB-017) · d3c3bba4 search and replace (SR-001..010, 012..014; ZB-018..021) · f785051b tags (TG-001..010, 012, 013; ZB-022) ·
-d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004). None needed a production change. Earlier commits on `behavior-suite` are listed below.
+d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004) · the L3 flows (next commit). None needed a production change. Earlier commits on `behavior-suite` are listed below.
 
 ## GitHub state
 - Fork: `roberte3/Zavala`. PR #336 (test infrastructure) merged upstream 2026-10-12.

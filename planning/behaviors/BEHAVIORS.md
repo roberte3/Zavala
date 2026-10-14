@@ -315,7 +315,7 @@ Defaults and what each setting changes. "Default" means a fresh install.
 | ST-007 | The Shortcuts menu is hidden by default, and the setting can be turned on and off | L2 | SettingsBehaviors/st007() | covered · verified 2026-10-13 |
 | ST-008 | "Use main window as default" is off by default, and "Disable animations" is off by default | L2 | SettingsBehaviors/st008() | covered · verified 2026-10-13 |
 | ST-009 | Outline defaults for a new outline: numbering style None, automatic links on, link-title replacement off, spell checking and auto-correct on; a new outline takes these values, and changing a default does not change existing outlines | L2 | SettingsBehaviors/st009() | covered · verified 2026-10-13 |
-| ST-010 | The Auto-correct switch is disabled while spell checking is off | L3 **(?)** |  | uncovered |
+| ST-010 | The Auto-correct switch is disabled while spell checking is off (Settings, Outline Defaults) | L3 | UIFlows/autoCorrectSwitch() | covered · verified 2026-10-14 |
 | ST-011 | Owner name, email, and URL default to empty; a new outline copies them, and the OPML export includes whichever are set (EX-006) | L2 | SettingsBehaviors/st011() | covered · verified 2026-10-13 |
 | ST-012 | The default fonts are Zavala's built-in set: title, tags, backlinks, and level 1 of numbering, topic, and note; Restore Defaults is disabled while the saved fonts equal the defaults (a fresh install doesn't, see ZB-015) | L2 | SettingsFontBehaviors/st012() | covered · verified 2026-10-13 · known bug ZB-015 |
 | ST-013 | Fonts can have a level added for numbering, topics, or notes; only the deepest added level can be deleted, and level 1 of each can't be; the list is in a fixed order (it isn't, see ZB-016) | L2 | SettingsFontBehaviors/st013() | covered · verified 2026-10-13 · known bug ZB-016 |
@@ -325,9 +325,9 @@ Defaults and what each setting changes. "Default" means a fresh install.
 | ST-018 | Changing Row Indent or Row Spacing re-lays out the open outline: each level steps in by 10, 13, or 16 pt (Small, Medium, Large), and a row's text sits higher in its cell for Small spacing than for Medium, and for Medium than for Large (spacing doesn't change a row's height) | L2 | SettingsEditorEffectBehaviors/st018() | covered · verified 2026-10-14 |
 | ST-019 | Light and Dark force the appearance for every window | L2 | | uncovered |
 | ST-020 | Turning "show shortcuts menu" on adds the Shortcuts menu to the menu bar, and turning it off removes it | L2 | | uncovered |
-| ST-021 | With "Use main window as default" on, launching with no windows opens the main window instead of a lone outline window **(?)** | L3 | | uncovered |
+| ST-021 | With "Use main window as default" on, launching with no windows opens the main window instead of a lone outline window **(?)** | L3 | — blocked: the test app clears its settings at every launch, so a relaunch cannot show a saved setting (needs a seam) | uncovered |
 | ST-022 | Delete Completed Rows asks first when confirmation is on, offering "Delete once", "Always delete", and Cancel: Cancel deletes nothing, "Delete once" deletes and keeps asking, "Always" deletes and turns the confirmation off so later deletes don't ask | L2 | SettingsEditorEffectBehaviors/st022() | covered · verified 2026-10-14 |
-| ST-023 | Restore Defaults in the Fonts settings asks for confirmation first, and Cancel leaves the fonts alone | L3 | | uncovered |
+| ST-023 | Restore Defaults in the Fonts settings asks for confirmation first, and Cancel leaves the fonts alone | L3 | UIFlows/restoreDefaults() | covered · verified 2026-10-14 |
 | ST-024 | An open outline's text is drawn in a new font setting without reopening it: topic size, note size, and deeper levels (colour and family aren't checked) | L2 | SettingsEditorEffectBehaviors/st024() | covered · verified 2026-10-14 |
 | ST-025 | "Disable animations" makes scrolling to a row (for example from search or a link), and the row-note and title transitions, happen instantly **(?)** | L2 **(?)** | | uncovered |
 
@@ -354,7 +354,8 @@ The tests drive the same `Outline` calls that the editor's find session makes (`
 | SR-013 | The search text is matched as typed, including `+ . ( ?` (ZB-019: it is used as a regular expression) | L1 | SearchBehaviors/sr013() | covered · verified 2026-10-14 · known bug ZB-019 |
 | SR-014 | Matches are found at their real position, even when the text starts with spaces (ZB-020: positions come from the trimmed text, so highlights and Replace are off by the spaces) | L1 | SearchBehaviors/sr014() | covered · verified 2026-10-14 · known bug ZB-020 |
 | SR-015 | Ending the search removes the match highlights from the rows on screen **(?)** (the model keeps its old match list until the next search; not checked at L1) | L2 | — | uncovered |
-| SR-016 | Right after typing a query, the first match is highlighted but the outline's current index is -1: Next goes to the first match (it appears not to move), Previous goes to the last, and Replace is unavailable until one is used **(?)** whether UIKit's find session calls Next itself | L2 / L3 | — | uncovered |
+| SR-016 | In the find bar, each press of Replace changes one match and moves on to the next, until every match is replaced. Which match goes first depends on UIKit (it moves the current match when focus leaves the find field), so the order is not asserted | L3 | UIFlows/replaceOneByOne() | covered · verified 2026-10-14 |
+| SR-017 | In the find bar, All replaces every match at once | L3 | UIFlows/replaceAllInFindBar() | covered · verified 2026-10-14 |
 
 ## TG: Tags (account level; the tags field in an outline is ED-29x)
 
@@ -372,47 +373,47 @@ The tests use the account's tag calls (`createTag`, `renameTag`, `deleteTag`, `f
 | TG-008 | Delete Tag in the sidebar removes the tag and its sub-tags from every document | L1 | TagBehaviors/tg008() | covered · verified 2026-10-14 |
 | TG-009 | A document gets a tag only once; adding it again changes nothing | L1 | TagBehaviors/tg009() | covered · verified 2026-10-14 |
 | TG-010 | An outline created with tags, and an import given tags (OPML, Markdown), starts with those tags. That the sidebar passes its selected tags is not tested | L1 | TagBehaviors/tg010() | covered · verified 2026-10-14 |
-| TG-011 | The sidebar shows the tags in a tree with the document count of each, updating as documents are tagged | L2 / L3 | — | uncovered |
+| TG-011 | The sidebar shows tags in a tree with the number of documents under each (a parent counts its sub-tags' documents once), updating as documents are tagged | L3 | UIFlows/sidebarTags() | covered · verified 2026-10-14 |
 | TG-012 | Tag names are case-sensitive: "Work" and "work" are two tags **(?)** whether that is intended | L1 | TagBehaviors/tg012() | covered · verified 2026-10-14 |
 | TG-013 | A tag name with nothing left after trimming doesn't become a tag, whether it is created (Shortcuts "Add Outline Tag") or a tag is renamed to it (the Rename dialog only blocks a totally empty field). ZB-022: it gives a tag with an empty name | L1 | TagBehaviors/tg013() | covered · verified 2026-10-14 · known bug ZB-022 |
-| TG-014 | Delete Tag in the sidebar asks for confirmation first, and Cancel leaves the tag alone | L2 / L3 | — | uncovered |
+| TG-014 | Delete Tag in the sidebar asks for confirmation first, and Cancel leaves the tag alone | L3 | UIFlows/deleteTagAsks() | covered · verified 2026-10-14 |
 
 ## LK: Links
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| LK-001 | Copy Row Link puts the current row's Zavala link (`zavala://…`) on the pasteboard; it is the first selected row when several are selected | L2 | uncovered |
-| LK-002 | Copy Document Link puts the document's link on the pasteboard | L2 | uncovered |
-| LK-003 | Opening a Zavala link to a document opens that document; for a row link, it also shows the row **(?)** | L3 | uncovered |
-| LK-004 | Edit Link on selected text (or the link under the cursor) opens a dialog with the link and text; saving sets the link on the text; removing the link leaves the text | L2 | uncovered |
-| LK-005 | With "create links automatically" on, URLs and similar data typed or pasted in a row become links; with it off they stay plain text. Each outline has its own setting (Get Info) | L1 | uncovered |
-| LK-006 | With "change link titles" on, a link whose text is its URL is replaced by the page's title after a fetch; links with other text are left alone; with it off, nothing is fetched | L1 | uncovered |
-| LK-007 | Following a link to a Zavala document adds it to this outline's document links; removing the link (text deleted or link cleared) removes it, whether in a topic or a note | L1 | uncovered |
-| LK-008 | Get Info shows the per-outline settings (title, owner, link switches, spelling, numbering); changing them applies to this outline only | L1 / L3 | uncovered |
-| LK-009 | A link inside a row survives indent, move, and duplicate; undo of the text edit restores the link **(?)** | L2 | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| LK-001 | Copy Row Link puts the current row's Zavala link (`zavala://…`) on the pasteboard; it is the first selected row when several are selected | L2 | — | uncovered |
+| LK-002 | Copy Document Link puts the document's link on the pasteboard | L2 | — | uncovered |
+| LK-003 | Opening a Zavala link to a document opens that document; for a row link, it also shows the row **(?)** | L3 | — blocked: a link click goes through macOS, which gives zavala:// links to the installed Zavala.app, not the test build (needs a seam) | uncovered |
+| LK-004 | Edit Link on selected text (or the link under the cursor) opens a dialog with the link and text; saving sets the link on the text; removing the link leaves the text | L2 | — | uncovered |
+| LK-005 | With "create links automatically" on, URLs and similar data typed or pasted in a row become links; with it off they stay plain text. Each outline has its own setting (Get Info) | L1 | — | uncovered |
+| LK-006 | With "change link titles" on, a link whose text is its URL is replaced by the page's title after a fetch; links with other text are left alone; with it off, nothing is fetched | L1 | — | uncovered |
+| LK-007 | Following a link to a Zavala document adds it to this outline's document links; removing the link (text deleted or link cleared) removes it, whether in a topic or a note | L1 | — | uncovered |
+| LK-008 | Get Info shows the outline's own settings; changing the numbering style, a link switch, and the owner name and pressing Done applies to that outline only, and a new outline still has the defaults (the L1 side, the model, is not covered) | L3 | UIFlows/getInfo() | covered · verified 2026-10-14 |
+| LK-009 | A link inside a row survives indent, move, and duplicate; undo of the text edit restores the link **(?)** | L2 | — | uncovered |
 
 ## BL: Backlinks
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| BL-001 | When outline A links to outline B, B lists A as a backlink; removing the last link to B removes it | L1 | uncovered |
-| BL-002 | An outline's backlinks section appears under its tags when it has any and disappears when it has none | L2 | uncovered |
-| BL-003 | Clicking a backlink opens the linking document | L2 / L3 | uncovered |
-| BL-004 | Deleting an outline removes its backlinks from the outlines it linked to | L1 | uncovered |
-| BL-005 | Duplicating an outline links the copy to the same documents (and registers backlinks on them) | L1 | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| BL-001 | When outline A links to outline B, B lists A as a backlink; removing the last link to B removes it | L1 | — | uncovered |
+| BL-002 | An outline's backlinks section appears under its tags when it has any and disappears when it has none | L2 | — | uncovered |
+| BL-003 | Clicking a backlink opens the linking document | L2 / L3 | — blocked: same as LK-003 (the click opens a zavala:// link through macOS) | uncovered |
+| BL-004 | Deleting an outline removes its backlinks from the outlines it linked to | L1 | — | uncovered |
+| BL-005 | Duplicating an outline links the copy to the same documents (and registers backlinks on them) | L1 | — | uncovered |
 
 ## IM: Images in rows
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| IM-001 | Insert Image adds one image to the current row (topic or note) at the cursor; it appears in the text and stays there after reopening | L2 | uncovered |
-| IM-002 | An image keeps its position in the text when text before it is edited | L2 | uncovered |
-| IM-003 | Deleting an image's attachment character removes the image | L2 | uncovered |
-| IM-004 | Undo/redo of inserting or deleting an image restores it at the same place | L2 | uncovered |
-| IM-005 | Duplicating, copying, or pasting a row carries its images to the new row | L1 | uncovered |
-| IM-006 | Tapping an image opens it full-screen with a share button; closing returns to the same place | L3 | uncovered |
-| IM-007 | An imported OPML/Markdown with images attaches them to their rows | L1 | uncovered |
-| IM-008 | A row's images in the topic and in the note are kept apart | L1 | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| IM-001 | Insert Image adds one image to the current row (topic or note) at the cursor; it appears in the text and stays there after reopening | L2 | — | uncovered |
+| IM-002 | An image keeps its position in the text when text before it is edited | L2 | — | uncovered |
+| IM-003 | Deleting an image's attachment character removes the image | L2 | — | uncovered |
+| IM-004 | Undo/redo of inserting or deleting an image restores it at the same place | L2 | — | uncovered |
+| IM-005 | Duplicating, copying, or pasting a row carries its images to the new row | L1 | — | uncovered |
+| IM-006 | Clicking an image opens it in its own viewer window on the Mac (a full-screen view on iPad) with a share button; closing the window returns to the outline as it was. The test pastes the image, since Insert Image asks for a file in a system dialog | L3 | UIFlows/imageViewer() | covered · verified 2026-10-14 |
+| IM-007 | An imported OPML/Markdown with images attaches them to their rows | L1 | — | uncovered |
+| IM-008 | A row's images in the topic and in the note are kept apart | L1 | — | uncovered |
 
 ## NM: Numbering
 
@@ -441,24 +442,24 @@ Measured on the text drawn in open editors (title, numbering, topic, note); the 
 
 ## HS: History and navigation
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| HS-001 | Back and Forward are unavailable when their stacks are empty | L2 | uncovered |
-| HS-002 | Opening another document from the list puts the previous one on the Back stack; Back returns to it and Forward goes to the one you left | L2 | uncovered |
-| HS-003 | Opening a new document after going Back clears the Forward stack | L2 | uncovered |
-| HS-004 | The Back stack keeps the 10 most recent entries | L2 | uncovered |
-| HS-005 | Clicking the same document twice in a row doesn't add it twice to the Back stack | L2 | uncovered |
-| HS-006 | Back/Forward is saved with the window and restored on relaunch | L3 **(?)** | uncovered |
-| HS-007 | The recently opened list (Open Recent, shortcut items) shows the last documents opened, most recent first, 4 as app shortcuts; documents that were deleted drop out | L2 | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| HS-001 | Back and Forward are unavailable when their stacks are empty | L2 | — | uncovered |
+| HS-002 | Opening another document from the list puts the previous one on the Back stack; Back returns to it and Forward goes to the one you left | L2 | — | uncovered |
+| HS-003 | Opening a new document after going Back clears the Forward stack | L2 | — | uncovered |
+| HS-004 | The Back stack keeps the 10 most recent entries | L2 | — | uncovered |
+| HS-005 | Clicking the same document twice in a row doesn't add it twice to the Back stack | L2 | — | uncovered |
+| HS-006 | Back/Forward is saved with the window and restored on relaunch | L3 **(?)** | — blocked: the test app clears its settings and state at every launch (needs a seam) | uncovered |
+| HS-007 | The recently opened list (Open Recent, shortcut items) shows the last documents opened, most recent first, 4 as app shortcuts; documents that were deleted drop out | L2 | — | uncovered |
 
 ## OQ: Open Quickly
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| OQ-001 | Open Quickly lists all documents that aren't locked in an active account and filters them as you type (autocomplete) | L2 / L3 | uncovered |
-| OQ-002 | Choosing a result (click, Return, or Done) opens that document and closes the dialog; Cancel closes it with no change | L2 / L3 | uncovered |
-| OQ-003 | Done is disabled until the typed text matches at least one result | L2 | uncovered |
-| OQ-004 | On Mac, the dialog shows a collection list beside the documents, and remembers the last collection | L3 **(?)** | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| OQ-001 | On Mac, Open Quickly (Shift-Cmd-O) is a one-field sheet with inline completion: the typed text goes to the matching outline, and text that matches nothing opens nothing and leaves the dialog open. Locked outlines being left out is not tested | L3 | UIFlows/openQuicklyFilters() | covered · verified 2026-10-14 |
+| OQ-002 | Return opens the matching outline and closes the dialog; Escape closes it with no change. (The Done and Cancel buttons are on iPad) | L3 | UIFlows/openQuicklyClose() | covered · verified 2026-10-14 |
+| OQ-003 | Done is disabled until the typed text matches at least one result | L2 | — | uncovered |
+| OQ-004 | On Mac, the dialog shows a collection list beside the documents, and remembers the last collection | L3 **(?)** | — blocked: the Mac shortcut opens the one-field sheet; the window with a collection list is only reached with no main window in the responder chain | uncovered |
 
 ## LC: Lock
 
@@ -476,12 +477,12 @@ Measured on the text drawn in open editors (title, numbering, topic, note); the 
 
 ## PR: Print
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| PR-001 | Print Doc prints the outline as a document: the title, then rows as headings, paragraphs, and lists (the same structure as the Markdown Doc export) | L1 | uncovered |
-| PR-002 | Print List prints the outline as an indented list that follows the outline's numbering style | L1 | uncovered |
-| PR-003 | Print Doc, Print List, and Print Screen are unavailable when no outline is open | L2 | uncovered |
-| PR-004 | Printing several selected documents prints each one in turn | L2 / L3 **(?)** | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| PR-001 | Print Doc prints the outline as a document: the title, then rows as headings, paragraphs, and lists (the same structure as the Markdown Doc export) | L1 | — | uncovered |
+| PR-002 | Print List prints the outline as an indented list that follows the outline's numbering style | L1 | — | uncovered |
+| PR-003 | Print Doc, Print List, and Print Screen are unavailable when no outline is open | L2 | — | uncovered |
+| PR-004 | Printing several selected documents prints each one in turn | L2 / L3 **(?)** | — blocked: the print panel is a system dialog | uncovered |
 
 ## EX: Export
 
@@ -496,22 +497,22 @@ Output only; the saved-file format is out of scope (SPEC). The exports tested he
 | EX-005 | HTML List and HTML Doc are the Markdown exports rendered as one HTML page, with the title in `<title>` and as the heading | L1 | ExportFormatBehaviors/ex005() | covered · verified 2026-10-14 |
 | EX-006 | OPML export has the title, dates, owner fields, tags, each row as `<outline text=… _note=… _status="checked">` nested by level, plus Zavala's own settings (numbering, link and spelling switches) | L1 | ExportFormatBehaviors/ex006() | covered · verified 2026-10-14 |
 | EX-007 | Special characters (&, <, >, quotes) in row text, notes, and the title are escaped in OPML; in HTML they are escaped in the page title and the rows (straight quotes become curly quotes). The page's heading doesn't escape the title: a title containing `<` or `>` loses text (ZB-017) | L1 | ExportFormatBehaviors/ex007() | covered · verified 2026-10-14 · known bug ZB-017 |
-| EX-008 | PDF export (Doc and List) saves the same content as Print Doc / Print List **(?)** | L1 / L3 | — | uncovered |
-| EX-009 | Exporting several documents saves one file per document, named after the document | L3 | — | uncovered |
+| EX-008 | PDF export (Doc and List) saves the same content as Print Doc / Print List **(?)** | L1 / L3 | — blocked: the PDF is saved through the system file dialog | uncovered |
+| EX-009 | Exporting several documents saves one file per document, named after the document | L3 | — blocked: files are saved through the system file dialog | uncovered |
 | EX-010 | Exporting a locked outline is unavailable | L2 | — | uncovered |
 | EX-011 | An image is exported as a link to its PNG: `![](<id>.png)` in Markdown and `<img src>` in HTML, with the sidecar folder name (`<Title>_files/`) in front when the sidecar is used (the app always uses it) | L1 | ExportFormatBehaviors/ex011() | covered · verified 2026-10-14 |
 | EX-012 | OPML import is the fixture loader; a round trip of export then import gives back the same rows, completion, and notes, including text with special characters | L1 | ExportFormatBehaviors/ex012() | covered · verified 2026-10-14 |
 | EX-013 | With alternate links (a Shortcuts option), a link to another Zavala outline becomes a link to that outline's exported file name: `.md` for Markdown, `.html` for HTML, `.opml` for OPML. Without it the link stays a Zavala link | L1 | ExportFormatBehaviors/ex013() | covered · verified 2026-10-14 |
-| EX-014 | The app writes each image as a PNG into the `<Title>_files` folder, beside the exported file, for every format | L2 / L3 **(?)** | — | uncovered |
+| EX-014 | The app writes each image as a PNG into the `<Title>_files` folder, beside the exported file, for every format | L2 / L3 **(?)** | — blocked: files are saved through the system file dialog | uncovered |
 
 ## SH: Share (not CloudKit)
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| SH-001 | Share offers the document as OPML, Markdown, or PDF **(?)** through the system share sheet, named after the document | L3 **(?)** | uncovered |
-| SH-002 | Share is unavailable when no outline is open | L2 | uncovered |
-| SH-003 | Sharing several documents offers all of them at once | L3 **(?)** | uncovered |
-| SH-004 | Sharing an image from the image viewer offers that image | L3 **(?)** | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| SH-001 | Share offers the document as OPML, Markdown, or PDF **(?)** through the system share sheet, named after the document | L3 **(?)** | — blocked: the system share sheet | uncovered |
+| SH-002 | Share is unavailable when no outline is open | L2 | — | uncovered |
+| SH-003 | Sharing several documents offers all of them at once | L3 **(?)** | — blocked: the system share sheet | uncovered |
+| SH-004 | Sharing an image from the image viewer offers that image | L3 **(?)** | — blocked: the system share sheet | uncovered |
 
 ## Gaps and proposals (for your review)
 
