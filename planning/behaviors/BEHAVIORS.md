@@ -309,8 +309,8 @@ Defaults and what each setting changes. "Default" means a fresh install.
 | ST-001 | Create Rows defaults to "indented with children"; the other choice is "at same level" (what each does is ED-031 and ED-033) | L2 | SettingsBehaviors/st001() | covered · verified 2026-10-13 |
 | ST-002 | Editor width defaults to Normal (a readable column, 700 pt scaled to the text size); Wide is 900 pt; Full Width has no limit | L2 | SettingsBehaviors/st002() | covered · verified 2026-10-13 |
 | ST-003 | Row Indent and Row Spacing default to Medium, and each can be set to Small, Medium, or Large | L2 | SettingsBehaviors/st003() | covered · verified 2026-10-13 |
-| ST-004 | Scroll mode "Typewriter" keeps the typing line vertically centered as the cursor moves; "Normal" only scrolls enough to keep it visible | L2 **(?)** |  | uncovered |
-| ST-005 | "Disable animations" makes scrolling to a row, row-note and title transitions, and centering happen instantly | L2 **(?)** |  | uncovered |
+| ST-004 | Scroll mode "Typewriter" keeps the typing line vertically centered as the cursor moves; "Normal" only scrolls enough to keep it visible | L2 | SettingsEditorEffectBehaviors/st004() | covered · verified 2026-10-14 |
+| ST-005 | "Disable animations" makes centering the typing line happen instantly instead of animating (scrolling to a row and the other transitions are ST-025) | L2 | SettingsEditorEffectBehaviors/st005() | covered · verified 2026-10-14 |
 | ST-006 | Color palette defaults to Automatic (follows the system); Light and Dark can be chosen | L2 | SettingsBehaviors/st006() | covered · verified 2026-10-13 |
 | ST-007 | The Shortcuts menu is hidden by default, and the setting can be turned on and off | L2 | SettingsBehaviors/st007() | covered · verified 2026-10-13 |
 | ST-008 | "Use main window as default" is off by default, and "Disable animations" is off by default | L2 | SettingsBehaviors/st008() | covered · verified 2026-10-13 |
@@ -326,9 +326,10 @@ Defaults and what each setting changes. "Default" means a fresh install.
 | ST-019 | Light and Dark force the appearance for every window | L2 | | uncovered |
 | ST-020 | Turning "show shortcuts menu" on adds the Shortcuts menu to the menu bar, and turning it off removes it | L2 | | uncovered |
 | ST-021 | With "Use main window as default" on, launching with no windows opens the main window instead of a lone outline window **(?)** | L3 | | uncovered |
-| ST-022 | Delete Completed Rows asks first when confirmation is on, offering "Delete once" and "Always delete"; "Always" turns the confirmation off for later | L2 | | uncovered |
+| ST-022 | Delete Completed Rows asks first when confirmation is on, offering "Delete once", "Always delete", and Cancel: Cancel deletes nothing, "Delete once" deletes and keeps asking, "Always" deletes and turns the confirmation off so later deletes don't ask | L2 | SettingsEditorEffectBehaviors/st022() | covered · verified 2026-10-14 |
 | ST-023 | Restore Defaults in the Fonts settings asks for confirmation first, and Cancel leaves the fonts alone | L3 | | uncovered |
 | ST-024 | An open outline's text is drawn in a new font setting without reopening it: topic size, note size, and deeper levels (colour and family aren't checked) | L2 | SettingsEditorEffectBehaviors/st024() | covered · verified 2026-10-14 |
+| ST-025 | "Disable animations" makes scrolling to a row (for example from search or a link), and the row-note and title transitions, happen instantly **(?)** | L2 **(?)** | | uncovered |
 
 ST-017 to ST-022 are the on-screen effects split off ST-002, ST-003, ST-006, ST-007, ST-008, and ST-016, which now say only what their tests check: the default value and that the setting can be changed.
 

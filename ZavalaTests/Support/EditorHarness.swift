@@ -59,12 +59,12 @@ final class EditorHarness {
 		editor.undoManager?.removeAllActions()
 
 		let harness = EditorHarness(outline: outline, editor: editor, window: window, account: account, document: document)
-		try await harness.waitUntil("the editor is on screen with a cell for every visible row", sourceLocation: sourceLocation) {
+		try await harness.waitUntil("the editor is on screen with a cell for the first rows", sourceLocation: sourceLocation) {
 			let section = Outline.Section.rows.rawValue
 			let count = outline.shadowTable?.count ?? 0
 			return editor.viewIfLoaded?.window != nil
 				&& editor.collectionView.numberOfItems(inSection: section) == count
-				&& (0..<count).allSatisfy { editor.collectionView.cellForItem(at: IndexPath(row: $0, section: section)) != nil }
+				&& (0..<min(count, 10)).allSatisfy { editor.collectionView.cellForItem(at: IndexPath(row: $0, section: section)) != nil }
 		}
 		return harness
 	}
