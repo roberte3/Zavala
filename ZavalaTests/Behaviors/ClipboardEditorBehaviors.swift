@@ -76,9 +76,7 @@ struct ClipboardEditorBehaviors {
 			"""
 		expectOutline(editor.outline, afterCut)
 		editor.editor.undoManager?.undo()
-		withKnownIssue("ZB-011 Undo of Cut puts a row back at the end of its level when the row above it was another row's child") {
-			expectOutline(editor.outline, original)
-		}
+		expectOutline(editor.outline, original)
 		editor.editor.undoManager?.redo()
 		expectOutline(editor.outline, afterCut)
 

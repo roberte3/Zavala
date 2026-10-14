@@ -62,9 +62,11 @@ d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004) · the
 
 ## Bugs
 **Status 2026-10-14: ZB-001..012 are all fixed upstream** (issues #329–#335, #337–#341 closed 2026-10-13/14; fixing commits are in the Known bugs table in BEHAVIORS.md).
-`origin/main` was merged into `behavior-suite` (d8b74c37). After the merge 12 rows fail in Mac L1/L2 with "Known issue was not recorded", because their
-`withKnownIssue` blocks now pass: ED-019, 020, 035, 056, 059, 075, 076, 117, 134, 171, 174, 252. (ED-074/ZB-007 is intermittent and didn't show; #337 was closed with a regression
-test only, 4e87448f.) The follow-up is to take the `withKnownIssue` wrapper off each of those tests and drop "known bug" from the Test cell. Not done yet. iPad and L3 were not re-run after the merge.
+`origin/main` was merged into `behavior-suite` (d8b74c37) and `behavior-suite-export`. The `withKnownIssue` wrappers for ZB-001..012 were then removed
+(including ED-074/ZB-007 and the two L3 smoke-flow steps for ZB-012), so those tests assert the correct behavior. Full run afterwards (2026-10-14): **Mac L1, L2 and L3 all green.**
+iPad is not: ED-252 and six of upstream's new `ZavalaTests/Editor/TypingUndoTests.swift` tests fail on iPad only (after Undo the typed text is missing, e.g. expected "Bravo!" got "Bravo";
+upstream's fix for #341 is not platform-specific, so either the iPad text view's undo manager behaves differently from `saveTextAsSeparateUndoStep`'s assumption or the harness's simulated typing differs; not investigated).
+Also failing on iPad as before: ST-004, ST-012 (Mac-only expectations), and PS-050/051/052 (time out in the full run, pass alone). ED-074 was green in one run only; it was intermittent before the fix.
 Merge notes: SPEC.md, EditorHarness.swift and Package.resolved conflicted with the older copies upstream merged in PR #336; ours were kept. Upstream's new
 `ZavalaTests/Editor/JoinRowTests.swift` and `TypingUndoTests.swift` needed `EditorHarness.displayedTopics`, which was added.
 Earlier note: ZB-001..012 were filed as (#329–#335, #337–#341). Written up, **not filed**: ZB-013 (unreadable file loads empty and is overwritten), ZB-014 (a failed save forgets the edit),

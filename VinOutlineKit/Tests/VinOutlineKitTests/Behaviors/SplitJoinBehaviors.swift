@@ -129,15 +129,11 @@ final class SplitJoinBehaviors: VOKTestCase {
 					   topic: NSAttributedString(string: "AlphaBravo")).execute()
 
 		#expect(outline.rows.map { $0.topic?.string } == ["AlphaBravo"])
-		withKnownIssue("ZB-004 Joining rows drops the lower row's note") {
-			expectOutline(outline, after)
-		}
+		expectOutline(outline, after)
 		undoManager.undo()
 		expectOutline(outline, before)
 		undoManager.redo()
-		withKnownIssue("ZB-004 Joining rows drops the lower row's note") {
-			expectOutline(outline, after)
-		}
+		expectOutline(outline, after)
 	}
 
 	// MARK: Helpers

@@ -75,7 +75,7 @@ final class DeleteRowBehaviors: VOKTestCase {
 			- C
 			  > c note
 			- [x] D
-			""", knownUndoBug: "ZB-005 Undo of deleting a collapsed row puts its hidden descendants at the top of the outline, flattened")
+			""")
 	}
 
 	// MARK: Helpers

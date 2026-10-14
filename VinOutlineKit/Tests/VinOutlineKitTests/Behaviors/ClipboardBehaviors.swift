@@ -106,9 +106,7 @@ final class ClipboardBehaviors: VOKTestCase {
 		undoManager.undo()
 		expectOutline(outline, original)
 		undoManager.redo()
-		withKnownIssue("ZB-010 Redo of Duplicate Rows puts the copies after the first duplicated row instead of the last") {
-			expectOutline(outline, after)
-		}
+		expectOutline(outline, after)
 	}
 
 	@Test("ED-175 Pasted and duplicated rows are new rows; changing them doesn't change the originals")

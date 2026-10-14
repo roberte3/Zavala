@@ -106,9 +106,7 @@ struct CollapseEditorBehaviors {
 			""")
 		try await all.placeCursor(in: "A1", at: 1)
 		try await all.pressMenu("0", [.control, .command])
-		withKnownIssue("ZB-008 Collapse All drops the cursor when it hides the cursor's row") {
-			#expect(all.cursorDescription == "\"Alpha\" @ 5")
-		}
+		#expect(all.cursorDescription == "\"Alpha\" @ 5")
 		await all.close()
 
 		let optionClick = try await EditorHarness.open("""
@@ -118,9 +116,7 @@ struct CollapseEditorBehaviors {
 			""")
 		try await optionClick.placeCursor(in: "A1", at: 1)
 		try await optionClick.clickDisclosure(of: "Alpha", option: true)
-		withKnownIssue("ZB-008 Collapse All drops the cursor when it hides the cursor's row") {
-			#expect(optionClick.cursorDescription == "\"Alpha\" @ 5")
-		}
+		#expect(optionClick.cursorDescription == "\"Alpha\" @ 5")
 		await optionClick.close()
 	}
 }

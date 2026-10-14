@@ -40,12 +40,10 @@ struct UndoSequenceEditorBehaviors {
 
 		// Typed without saving first, as real keys are: the typing gets no undo step of its own.
 		editor.editor.undoManager?.undo()
-		withKnownIssue("ZB-012 The typing before Return is never undone") {
-			expectOutline(editor.outline, """
-				- Alpha
-				- Bravo
-				""")
-		}
+		expectOutline(editor.outline, """
+			- Alpha
+			- Bravo
+			""")
 		await editor.close()
 	}
 }

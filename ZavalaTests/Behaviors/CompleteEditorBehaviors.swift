@@ -60,13 +60,11 @@ struct CompleteEditorBehaviors {
 			- Charlie
 			""")
 		editor.editor.undoManager?.undo()
-		withKnownIssue("ZB-009 Undo of Complete marks every selected row incomplete, even rows that were already complete") {
-			expectOutline(editor.outline, """
-				- Alpha
-				- [x] Bravo
-				- Charlie
-				""")
-		}
+		expectOutline(editor.outline, """
+			- Alpha
+			- [x] Bravo
+			- Charlie
+			""")
 		editor.editor.undoManager?.redo()
 		expectOutline(editor.outline, """
 			- [x] Alpha

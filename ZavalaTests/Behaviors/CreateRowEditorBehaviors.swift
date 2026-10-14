@@ -131,14 +131,12 @@ struct CreateRowEditorBehaviors {
 		try await emptied.placeCursor(in: "x", at: 1)
 		try await emptied.deleteBackward()
 		try await emptied.type("\n")
-		withKnownIssue("ZB-002 Return in a last child that was emptied by deleting its text creates a row above instead of outdenting") {
-			expectOutline(emptied.outline, """
-				- Alpha
-				  - A1
-				-
-				- Bravo
-				""")
-		}
+		expectOutline(emptied.outline, """
+			- Alpha
+			  - A1
+			-
+			- Bravo
+			""")
 		await emptied.close()
 	}
 

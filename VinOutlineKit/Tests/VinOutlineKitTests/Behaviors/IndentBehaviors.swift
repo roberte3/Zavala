@@ -225,7 +225,7 @@ final class IndentBehaviors: VOKTestCase {
 			""", after: """
 			- A
 			  - B
-			""", knownUndoBug: "ZB-001 Undo doesn't reverse automatic completion changes made by indent")
+			""")
 	}
 
 	@Test("ED-020 Indenting a completed row under an incomplete row whose children are then all complete marks that row complete")
@@ -247,7 +247,7 @@ final class IndentBehaviors: VOKTestCase {
 			- [x] A
 			  - [x] A1
 			  - [x] B
-			""", knownUndoBug: "ZB-001 Undo doesn't reverse automatic completion changes made by indent")
+			""")
 	}
 
 	@Test("ED-021 Outdenting the last incomplete child of a row whose other children are complete marks that row complete")

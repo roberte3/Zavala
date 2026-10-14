@@ -178,13 +178,11 @@ struct SplitJoinEditorBehaviors {
 			""")
 		// Zavala still records a join it didn't make, and undoing it inserts the row a second time.
 		editor.editor.undoManager?.undo()
-		withKnownIssue("ZB-003 Undo after Delete at the start of a row with children duplicates the row") {
-			expectOutline(editor.outline, """
-				- Alpha
-				- Bravo
-				  - B1
-				""")
-		}
+		expectOutline(editor.outline, """
+			- Alpha
+			- Bravo
+			  - B1
+			""")
 		await editor.close()
 	}
 

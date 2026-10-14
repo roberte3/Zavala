@@ -139,9 +139,7 @@ struct DeleteRowEditorBehaviors {
 			""")
 		try await several.selectRows(["Alpha", "Charlie"])
 		try await several.pressMenu(UIKeyCommand.inputDelete, [.shift, .command])
-		withKnownIssue("ZB-007 After deleting several rows, the selection lands at a different place from run to run", isIntermittent: true) {
-			#expect(several.selectedTitles == ["Bravo"])
-		}
+		#expect(several.selectedTitles == ["Bravo"])
 		await several.close()
 	}
 
@@ -168,13 +166,9 @@ struct DeleteRowEditorBehaviors {
 		expectOutline(editor.outline, after)
 		// Restoring the rows runs automatic completion on their parents, and undo doesn't put it back.
 		editor.editor.undoManager?.undo()
-		withKnownIssue("ZB-006 Undo of a delete changes the completion of the restored rows' parents") {
-			expectOutline(editor.outline, outline)
-		}
+		expectOutline(editor.outline, outline)
 		editor.editor.undoManager?.redo()
-		withKnownIssue("ZB-006 Undo of a delete changes the completion of the restored rows' parents") {
-			expectOutline(editor.outline, after)
-		}
+		expectOutline(editor.outline, after)
 		await editor.close()
 
 		AppDefaults.shared.confirmDeleteCompletedRows = true
