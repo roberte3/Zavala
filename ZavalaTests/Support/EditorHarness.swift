@@ -126,6 +126,11 @@ final class EditorHarness {
 		firstSubview(of: EditorTitleTextView.self)?.text
 	}
 
+	/// The font the title is drawn in.
+	var titleFont: UIFont? {
+		firstSubview(of: EditorTitleTextView.self)?.font
+	}
+
 	/// Where the cursor is in the title, or nil when the title doesn't have keyboard focus.
 	var titleSelection: NSRange? {
 		guard let titleView = focusedTextView as? EditorTitleTextView else { return nil }

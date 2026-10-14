@@ -430,12 +430,14 @@ The tests use the account's tag calls (`createTag`, `renameTag`, `deleteTag`, `f
 
 ## ZM: Text zoom
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| ZM-001 | Zoom In and Zoom Out raise or lower every outline font by one point each time; Actual Size returns to 0 | L2 | uncovered |
-| ZM-002 | A zoomed font size never goes below 1 point | L1 | uncovered |
-| ZM-003 | Zoom applies to the title, tags, numbering, topic, note, and backlinks fonts, in every open window | L2 | uncovered |
-| ZM-004 | The zoom level is remembered between launches | L2 **(?)** | uncovered |
+Measured on the text drawn in open editors (title, numbering, topic, note); the tags and backlinks fonts are read from the app's font cache. Zoom In and Zoom Out are pressed as Cmd-> and Cmd-<.
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| ZM-001 | Zoom In and Zoom Out raise or lower every outline font by one point each time; Actual Size returns to 0 | L2 | ZoomEditorBehaviors/zm001() | covered · verified 2026-10-14 |
+| ZM-002 | A zoomed font size never goes below 1 point. The zoom level itself keeps counting below that, so after zooming far out it takes as many Zoom Ins to see any change | L2 | ZoomEditorBehaviors/zm002() | covered · verified 2026-10-14 |
+| ZM-003 | Zoom applies to the title, tags, numbering, topic, note, and backlinks fonts, in every open window | L2 | ZoomEditorBehaviors/zm003() | covered · verified 2026-10-14 |
+| ZM-004 | The zoom level is saved in the settings store, and a new launch builds its fonts from it **(?)** (checked with a new font cache and the store; the app is not relaunched) | L2 | ZoomEditorBehaviors/zm004() | covered · verified 2026-10-14 |
 
 ## HS: History and navigation
 
