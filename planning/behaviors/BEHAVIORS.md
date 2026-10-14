@@ -335,19 +335,26 @@ ST-017 to ST-022 are the on-screen effects split off ST-002, ST-003, ST-006, ST-
 
 ## SR: Search and replace
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| SR-001 | Searching shows only rows whose text or note contains the query (with their ancestors), and counts every match; the first match is current | L1 | uncovered |
-| SR-002 | Search is case-sensitive unless "ignore case" is on, and with "whole words" only matches a standalone word | L1 | uncovered |
-| SR-003 | Next/Previous moves the current match through the results and wraps from the last to the first and the first to the last | L1 | uncovered |
-| SR-004 | Rows marked complete are skipped while Hide Completed is on; notes are skipped while Hide Notes is on | L1 | uncovered |
-| SR-005 | An empty query shows the whole outline with no matches; changing the query replaces the previous results | L1 | uncovered |
-| SR-006 | Ending the search restores the whole outline, including collapsed rows, and clears the highlights | L1 / L2 | uncovered |
-| SR-007 | Replace changes the current match in a topic or a note, and that match can't be replaced a second time | L1 | uncovered |
-| SR-008 | Replace All changes every match, including in notes, in one step | L1 | uncovered |
-| SR-009 | Undo of Replace / Replace All restores the text exactly **(?)** — `replaceSearchResults` sets text directly, so there may be no undo step | L1 | uncovered |
-| SR-010 | Matches are found regardless of smart quotes and accents **(?)** (`makeSearchable`) | L1 | uncovered |
-| SR-011 | Searching a locked outline is unavailable until it is unlocked **(?)** | L2 | uncovered |
+The tests drive the same `Outline` calls that the editor's find session makes (`search`, `nextSearchResult`, `ReplaceSearchResultCommand`).
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| SR-001 | Searching shows only rows whose text or note contains the query (with their ancestors), and counts every match; the first match is the current one | L1 | SearchBehaviors/sr001() | covered · verified 2026-10-14 |
+| SR-002 | Search is case-sensitive unless "ignore case" is on, and with "whole words" only matches a standalone word | L1 | SearchBehaviors/sr002() | covered · verified 2026-10-14 |
+| SR-003 | Next/Previous moves the current match through the results and wraps from the last to the first and the first to the last | L1 | SearchBehaviors/sr003() | covered · verified 2026-10-14 |
+| SR-004 | Rows marked complete are skipped while Hide Completed is on; notes are skipped while Hide Notes is on (each switch on its own) | L1 | SearchBehaviors/sr004() | covered · verified 2026-10-14 |
+| SR-005 | An empty query shows the whole outline with no matches; changing the query replaces the previous results | L1 | SearchBehaviors/sr005() | covered · verified 2026-10-14 |
+| SR-006 | Ending the search brings back the whole outline, with collapsed rows collapsed again (a match inside a collapsed row is shown while searching) | L1 | SearchBehaviors/sr006() | covered · verified 2026-10-14 |
+| SR-007 | Replace changes the current match in a topic or a note, and that match can't be replaced a second time | L1 | SearchBehaviors/sr007() | covered · verified 2026-10-14 |
+| SR-008 | Replace All changes every match, including in notes, in one undo step | L1 | SearchBehaviors/sr008() | covered · verified 2026-10-14 |
+| SR-009 | Undo of Replace / Replace All restores the text exactly and makes the match replaceable again; redo changes it again. (It is undoable: the editor goes through `ReplaceSearchResultCommand`) | L1 | SearchBehaviors/sr009() | covered · verified 2026-10-14 |
+| SR-010 | A search finds text that differs only by accents: "cafe" finds "café" with or without Ignore Case; "café" finds it only with Ignore Case on (ZB-021). Smart quotes are not folded: `don't` doesn't find `don’t` | L1 | SearchBehaviors/sr010() | covered · verified 2026-10-14 · known bug ZB-021 |
+| SR-011 | Searching a locked outline is unavailable until it is unlocked **(?)** | L2 | — | uncovered |
+| SR-012 | Replace All changes every match in a row that has more than one, whatever the replacement's length (ZB-018: it corrupts the row, and a shorter replacement ends the app) | L1 | SearchBehaviors/sr012() | covered · verified 2026-10-14 · known bug ZB-018 |
+| SR-013 | The search text is matched as typed, including `+ . ( ?` (ZB-019: it is used as a regular expression) | L1 | SearchBehaviors/sr013() | covered · verified 2026-10-14 · known bug ZB-019 |
+| SR-014 | Matches are found at their real position, even when the text starts with spaces (ZB-020: positions come from the trimmed text, so highlights and Replace are off by the spaces) | L1 | SearchBehaviors/sr014() | covered · verified 2026-10-14 · known bug ZB-020 |
+| SR-015 | Ending the search removes the match highlights from the rows on screen **(?)** (the model keeps its old match list until the next search; not checked at L1) | L2 | — | uncovered |
+| SR-016 | Right after typing a query, the first match is highlighted but the outline's current index is -1: Next goes to the first match (it appears not to move), Previous goes to the last, and Replace is unavailable until one is used **(?)** whether UIKit's find session calls Next itself | L2 / L3 | — | uncovered |
 
 ## TG: Tags (account level; the tags field in an outline is ED-29x)
 
@@ -659,6 +666,10 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-015 | On a fresh install the saved fonts already differ from the built-in defaults, so Restore Defaults is enabled with nothing to restore. The first-launch colour upgrade (`addSecondaryColorFields`) sets the numbering colour to primary, because `OutlineFontField.isSecondary` doesn't list `rowNumbering`, while the built-in default is secondary. | ST-012 | open |
 | ZB-016 | Two font fields share a display order: `rowNumbering(n+1)` and `rowNote(n)` both sort as `n*10+5`. `sortedFields` sorts a dictionary's keys, so their order in the Fonts list isn't fixed. | ST-013 | open |
 | ZB-017 | The title is written into the Markdown and HTML exports without escaping, so a title containing `<` or `>` is read as a tag: `Fish & <Chips>` gives `<h1>Fish &amp; <Chips></h1>` and the page shows only "Fish &". Row text is escaped, and so is the HTML `<title>`. | EX-007 | open |
+| ZB-018 | Replace All replaces by match positions taken before any edit, so a second match in the same row is replaced at its old position. A longer replacement corrupts the row (`apple and apple` with `banana` gives `banana andbananae`); a shorter one raises an out-of-range exception that ends the app. Rows with one match each are fine. | SR-012 | open |
+| ZB-019 | The search text is used as a regular expression: `1+1` finds nothing, `a.c` also finds `abc`, `c++` finds every `c`. | SR-013 | open |
+| ZB-020 | Matches are found in the row's text with its leading spaces and newlines trimmed (`makeSearchable`), but the positions are used on the untrimmed text, so highlights and Replace are off by the leading spaces. | SR-014 | open |
+| ZB-021 | Without Ignore Case, the rows are searched with accents removed but the query keeps its accents, so searching `café` finds nothing, not even a row that contains `café`. | SR-010 | open |
 
 ---
 
