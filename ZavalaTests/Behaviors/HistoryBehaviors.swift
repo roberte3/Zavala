@@ -1,0 +1,255 @@
+//
+//  HistoryBehaviors.swift
+//  ZavalaTests
+//
+//  HS-001..005, 007: the Back and Forward stacks and the recently opened list.
+//  Each test builds its own main window (the three-column split view, set up as the scene delegate does)
+//  so it starts with empty stacks, and opens documents by selecting them in the documents list, as a click does.
+//  Back and Forward are checked through the menu commands' availability and the document the editor shows.
+//  Sentences live in planning/behaviors/BEHAVIORS.md.
+//
+
+import Foundation
+import Testing
+import UIKit
+@testable import VinOutlineKit
+@testable import Zavala
+
+@MainActor
+final class HistoryHarness {
+
+	let split: MainSplitViewController
+	private let collections: CollectionsViewController
+	private let documentsList: DocumentsViewController
+	private let window: UIWindow
+	let account: Account
+	private(set) var documents: [Document]
+
+	private init(split: MainSplitViewController, collections: CollectionsViewController, documentsList: DocumentsViewController,
+				 window: UIWindow, account: Account, documents: [Document]) {
+		self.split = split
+		self.collections = collections
+		self.documentsList = documentsList
+		self.window = window
+		self.account = account
+		self.documents = documents
+	}
+
+	/// A main window showing All Documents, with one new empty outline per title.
+	static func open(_ titles: [String], sourceLocation: SourceLocation = #_sourceLocation) async throws -> HistoryHarness {
+		#expect(TestHost.isActive, "History tests must run in the isolated test host", sourceLocation: sourceLocation)
+		let account = try #require(appDelegate.accountManager.localAccount, sourceLocation: sourceLocation)
+		let documents = titles.map { account.createOutline(title: $0) }
+
+		let scene = try #require(UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+								 "No window scene in the test host", sourceLocation: sourceLocation)
+		let window = UIWindow(windowScene: scene)
+		window.frame = CGRect(x: 0, y: 0, width: 1200, height: 800)
+		let split = MainSplitViewController(style: .tripleColumn)
+		let collections = CollectionsViewController(collectionViewLayout: .init())
+		let documentsList = DocumentsViewController(collectionViewLayout: .init())
+		split.setViewController(collections, for: .primary)
+		split.setViewController(documentsList, for: .supplementary)
+		split.setViewController(EditorViewController(), for: .secondary)
+		window.rootViewController = split
+		window.makeKeyAndVisible()
+		split.startUp()
+
+		let harness = HistoryHarness(split: split, collections: collections, documentsList: documentsList,
+									 window: window, account: account, documents: documents)
+		// The collections list builds its data source when its view loads.
+		collections.loadViewIfNeeded()
+		documentsList.loadViewIfNeeded()
+		await harness.settle()
+		await collections.selectDocumentContainers([AllDocuments(account: account)], isNavigationBranch: false, animated: false)
+		try await harness.waitUntil("All Documents lists the new outlines", sourceLocation: sourceLocation) {
+			documents.allSatisfy { document in documentsList.documents.contains(document) }
+		}
+		return harness
+	}
+
+	func document(_ title: String, sourceLocation: SourceLocation = #_sourceLocation) throws -> Document {
+		try #require(documents.first { $0.outline?.title == title }, "No outline titled \"\(title)\"", sourceLocation: sourceLocation)
+	}
+
+	/// The title of the outline the editor shows.
+	var shownTitle: String? { split.editorViewController?.outline?.title }
+
+	/// Selects a document in the documents list, as clicking it does.
+	func open(_ title: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		let document = try document(title, sourceLocation: sourceLocation)
+		documentsList.openDocument(document, animated: true)
+		try await waitUntil("the editor shows \"\(title)\"", sourceLocation: sourceLocation) { shownTitle == title }
+	}
+
+	var canGoBack: Bool { split.canPerformAction(.goBackwardOne, withSender: nil) }
+	var canGoForward: Bool { split.canPerformAction(.goForwardOne, withSender: nil) }
+
+	/// The titles on the Back menu, nearest first.
+	var backTitles: [String] { split.editorViewControllerGoBackwardStack.map { $0.document?.title ?? "" } }
+	/// The titles on the Forward menu, nearest first.
+	var forwardTitles: [String] { split.editorViewControllerGoForwardStack.map { $0.document?.title ?? "" } }
+
+	/// Back (the menu command), then waits for the editor to show `title`.
+	func goBack(to title: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		split.goBackwardOne(nil)
+		try await waitUntil("Back shows \"\(title)\"", sourceLocation: sourceLocation) { shownTitle == title }
+		await settle()
+	}
+
+	/// Forward (the menu command), then waits for the editor to show `title`.
+	func goForward(to title: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		split.goForwardOne(nil)
+		try await waitUntil("Forward shows \"\(title)\"", sourceLocation: sourceLocation) { shownTitle == title }
+		await settle()
+	}
+
+	func close() async {
+		for document in documents {
+			account.deleteDocument(document)
+		}
+		window.isHidden = true
+		window.rootViewController = nil
+		await settle()
+	}
+
+	func settle() async {
+		for _ in 0..<3 {
+			window.layoutIfNeeded()
+			await Task.yield()
+			try? await Task.sleep(for: .milliseconds(10))
+		}
+	}
+
+	func waitUntil(_ what: String, timeout: Duration = .seconds(5), sourceLocation: SourceLocation = #_sourceLocation, _ condition: () -> Bool) async throws {
+		let deadline = ContinuousClock.now + timeout
+		while !condition() {
+			if ContinuousClock.now > deadline {
+				Issue.record("Timed out waiting until \(what)", sourceLocation: sourceLocation)
+				throw CancellationError()
+			}
+			await settle()
+		}
+	}
+}
+
+@MainActor
+@Suite("History", .serialized)
+struct HistoryBehaviors {
+
+	@Test("HS-001 Back and Forward are unavailable when their stacks are empty")
+	func hs001() async throws {
+		let h = try await HistoryHarness.open(["HS1 A", "HS1 B"])
+		#expect(!h.canGoBack)
+		#expect(!h.canGoForward)
+
+		try await h.open("HS1 A")
+		#expect(!h.canGoBack, "Nothing was opened before the first document.")
+		#expect(!h.canGoForward)
+
+		try await h.open("HS1 B")
+		#expect(h.canGoBack)
+		#expect(!h.canGoForward)
+
+		try await h.goBack(to: "HS1 A")
+		#expect(!h.canGoBack, "Back used up its stack.")
+		#expect(h.canGoForward)
+
+		try await h.goForward(to: "HS1 B")
+		#expect(h.canGoBack)
+		#expect(!h.canGoForward, "Forward used up its stack.")
+		await h.close()
+	}
+
+	@Test("HS-002 Opening another document puts the previous one on the Back stack; Back returns to it and Forward goes to the one you left")
+	func hs002() async throws {
+		let h = try await HistoryHarness.open(["HS2 A", "HS2 B", "HS2 C"])
+		try await h.open("HS2 A")
+		try await h.open("HS2 B")
+		try await h.open("HS2 C")
+		#expect(h.backTitles == ["HS2 B", "HS2 A"])
+
+		try await h.goBack(to: "HS2 B")
+		#expect(h.backTitles == ["HS2 A"])
+		#expect(h.forwardTitles == ["HS2 C"])
+
+		try await h.goBack(to: "HS2 A")
+		#expect(h.backTitles == [])
+		#expect(h.forwardTitles == ["HS2 B", "HS2 C"])
+
+		try await h.goForward(to: "HS2 B")
+		#expect(h.backTitles == ["HS2 A"])
+		#expect(h.forwardTitles == ["HS2 C"])
+		await h.close()
+	}
+
+	@Test("HS-003 Opening a new document after going Back clears the Forward stack")
+	func hs003() async throws {
+		let h = try await HistoryHarness.open(["HS3 A", "HS3 B", "HS3 C", "HS3 D"])
+		try await h.open("HS3 A")
+		try await h.open("HS3 B")
+		try await h.open("HS3 C")
+		try await h.goBack(to: "HS3 B")
+		#expect(h.canGoForward)
+
+		try await h.open("HS3 D")
+		#expect(!h.canGoForward)
+		#expect(h.forwardTitles == [])
+		#expect(h.backTitles == ["HS3 B", "HS3 A"])
+		await h.close()
+	}
+
+	@Test("HS-004 The Back stack keeps the 10 most recent entries")
+	func hs004() async throws {
+		let titles = (0..<13).map { "HS4 \(String(format: "%02d", $0))" }
+		let h = try await HistoryHarness.open(titles)
+		for title in titles {
+			try await h.open(title)
+		}
+		#expect(h.backTitles.count == 10)
+		#expect(h.backTitles.first == "HS4 11")
+		#expect(h.backTitles.last == "HS4 02", "The two oldest, 00 and 01, were dropped.")
+
+		for title in titles.dropLast().reversed().prefix(10) {
+			try await h.goBack(to: title)
+		}
+		#expect(h.shownTitle == "HS4 02")
+		#expect(!h.canGoBack)
+		await h.close()
+	}
+
+	@Test("HS-005 Clicking the same document twice in a row doesn't add it twice to the Back stack")
+	func hs005() async throws {
+		let h = try await HistoryHarness.open(["HS5 A", "HS5 B"])
+		try await h.open("HS5 A")
+		try await h.open("HS5 B")
+		try await h.open("HS5 B")
+		await h.settle()
+		#expect(h.backTitles == ["HS5 A"])
+
+		try await h.goBack(to: "HS5 A")
+		#expect(!h.canGoBack)
+		await h.close()
+	}
+
+	@Test("HS-007 The recently opened list shows the last documents opened, most recent first, 4 as app shortcuts; deleted documents drop out")
+	func hs007() async throws {
+		let titles = (1...6).map { "HS7 \($0)" }
+		let h = try await HistoryHarness.open(titles)
+		for title in titles {
+			try await h.open(title)
+		}
+		// Re-opening an earlier one moves it to the front rather than listing it twice.
+		try await h.open("HS7 3")
+
+		func shortcuts() -> [String] {
+			(UIApplication.shared.shortcutItems ?? []).reversed().map(\.localizedTitle)
+		}
+		#expect(shortcuts() == ["HS7 3", "HS7 6", "HS7 5", "HS7 4"])
+
+		h.account.deleteDocument(try h.document("HS7 6"))
+		try await h.waitUntil("the deleted document leaves the list") { !shortcuts().contains("HS7 6") }
+		#expect(shortcuts() == ["HS7 3", "HS7 5", "HS7 4", "HS7 2"])
+		await h.close()
+	}
+}

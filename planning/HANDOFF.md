@@ -31,7 +31,8 @@ The upstream maintainer asked the user to fork and send pull requests.
 | TG (tags) | 14 of 14 covered (TG-011, TG-014 are L3 flows) |
 | NM (numbering) | 6 of 9 covered (NM-001, 004, 006..009). Open: NM-002, NM-003, NM-005 (L2) |
 | ZM (text zoom) | 4 of 4 covered (L2) |
-| OQ, IM, LK (partly) | OQ-001/002 (L3), IM-006 (L3), LK-008 (L3) covered. The rest of LK, BL, IM, HS, LC, OQ, PR, SH are uncovered. Next in the agreed order: HS, then BL/LK/IM, then LC/PR/SH |
+| HS (history) | 6 of 7 covered (HS-001..005, 007; L2 in `HistoryBehaviors.swift`, each test builds its own main window with `HistoryHarness`). HS-006 blocked (needs a seam to keep settings across relaunch) |
+| OQ, IM, LK (partly) | OQ-001/002 (L3), IM-006 (L3), LK-008 (L3) covered. The rest of LK, BL, IM, LC, OQ, PR, SH are uncovered. Next in the agreed order: BL/LK/IM, then LC/PR/SH |
 | SY (sync, P3) | 45 rows, inventory only; low priority |
 
 Latest full run (2026-10-14, `tools/behavior-report.sh --with-l3`, `behavior-suite-export`): **not all green.**
@@ -87,6 +88,7 @@ tools/behavior-report.sh          # default layers on Mac and iPad; --with-l3 ad
 Never `swift test` (it fails compiling a dependency); use xcodebuild with the project scheme. `-only-testing:` takes a suite name; a wrong one runs zero tests and still says "passed".
 
 ## Technique notes worth remembering
+- History tests (L2): build `MainSplitViewController` + `CollectionsViewController` + `DocumentsViewController` + `EditorViewController` in a new window as `SceneDelegate` does, then call `split.startUp()` (it creates the collections data source; without it the app crashes on a nil data source). Open documents with `documentsList.openDocument(doc, animated: true)` like a click: with `animated: false` the split view clears its last pin, which changes how duplicate clicks are handled. Back/Forward are read through `canPerformAction(.goBackwardOne…)` and `editorViewControllerGoBackwardStack`; the recent list through `UIApplication.shared.shortcutItems` (reversed).
 - L1 helpers: `reopen`, `dropFromMemory`, `savedContents(of:)`, `restart(accountManager)`, lock/external-change helpers in `VinOutlineKitTests/Support/VOKTestCase+*.swift`.
 - L2: `EditorHarness.open(dsl)`, `rowCell(_:)`, `resizeWindow(width:)`, `waitUntil`; alerts are tapped by running the `UIAlertAction` handler via KVC (`SettingsEditorEffectBehaviors.tap`).
   `SettingsFixture.freshInstall()` resets settings between tests.

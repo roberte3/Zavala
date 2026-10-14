@@ -444,13 +444,13 @@ Measured on the text drawn in open editors (title, numbering, topic, note); the 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| HS-001 | Back and Forward are unavailable when their stacks are empty | L2 | — | uncovered |
-| HS-002 | Opening another document from the list puts the previous one on the Back stack; Back returns to it and Forward goes to the one you left | L2 | — | uncovered |
-| HS-003 | Opening a new document after going Back clears the Forward stack | L2 | — | uncovered |
-| HS-004 | The Back stack keeps the 10 most recent entries | L2 | — | uncovered |
-| HS-005 | Clicking the same document twice in a row doesn't add it twice to the Back stack | L2 | — | uncovered |
+| HS-001 | Back and Forward are unavailable when their stacks are empty | L2 | HistoryBehaviors/hs001() | covered · verified 2026-10-14 |
+| HS-002 | Opening another document from the list puts the previous one on the Back stack; Back returns to it and Forward goes to the one you left | L2 | HistoryBehaviors/hs002() | covered · verified 2026-10-14 |
+| HS-003 | Opening a new document after going Back clears the Forward stack | L2 | HistoryBehaviors/hs003() | covered · verified 2026-10-14 |
+| HS-004 | The Back stack keeps the 10 most recent entries | L2 | HistoryBehaviors/hs004() | covered · verified 2026-10-14 |
+| HS-005 | Clicking the same document twice in a row doesn't add it twice to the Back stack | L2 | HistoryBehaviors/hs005() | covered · verified 2026-10-14 |
 | HS-006 | Back/Forward is saved with the window and restored on relaunch | L3 **(?)** | — blocked: the test app clears its settings and state at every launch (needs a seam) | uncovered |
-| HS-007 | The recently opened list (Open Recent, shortcut items) shows the last documents opened, most recent first, 4 as app shortcuts; documents that were deleted drop out | L2 | — | uncovered |
+| HS-007 | The recently opened list (Open Recent, shortcut items) shows the last documents opened, most recent first, 4 as app shortcuts; documents that were deleted drop out | L2 | HistoryBehaviors/hs007() | covered · verified 2026-10-14 |
 
 ## OQ: Open Quickly
 
