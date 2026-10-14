@@ -3,6 +3,8 @@
 Comparing zb-writeups (ZB-001 to ZB-012) against GitHub issues (as of 2026-10-11).
 
 ## Summary
+**Update 2026-10-14: ZB-001..012 (#329–#335, #337–#341) are all closed upstream as fixed.** ZB-013..016 are still unfiled.
+
 **Status:** ALL 12 bugs are now filed on GitHub (7 on 2026-10-11, 5 more by 2026-10-13)
 - ZB-001 → GitHub #333 ✓
 - ZB-002 → GitHub #334 ✓
