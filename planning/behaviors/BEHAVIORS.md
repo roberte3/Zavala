@@ -358,19 +358,24 @@ The tests drive the same `Outline` calls that the editor's find session makes (`
 
 ## TG: Tags (account level; the tags field in an outline is ED-29x)
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| TG-001 | Tag names are trimmed around every "/" part and empty parts are dropped ("  a / b/ " becomes "a/b") | L1 | uncovered |
-| TG-002 | Creating a tag that already exists returns the existing one; tags are listed alphabetically ignoring case | L1 | uncovered |
-| TG-003 | A tag with a "/" is nested under its parent; creating "a/b/c" also creates "a" and "a/b" | L1 | uncovered |
-| TG-004 | A tag's document list includes documents with its sub-tags; selecting several tags shows only documents that have all of them | L1 | uncovered |
-| TG-005 | Renaming a tag renames its sub-tags to match; renaming to a name that exists fails with an error and changes nothing | L1 | uncovered |
-| TG-006 | Renaming a nested tag to a different parent creates the new parent levels and removes the old ones if nothing else uses them | L1 | uncovered |
-| TG-007 | Deleting a tag from a document leaves it in the sidebar while any other document uses it, and removes it (and unused parent levels) when none does | L1 | uncovered |
-| TG-008 | Delete Tag in the sidebar removes the tag and its sub-tags from every document, after asking | L1 / L3 | uncovered |
-| TG-009 | A document gets a tag only once; adding it again changes nothing | L1 | uncovered |
-| TG-010 | New outlines created while one or more tags are selected start with those tags; the same goes for imports | L1 | uncovered |
-| TG-011 | The sidebar shows the tags in a tree with the document count of each, updating as documents are tagged | L2 / L3 | uncovered |
+The tests use the account's tag calls (`createTag`, `renameTag`, `deleteTag`, `forceDeleteTag`) and `TagDocuments` / `TagsDocuments`, which the sidebar uses.
+
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| TG-001 | Tag names are trimmed around every "/" part and empty parts are dropped ("  a / b/ " becomes "a/b") | L1 | TagBehaviors/tg001() | covered · verified 2026-10-14 |
+| TG-002 | Creating a tag that already exists returns the existing one; tags are listed alphabetically ignoring case | L1 | TagBehaviors/tg002() | covered · verified 2026-10-14 |
+| TG-003 | A tag with a "/" is nested under its parent; creating "a/b/c" also creates "a" and "a/b" | L1 | TagBehaviors/tg003() | covered · verified 2026-10-14 |
+| TG-004 | A tag's document list includes documents with its sub-tags; selecting several tags shows only documents that have all of them | L1 | TagBehaviors/tg004() | covered · verified 2026-10-14 |
+| TG-005 | Renaming a tag renames its sub-tags to match, and documents keep their tags under the new names; renaming to a name that exists fails with an error and changes nothing | L1 | TagBehaviors/tg005() | covered · verified 2026-10-14 |
+| TG-006 | Renaming a nested tag to a different parent creates the new parent levels and removes the old ones if nothing else uses them | L1 | TagBehaviors/tg006() | covered · verified 2026-10-14 |
+| TG-007 | Deleting a tag from a document leaves it in the sidebar while any other document uses it, and removes it (and unused parent levels) when none does; a parent level stays while a sub-tag exists | L1 | TagBehaviors/tg007() | covered · verified 2026-10-14 |
+| TG-008 | Delete Tag in the sidebar removes the tag and its sub-tags from every document | L1 | TagBehaviors/tg008() | covered · verified 2026-10-14 |
+| TG-009 | A document gets a tag only once; adding it again changes nothing | L1 | TagBehaviors/tg009() | covered · verified 2026-10-14 |
+| TG-010 | An outline created with tags, and an import given tags (OPML, Markdown), starts with those tags. That the sidebar passes its selected tags is not tested | L1 | TagBehaviors/tg010() | covered · verified 2026-10-14 |
+| TG-011 | The sidebar shows the tags in a tree with the document count of each, updating as documents are tagged | L2 / L3 | — | uncovered |
+| TG-012 | Tag names are case-sensitive: "Work" and "work" are two tags **(?)** whether that is intended | L1 | TagBehaviors/tg012() | covered · verified 2026-10-14 |
+| TG-013 | A tag name with nothing left after trimming doesn't become a tag, whether it is created (Shortcuts "Add Outline Tag") or a tag is renamed to it (the Rename dialog only blocks a totally empty field). ZB-022: it gives a tag with an empty name | L1 | TagBehaviors/tg013() | covered · verified 2026-10-14 · known bug ZB-022 |
+| TG-014 | Delete Tag in the sidebar asks for confirmation first, and Cancel leaves the tag alone | L2 / L3 | — | uncovered |
 
 ## LK: Links
 
@@ -670,6 +675,7 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-019 | The search text is used as a regular expression: `1+1` finds nothing, `a.c` also finds `abc`, `c++` finds every `c`. | SR-013 | open |
 | ZB-020 | Matches are found in the row's text with its leading spaces and newlines trimmed (`makeSearchable`), but the positions are used on the untrimmed text, so highlights and Replace are off by the leading spaces. | SR-014 | open |
 | ZB-021 | Without Ignore Case, the rows are searched with accents removed but the query keeps its accents, so searching `café` finds nothing, not even a row that contains `café`. | SR-010 | open |
+| ZB-022 | A tag name that is empty after trimming (a space, or just a slash) isn't rejected: `createTag(name:)` makes a tag with an empty name, and `renameTag` renames a tag to it (its sub-tags would become `/child`). The Rename dialog only blocks a totally empty field, and Shortcuts' Add Outline Tag has no check. | TG-013 | open |
 
 ---
 
