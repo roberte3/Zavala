@@ -404,13 +404,13 @@ ST-017 to ST-022 are the on-screen effects split off ST-002, ST-003, ST-006, ST-
 
 ## NM: Numbering
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| NM-001 | None shows no numbers. Simple numbers each row 1., 2., 3. among its siblings. Decimal prefixes the parent's number (1.2.1.). Legal uses a different form per level: I., A., 1., a., (1), (a), (i), and "(??)" beyond level 7 | L1 | uncovered |
-| NM-002 | Numbers follow the visible order: moving, inserting, deleting, or indenting renumbers at once | L2 | uncovered |
-| NM-003 | The numbering style is per outline, defaults from Settings, and changes immediately in the open outline | L2 | uncovered |
-| NM-004 | The style is carried in exports: Markdown list uses the row's sibling number when numbering is on (EX-003) | L1 | uncovered |
-| NM-005 | The numbering font follows the Settings numbering font for the row's level | L2 **(?)** | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| NM-001 | None shows no numbers. Simple numbers each row 1., 2., 3. among its siblings. Decimal prefixes the parent's number (1.2.1.). Legal uses a different form per level: I., A., 1., a., (1), (a), (i), and "(??)" beyond level 7 | L1 | — | uncovered |
+| NM-002 | Numbers follow the visible order: moving, inserting, deleting, or indenting renumbers at once | L2 | — | uncovered |
+| NM-003 | The numbering style is per outline, defaults from Settings, and changes immediately in the open outline | L2 | — | uncovered |
+| NM-004 | The style is carried in exports: Markdown List uses the row's sibling number when numbering is on, at every level (EX-001) | L1 | ExportMarkdownBehaviors/nm004() | covered · verified 2026-10-14 |
+| NM-005 | The numbering font follows the Settings numbering font for the row's level | L2 **(?)** | — | uncovered |
 
 ## ZM: Text zoom
 
@@ -467,22 +467,24 @@ ST-017 to ST-022 are the on-screen effects split off ST-002, ST-003, ST-006, ST-
 
 ## EX: Export
 
-Output only; the saved-file format is out of scope (SPEC).
+Output only; the saved-file format is out of scope (SPEC). The exports tested here are the `Outline` methods the app and Shortcuts call.
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| EX-001 | Markdown List starts with `# Title`, then each row as a list item (`*`, or the sibling number when numbering is on) nested with tabs, notes indented under the item | L1 | uncovered |
-| EX-002 | Completed rows are exported as struck through (`~~text~~`) in Markdown | L1 | uncovered |
-| EX-003 | Markdown Doc turns rows with a note into headings (deeper rows into deeper headings) and rows without a note into list items | L1 | uncovered |
-| EX-004 | Rows with links, bold, italic, and code are exported with their Markdown syntax; Zavala links use relative file links in Markdown and HTML, and the alt link form when requested **(?)** | L1 | uncovered |
-| EX-005 | HTML List and HTML Doc are the Markdown exports rendered as one HTML page, with the title in `<title>` | L1 | uncovered |
-| EX-006 | OPML export has the title, dates, owner fields, tags, each row as `<outline text=… _note=… _status="checked">` nested by level, plus Zavala's own settings (numbering, link and spelling switches) | L1 | uncovered |
-| EX-007 | Special characters are escaped in OPML and HTML (&, <, >, quotes) | L1 | uncovered |
-| EX-008 | PDF export (Doc and List) saves the same content as Print Doc / Print List **(?)** | L1 / L3 | uncovered |
-| EX-009 | Exporting several documents saves one file per document, named after the document | L3 | uncovered |
-| EX-010 | Exporting a locked outline is unavailable | L2 | uncovered |
-| EX-011 | Export includes images (as files beside the Markdown, or inline for HTML) **(?)** (`useSidecar`) | L1 | uncovered |
-| EX-012 | OPML import is the fixture loader; a round trip of export then import gives back the same rows, completion, and notes | L1 | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| EX-001 | Markdown List starts with `# Title`, then each row as a list item (`*`) nested with tabs, notes indented under the item. A note leaves two blank lines before the first child (odd but harmless in Markdown) | L1 | ExportMarkdownBehaviors/ex001() | covered · verified 2026-10-14 |
+| EX-002 | Completed rows are exported as struck through (`~~text~~`) in Markdown | L1 | ExportMarkdownBehaviors/ex002() | covered · verified 2026-10-14 |
+| EX-003 | Markdown Doc turns rows with a note into headings (deeper rows into deeper headings) and rows without a note into list items | L1 | ExportMarkdownBehaviors/ex003() | covered · verified 2026-10-14 |
+| EX-004 | Bold, italic, code, and web links are exported with their Markdown syntax (`**bold**`, `_italic_`, `` `code` ``, `[text](url)`) | L1 | ExportFormatBehaviors/ex004() | covered · verified 2026-10-14 |
+| EX-005 | HTML List and HTML Doc are the Markdown exports rendered as one HTML page, with the title in `<title>` and as the heading | L1 | ExportFormatBehaviors/ex005() | covered · verified 2026-10-14 |
+| EX-006 | OPML export has the title, dates, owner fields, tags, each row as `<outline text=… _note=… _status="checked">` nested by level, plus Zavala's own settings (numbering, link and spelling switches) | L1 | ExportFormatBehaviors/ex006() | covered · verified 2026-10-14 |
+| EX-007 | Special characters (&, <, >, quotes) in row text, notes, and the title are escaped in OPML; in HTML they are escaped in the page title and the rows (straight quotes become curly quotes). The page's heading doesn't escape the title: a title containing `<` or `>` loses text (ZB-017) | L1 | ExportFormatBehaviors/ex007() | covered · verified 2026-10-14 · known bug ZB-017 |
+| EX-008 | PDF export (Doc and List) saves the same content as Print Doc / Print List **(?)** | L1 / L3 | — | uncovered |
+| EX-009 | Exporting several documents saves one file per document, named after the document | L3 | — | uncovered |
+| EX-010 | Exporting a locked outline is unavailable | L2 | — | uncovered |
+| EX-011 | An image is exported as a link to its PNG: `![](<id>.png)` in Markdown and `<img src>` in HTML, with the sidecar folder name (`<Title>_files/`) in front when the sidecar is used (the app always uses it) | L1 | ExportFormatBehaviors/ex011() | covered · verified 2026-10-14 |
+| EX-012 | OPML import is the fixture loader; a round trip of export then import gives back the same rows, completion, and notes, including text with special characters | L1 | ExportFormatBehaviors/ex012() | covered · verified 2026-10-14 |
+| EX-013 | With alternate links (a Shortcuts option), a link to another Zavala outline becomes a link to that outline's exported file name: `.md` for Markdown, `.html` for HTML, `.opml` for OPML. Without it the link stays a Zavala link | L1 | ExportFormatBehaviors/ex013() | covered · verified 2026-10-14 |
+| EX-014 | The app writes each image as a PNG into the `<Title>_files` folder, beside the exported file, for every format | L2 / L3 **(?)** | — | uncovered |
 
 ## SH: Share (not CloudKit)
 
@@ -656,6 +658,7 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-014 | After a save fails (for example the write is refused), the edit is never written. `ManagedResourceFile.saveIfNecessary` clears its changed flag before it saves, and a write error is only logged, so a later save or closing the outline finds nothing to write. (The code is in the VinUtility package, not in this repo.) | PS-042 | open |
 | ZB-015 | On a fresh install the saved fonts already differ from the built-in defaults, so Restore Defaults is enabled with nothing to restore. The first-launch colour upgrade (`addSecondaryColorFields`) sets the numbering colour to primary, because `OutlineFontField.isSecondary` doesn't list `rowNumbering`, while the built-in default is secondary. | ST-012 | open |
 | ZB-016 | Two font fields share a display order: `rowNumbering(n+1)` and `rowNote(n)` both sort as `n*10+5`. `sortedFields` sorts a dictionary's keys, so their order in the Fonts list isn't fixed. | ST-013 | open |
+| ZB-017 | The title is written into the Markdown and HTML exports without escaping, so a title containing `<` or `>` is read as a tag: `Fish & <Chips>` gives `<h1>Fish &amp; <Chips></h1>` and the page shows only "Fish &". Row text is escaped, and so is the HTML `<title>`. | EX-007 | open |
 
 ---
 
