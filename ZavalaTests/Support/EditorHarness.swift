@@ -171,6 +171,24 @@ final class EditorHarness {
 		}
 	}
 
+	// MARK: Layout
+
+	/// Changes the width of the editor's window, as dragging its edge does.
+	func resizeWindow(width: CGFloat) async {
+		window.frame = CGRect(x: 0, y: 0, width: width, height: window.frame.height)
+		window.layoutIfNeeded()
+		await settle()
+	}
+
+	/// The on-screen cell for a row, once it has been laid out.
+	func rowCell(_ title: String, sourceLocation: SourceLocation = #_sourceLocation) throws -> EditorRowViewCell {
+		let row = try outline.row(titled: title, sourceLocation: sourceLocation)
+		let index = try #require(row.shadowTableIndex, "\"\(title)\" isn't visible", sourceLocation: sourceLocation)
+		editor.collectionView.layoutIfNeeded()
+		return try #require(editor.collectionView.cellForItem(at: IndexPath(row: index, section: Outline.Section.rows.rawValue)) as? EditorRowViewCell,
+							"\"\(title)\" has no cell", sourceLocation: sourceLocation)
+	}
+
 	// MARK: Row selection
 
 	/// Selects whole rows (row-selection mode), as Esc and Shift-click do: text editing ends and the rows are selected.

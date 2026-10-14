@@ -321,14 +321,14 @@ Defaults and what each setting changes. "Default" means a fresh install.
 | ST-013 | Fonts can have a level added for numbering, topics, or notes; only the deepest added level can be deleted, and level 1 of each can't be; the list is in a fixed order (it isn't, see ZB-016) | L2 | SettingsFontBehaviors/st013() | covered · verified 2026-10-13 · known bug ZB-016 |
 | ST-014 | A changed font setting changes the fonts the editor looks up without reopening the outline; rows deeper than the last configured level use the last level's font | L2 | SettingsFontBehaviors/st014() | covered · verified 2026-10-13 |
 | ST-016 | "Confirm delete completed rows" is on by default: Delete Completed Rows asks, with "Delete once" and "Always delete"; "Always" turns the confirmation off for later | L2 | SettingsBehaviors/st016() | covered · verified 2026-10-13 |
-| ST-017 | The editor uses a new editor width without reopening the outline | L2 | | uncovered |
-| ST-018 | Changing Row Indent or Row Spacing re-lays out the open outline: Small/Medium/Large change the indent per level, and the spacing above each row (1/2/4 pt for the row highlight) | L2 | | uncovered |
+| ST-017 | The editor uses a new editor width without reopening the outline: Normal and Wide are capped, Full Width fills the window | L2 | SettingsEditorEffectBehaviors/st017() | covered · verified 2026-10-14 |
+| ST-018 | Changing Row Indent or Row Spacing re-lays out the open outline: each level steps in by 10, 13, or 16 pt (Small, Medium, Large), and a row's text sits higher in its cell for Small spacing than for Medium, and for Medium than for Large (spacing doesn't change a row's height) | L2 | SettingsEditorEffectBehaviors/st018() | covered · verified 2026-10-14 |
 | ST-019 | Light and Dark force the appearance for every window | L2 | | uncovered |
 | ST-020 | Turning "show shortcuts menu" on adds the Shortcuts menu to the menu bar, and turning it off removes it | L2 | | uncovered |
 | ST-021 | With "Use main window as default" on, launching with no windows opens the main window instead of a lone outline window **(?)** | L3 | | uncovered |
 | ST-022 | Delete Completed Rows asks first when confirmation is on, offering "Delete once" and "Always delete"; "Always" turns the confirmation off for later | L2 | | uncovered |
 | ST-023 | Restore Defaults in the Fonts settings asks for confirmation first, and Cancel leaves the fonts alone | L3 | | uncovered |
-| ST-024 | An open outline's text is drawn in a new font setting (size, family, colour) without reopening it | L2 | | uncovered |
+| ST-024 | An open outline's text is drawn in a new font setting without reopening it: topic size, note size, and deeper levels (colour and family aren't checked) | L2 | SettingsEditorEffectBehaviors/st024() | covered · verified 2026-10-14 |
 
 ST-017 to ST-022 are the on-screen effects split off ST-002, ST-003, ST-006, ST-007, ST-008, and ST-016, which now say only what their tests check: the default value and that the setting can be changed.
 
