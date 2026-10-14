@@ -61,7 +61,13 @@ d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004) · the
 - Upstream `main` was `894d169c` when ZB-013..016 were checked (2026-10-13).
 
 ## Bugs
-Filed: ZB-001..012 (#329–#335, #337–#341). Written up, **not filed**: ZB-013 (unreadable file loads empty and is overwritten), ZB-014 (a failed save forgets the edit),
+**Status 2026-10-14: ZB-001..012 are all fixed upstream** (issues #329–#335, #337–#341 closed 2026-10-13/14; fixing commits are in the Known bugs table in BEHAVIORS.md).
+`origin/main` was merged into `behavior-suite` (d8b74c37). After the merge 12 rows fail in Mac L1/L2 with "Known issue was not recorded", because their
+`withKnownIssue` blocks now pass: ED-019, 020, 035, 056, 059, 075, 076, 117, 134, 171, 174, 252. (ED-074/ZB-007 is intermittent and didn't show; #337 was closed with a regression
+test only, 4e87448f.) The follow-up is to take the `withKnownIssue` wrapper off each of those tests and drop "known bug" from the Test cell. Not done yet. iPad and L3 were not re-run after the merge.
+Merge notes: SPEC.md, EditorHarness.swift and Package.resolved conflicted with the older copies upstream merged in PR #336; ours were kept. Upstream's new
+`ZavalaTests/Editor/JoinRowTests.swift` and `TypingUndoTests.swift` needed `EditorHarness.displayedTopics`, which was added.
+Earlier note: ZB-001..012 were filed as (#329–#335, #337–#341). Written up, **not filed**: ZB-013 (unreadable file loads empty and is overwritten), ZB-014 (a failed save forgets the edit),
 ZB-015 (fresh install's fonts differ from defaults, so Restore Defaults is enabled), ZB-016 (two font fields share a display order).
 Write-ups are in `planning/bug-reports/zb-writeups/` (snapshot; the working copies are in `../zb-writeups/`). New since the last note, all unfiled (none searched upstream for duplicates): ZB-017 (title not escaped in the Markdown/HTML heading), ZB-018 (Replace All corrupts a row with two matches; a shorter
 replacement ends the app, high severity), ZB-019 (search text is a regular expression), ZB-020 (match positions ignore leading spaces), ZB-021 (accented query finds nothing without Ignore Case),

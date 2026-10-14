@@ -403,6 +403,13 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 			collectionView.refreshControl!.tintColor = .clear
 		}
 
+		// On iPhone the automatic edge effect resolves to soft here, but to hard on Documents,
+		// so the navigation bar looks different between them. Match Documents and the iPad.
+		if traitCollection.userInterfaceIdiom == .phone {
+			collectionView.topEdgeEffect.style = .hard
+			collectionView.updateTopEdgeEffectVisibility()
+		}
+
 		collectionView.delegate = self
 		collectionView.dataSource = self
 		collectionView.dragDelegate = self
@@ -1618,21 +1625,25 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 	
 	@objc func moveCurrentRowsLeft(_ sender: Any?) {
 		guard let rows = currentRows else { return }
+		currentRowTextView?.saveTextAsSeparateUndoStep()
 		moveRowsLeft(rows, rowStrings: currentRowStrings)
 	}
 	
 	@objc func moveCurrentRowsRight(_ sender: Any?) {
 		guard let rows = currentRows else { return }
+		currentRowTextView?.saveTextAsSeparateUndoStep()
 		moveRowsRight(rows, rowStrings: currentRowStrings)
 	}
 	
 	@objc func moveCurrentRowsUp(_ sender: Any?) {
 		guard let rows = currentRows else { return }
+		currentRowTextView?.saveTextAsSeparateUndoStep()
 		moveRowsUp(rows, rowStrings: currentRowStrings)
 	}
 	
 	@objc func moveCurrentRowsDown(_ sender: Any?) {
 		guard let rows = currentRows else { return }
+		currentRowTextView?.saveTextAsSeparateUndoStep()
 		moveRowsDown(rows, rowStrings: currentRowStrings)
 	}
 
@@ -1847,7 +1858,11 @@ extension EditorViewController: UICollectionViewDelegate, UICollectionViewDataSo
 	
 	func scrollViewDidScroll(_ scrollView: UIScrollView) {
 		self.outline?.verticleScrollState = firstVisibleShadowTableIndex
-		
+
+		if traitCollection.userInterfaceIdiom == .phone {
+			scrollView.updateTopEdgeEffectVisibility()
+		}
+
 		if let tagInput = currentTextInput as? EditorTagInputTextField {
 			tagInput.setNeedsLayout()
 		}
@@ -2115,9 +2130,9 @@ extension EditorViewController: EditorRowViewCellDelegate {
 		toggleDisclosure(row: row, applyToAll: applyToAll)
 	}
 	
-	func editorRowMoveRowLeft(rowID: String) {
+	func editorRowMoveRowLeft(rowID: String, rowStrings: RowStrings) {
 		guard let row = outline?.findRow(id: rowID) else { return }
-		moveRowsLeft([row])
+		moveRowsLeft([row], rowStrings: rowStrings)
 	}
 
 	func editorRowMoveRowRight(rowID: String) {
@@ -2171,9 +2186,9 @@ extension EditorViewController: EditorRowViewCellDelegate {
 		joinRow(row, topic: topic)
 	}
 
-	func editorRowShouldMoveLeftOnReturn(rowID: String) -> Bool {
+	func editorRowShouldMoveLeftOnReturn(rowID: String, topic: NSAttributedString?) -> Bool {
 		guard let row = outline?.findRow(id: rowID) else { return false }
-		return outline?.shouldMoveLeftOnReturn(row: row) ?? false
+		return outline?.shouldMoveLeftOnReturn(row: row, topic: topic) ?? false
 	}
 
 	func editorRowDeleteRowNote(rowID: String) {
@@ -2852,7 +2867,8 @@ private extension EditorViewController {
 				   let row = outline?.findRow(id: rowID),
 				   let shadowTableIndex = row.shadowTableIndex,
 				   shadowTableIndex + 1 < outline?.shadowTable?.count ?? 0,
-				   let bottomRow = outline?.shadowTable?[shadowTableIndex + 1] {
+				   let bottomRow = outline?.shadowTable?[shadowTableIndex + 1],
+				   bottomRow.rows.isEmpty {
 					let attrString = NSMutableAttributedString(attributedString: topic.cleansedAttributedText)
 					attrString.append(bottomRow.topic ?? NSAttributedString())
 
@@ -3706,7 +3722,12 @@ private extension EditorViewController {
 
 	func collapseAll(containers: [RowContainer]) {
 		guard let undoManager, let outline else { return }
-		
+
+		var currentRow: Row? = nil
+		if let rowID = currentRowTextView?.rowID {
+			currentRow = outline.findRow(id: rowID)
+		}
+
 		let command = CollapseAllCommand(actionName: .collapseAllControlLabel,
 										 undoManager: undoManager,
 										 delegate: self,
@@ -3714,6 +3735,19 @@ private extension EditorViewController {
 										 containers: containers)
 
 		command.execute()
+
+		// If the cursor row got hidden, move the cursor to the end of its nearest visible ancestor
+		guard let cursorRow = currentRow, cursorRow.shadowTableIndex == nil else { return }
+
+		var ancestor = cursorRow.parent as? Row
+		while let row = ancestor, row.shadowTableIndex == nil {
+			ancestor = row.parent as? Row
+		}
+
+		if let newCursorIndex = ancestor?.shadowTableIndex,
+		   let rowCell = collectionView.cellForItem(at: IndexPath(row: newCursorIndex, section: adjustedRowsSection)) as? EditorRowViewCell {
+			rowCell.moveToTopicEnd()
+		}
 	}
 
 	func textChanged(row: Row, rowStrings: RowStrings, isInNotes: Bool, selection: NSRange) {
@@ -3985,7 +4019,10 @@ private extension EditorViewController {
 	}
 
 	func joinRow(_ bottomRow: Row, topic: NSAttributedString) {
-		guard let undoManager,
+		// Outline.joinRows won't join a row that has children, so check before the
+		// command registers an undo step for a join that never happens.
+		guard bottomRow.rows.isEmpty,
+			  let undoManager,
 			  let outline,
 			  let rowShadowTableIndex = bottomRow.shadowTableIndex,
 			  rowShadowTableIndex > 0,

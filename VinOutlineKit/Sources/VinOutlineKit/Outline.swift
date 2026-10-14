@@ -1324,9 +1324,14 @@ public final class Outline: RowContainer, Identifiable, Equatable, Hashable {
 		requestCloudKitUpdate(for: id)
 	}
 	
-	public func shouldMoveLeftOnReturn(row: Row) -> Bool {
-		guard row.topic == nil else { return false }
-		
+	/// Determines if pressing Return in the row should outdent it rather than create a new row.
+	/// - Parameters:
+	///   - row: The row the Return was pressed in.
+	///   - topic: The row's current topic. The editor may not have saved its text to the row yet,
+	///     so it passes what is currently in the text view. An emptied topic is treated the same as `nil`.
+	public func shouldMoveLeftOnReturn(row: Row, topic: NSAttributedString?) -> Bool {
+		guard topic?.length ?? 0 == 0 else { return false }
+
 		guard row.parent is Row else { return false }
 		
 		if row.parent?.rows.last == row {
@@ -1749,7 +1754,20 @@ public final class Outline: RowContainer, Identifiable, Equatable, Hashable {
 		}
 		
 		requestCloudKitUpdate(for: topRow.entityID)
-		updateRowStrings(topRow, .topic(topic))
+
+		// Carry the bottom Row's note over so that it isn't lost when the bottom Row is deleted.
+		if let bottomNote = bottomRow.note, bottomNote.length > 0 {
+			let note = NSMutableAttributedString()
+			if let topNote = topRow.note, topNote.length > 0 {
+				note.append(topNote)
+				note.append(NSAttributedString(string: "\n"))
+			}
+			note.append(bottomNote)
+			updateRowStrings(topRow, .both(topic, note))
+		} else {
+			updateRowStrings(topRow, .topic(topic))
+		}
+
 		deleteRows([bottomRow])
 		
 		guard isBeingViewed, let topShadowTableIndex = topRow.shadowTableIndex else { return }
@@ -1979,6 +1997,110 @@ public final class Outline: RowContainer, Identifiable, Equatable, Hashable {
 		}
 		changes.append(OutlineElementChanges(section: adjustedRowsSection, reloads: reloads))
 		
+		outlineElementsDidChange(changes)
+	}
+
+	/// The given rows plus all of their descendants, each with its parent and child index, in outline order.
+	///
+	/// This walks the tree rather than the shadow table so that rows hidden under a collapsed
+	/// parent are included too. Pass the result to `restoreRows(_:)` to undo a delete.
+	func rowLocations(for rows: [Row]) -> [(row: Row, parent: RowContainer, index: Int)] {
+		let selectedRowIDs = Set(rows.map { $0.id })
+		var locations = [(row: Row, parent: RowContainer, index: Int)]()
+
+		func visitor(_ visited: Row, isIncluded: Bool) {
+			let isIncluded = isIncluded || selectedRowIDs.contains(visited.id)
+			if isIncluded, let parent = visited.parent, let index = parent.firstIndexOfRow(visited) {
+				locations.append((row: visited, parent: parent, index: index))
+			}
+			visited.rows.forEach { visitor($0, isIncluded: isIncluded) }
+		}
+		self.rows.forEach { visitor($0, isIncluded: false) }
+
+		return locations
+	}
+
+	/// The completion state of the given rows and all of their ancestors.
+	///
+	/// Changing the children of a row can auto complete or uncomplete it, which cascades up through its
+	/// ancestors. Save these before such a change and pass them to `restoreCompletionStates(_:)` when
+	/// undoing it so that completion is put back as it was instead of being recalculated.
+	func completionStates(forRowsAndAncestorsOf rows: [Row]) -> [(row: Row, isComplete: Bool?)] {
+		var savedRows = Set<Row>()
+		var states = [(row: Row, isComplete: Bool?)]()
+
+		for row in rows {
+			var affectedRow: Row? = row
+			while let currentRow = affectedRow {
+				if !savedRows.contains(currentRow) {
+					savedRows.insert(currentRow)
+					states.append((row: currentRow, isComplete: currentRow.isComplete))
+				}
+				affectedRow = currentRow.parent as? Row
+			}
+		}
+
+		return states
+	}
+
+	/// Puts back completion states saved by `completionStates(forRowsAndAncestorsOf:)`.
+	///
+	/// The deepest rows are restored first so that any cascading auto complete changes are overwritten
+	/// by the saved state of their ancestors.
+	func restoreCompletionStates(_ states: [(row: Row, isComplete: Bool?)]) {
+		let sortedStates = states.sorted { $0.row.trueLevel > $1.row.trueLevel }
+
+		for (row, isComplete) in sortedStates {
+			let wasComplete = isComplete ?? false
+			guard wasComplete != (row.isComplete ?? false) else { continue }
+
+			if wasComplete {
+				complete(rows: [row])
+			} else {
+				uncomplete(rows: [row])
+			}
+		}
+	}
+
+	/// Puts previously deleted rows back at the parent and child index each one had in the tree.
+	///
+	/// The locations must be in outline order (parents before their children, earlier siblings before
+	/// later ones) so that each recorded index is valid at the time its row is inserted. Unlike
+	/// `createRows(_:afterRow:)` this doesn't depend on the shadow table, so it also restores rows that
+	/// were hidden under a collapsed parent.
+	func restoreRows(_ locations: [(row: Row, parent: RowContainer, index: Int)]) {
+		collapseAllInOutlineUnavailableNeedsUpdate = true
+
+		beginCloudKitBatchRequest()
+		defer {
+			endCloudKitBatchRequest()
+		}
+
+		let rows = locations.map { $0.row }
+		resetPreviouslyUsed(rows: rows)
+
+		var parentRows = [Row]()
+
+		for location in locations {
+			location.parent.insertRow(location.row, at: min(location.index, location.parent.rows.count))
+			if let parentRow = location.parent as? Row {
+				parentRows.append(parentRow)
+			}
+		}
+
+		for parentRow in parentRows {
+			autoCompleteUncomplete(row: parentRow)
+		}
+
+		createLinkRelationships(for: rows)
+		replaceLinkTitlesIfPossible(rows: rows)
+		outlineContentDidChange()
+
+		guard isBeingViewed else { return }
+
+		var changes = rebuildShadowTable()
+		let reloads = parentRows.compactMap { $0.shadowTableIndex }
+		changes.append(OutlineElementChanges(section: adjustedRowsSection, reloads: Set(reloads)))
 		outlineElementsDidChange(changes)
 	}
 

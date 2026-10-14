@@ -8,3 +8,5 @@ and is always current.
 
 State at the snapshot: ZB-001 to ZB-012 are filed upstream (#329–#335, #337–#341). ZB-013 to ZB-016 are written up
 and **not filed**; filing is the user's decision.
+
+Update 2026-10-14: all of ZB-001 to ZB-012 are now closed upstream (fixed). ZB-013 to ZB-016 are still unfiled. See `../HANDOFF.md`.
