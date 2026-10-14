@@ -418,11 +418,15 @@ The tests use the account's tag calls (`createTag`, `renameTag`, `deleteTag`, `f
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| NM-001 | None shows no numbers. Simple numbers each row 1., 2., 3. among its siblings. Decimal prefixes the parent's number (1.2.1.). Legal uses a different form per level: I., A., 1., a., (1), (a), (i), and "(??)" beyond level 7 | L1 | — | uncovered |
-| NM-002 | Numbers follow the visible order: moving, inserting, deleting, or indenting renumbers at once | L2 | — | uncovered |
-| NM-003 | The numbering style is per outline, defaults from Settings, and changes immediately in the open outline | L2 | — | uncovered |
+| NM-001 | None shows no numbers. Simple numbers each row 1., 2., 3. among its siblings. Decimal prefixes the parent's number (1.2.1.). Legal numbers by level (NM-008) | L1 | NumberingBehaviors/nm001() | covered · verified 2026-10-14 |
+| NM-002 | Numbers follow the visible order on screen: moving, inserting, deleting, or indenting renumbers the rows shown at once (the model side is NM-006; this is the reload of the rows on screen) | L2 | — | uncovered |
+| NM-003 | The numbering style is per outline, a new outline starts with the Settings default (ST-009), and changing the style changes the open outline's rows immediately | L2 | — | uncovered |
 | NM-004 | The style is carried in exports: Markdown List uses the row's sibling number when numbering is on, at every level (EX-001) | L1 | ExportMarkdownBehaviors/nm004() | covered · verified 2026-10-14 |
 | NM-005 | The numbering font follows the Settings numbering font for the row's level | L2 **(?)** | — | uncovered |
+| NM-006 | A row's number comes from its position, so moving, inserting, deleting, and indenting rows renumber them at once | L1 | NumberingBehaviors/nm006() | covered · verified 2026-10-14 |
+| NM-007 | Numbers count every sibling, so rows hidden by Hide Completed leave gaps in the numbers shown (1., 3.) **(?)** whether the gaps are intended | L1 | NumberingBehaviors/nm007() | covered · verified 2026-10-14 |
+| NM-008 | Legal uses a different form for each level: I., A., 1., a., (1), (a), (i), and "(??)" from level 8 | L1 | NumberingBehaviors/nm008() | covered · verified 2026-10-14 |
+| NM-009 | Legal counts on past the first few: Roman numerals go IV., IX., XIV., XL.; letters go Z., AA., AB. | L1 | NumberingBehaviors/nm009() | covered · verified 2026-10-14 |
 
 ## ZM: Text zoom
 
