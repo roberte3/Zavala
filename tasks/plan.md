@@ -82,6 +82,12 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 - [x] Task 22: Sync/CloudKit inventory only (P3)
   - 2026-10-10: 45 `SY-` behaviors in `BEHAVIORS.md` (account/setup, when sync runs, sending, receiving, merging, sharing), all `uncovered` by design. Drafted from code only, nothing run against iCloud; three sentences flagged as uncertain (SY-016, SY-037, SY-041). Testing it would need a seam around `CKContainer`/`VCKZone` first.
 
+### Phase 6: Persistence (P1b) and Phase 7: Settings (P2), done 2026-10-13/14
+- [x] Persistence plan added to SPEC (P1b); PS-001..052 written. 29 of 30 covered; PS-043 needs a seam. Found ZB-013, ZB-014 (unfiled).
+- [x] Settings: ST-001..009, 011..014, 016..018, 022, 024 covered (18 of 24). Found ZB-015, ZB-016 (unfiled). Open: ST-010, 019, 020, 021, 023, 025.
+- [ ] Remaining P2 areas, all uncovered: EX, SR, TG, NM, ZM, HS, BL, LK, IM, LC, OQ, PR, SH. P3: SY.
+- See `planning/HANDOFF.md` for the full current state, the recommended order, and the rules for resuming.
+
 ## Verification runs
 
 - 2026-10-09, `a26a8843` (Tasks 1–16 and 18 committed): all green on Mac and iPad, L1 and L2. Mac L2 alone: 42 tests, 8 known issues. Took two runs: another session was running tests at the same time, and its runs killed this run's test host (shared iPad simulator, and the one Mac). L1 Mac and L1/L2 iPad came from a run on a private iPad simulator; L2 Mac from a run with no other tests running. Timing isn't meaningful under that contention (5:17 for the shared run); measure at Checkpoint G on a quiet machine.
@@ -120,5 +126,7 @@ Phase 4 area tasks are independent once Tasks 1–6 are done, and could run in p
 
 ## Decisions
 
+- 2026-10-13: Persistence behavior is in scope (P1b); byte format and migration stay out of scope. Nothing is pushed or filed without the user asking.
+- 2026-10-13: iCloud-synced settings go through `AppDefaults.syncedStore` so settings tests are safe and work unsigned.
 - 2026-10-09: Plan approved. Search/replace and tags are P2.
 - 2026-10-10: L3 smoke flows are optional (`--with-l3`), not in the default report, until tests can run on a second Mac.
