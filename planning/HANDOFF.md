@@ -53,7 +53,9 @@ Latest runs (2026-10-15, after OQ-003, on `behavior-suite-export` @ fa7057e3). L
   not impossible). It did not reproduce: the identical run straight afterwards gave 15 issues, and so did the same run
   with the new Open Quickly suite skipped, which is how OQ-003 was cleared of causing it. Four other full reports the
   same day were at 15–16. **If a run comes back with dozens of iPad L2 focus failures, repeat the run before believing
-  it**, and look at which suite ran just before the first failure.
+  it**, and look at which suite ran just before the first failure. The other candidate is contention with another
+  session over the shared simulator, which is why a private one now exists — see "Sharing the Mac with other
+  sessions" below for how to tell the two apart next time.
 - **ST-005 is a pre-existing iPad flake (spotted 2026-10-14), not caused by this work.** It failed 2 of 3 runs of its own suite with today's file *and* 2 of 3 with the file as it was before the ST-004 fix (checked out from `2022481f^` for the comparison), so the rewrite didn't cause it. The failing assertion is `on.moved && on.animated`: with animations on, the centering scroll is expected to animate, and the 600 ms watch on `collectionView.layer.animationKeys()` often sees nothing on iPad. It probably needs the same keyboard-aware treatment ST-004 got. Not fixed; nothing is wrapped in `withKnownIssue` for it, because it is a test-timing problem, not a Zavala bug.
 
 ### The iPad ST-004 and ST-012 fixes (2026-10-14)
@@ -186,8 +188,41 @@ xcodebuild test -project Zavala.xcodeproj -scheme VinOutlineKitTests|ZavalaTests
   -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath /private/tmp/claude-501/main-dd CODE_SIGNING_ALLOWED=NO [-only-testing:ZavalaTests/<Suite>]
 tools/mutate.sh ST-004 …          # KILLED is good; SURVIVED = weak test; BROKEN = patch or row mapping wrong
 tools/behavior-report.sh          # default layers on Mac and iPad; --with-l3 adds the UI tests
+export IPAD_DESTINATION='platform=iOS Simulator,name=Zavala-iPad-a6'   # a private iPad; see "Sharing the Mac" below
 ```
 Never `swift test` (it fails compiling a dependency); use xcodebuild with the project scheme. `-only-testing:` takes a suite name; a wrong one runs zero tests and still says "passed".
+
+## Sharing the Mac with other sessions, and the private iPad simulator
+
+Every session on this Mac uses the same Xcode, the same Mac, and — until 2026-10-15 — the same booted
+`iPad Pro 11-inch (M5)` simulator. That has already cost a run once: on 2026-10-09 another session's tests killed this
+one's test host (recorded in `tasks/plan.md`). Five Claude sessions were running on 2026-10-15, one of them a second
+session on this same project.
+
+**A private iPad simulator now exists for that reason:**
+
+| | |
+|---|---|
+| Name | `Zavala-iPad-a6` (named for the session that made it, `zavala-opensource-a6`) |
+| UDID | `1D2EC4FB-AA3E-47D6-AA07-B6A414308AC8` |
+| Made from | `com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M5-12GB`, runtime `com.apple.CoreSimulator.SimRuntime.iOS-26-1` — the same device type and runtime as the shared one, so results stay comparable |
+| How to use it | `export IPAD_DESTINATION='platform=iOS Simulator,name=Zavala-iPad-a6'` before `tools/behavior-report.sh` or `tools/mutate.sh`. `IPAD_DESTINATION` is an overridable default in `tools/behavior-common.sh` |
+| Remove it | `xcrun simctl delete Zavala-iPad-a6`. Making another is three lines; see the device type and runtime above |
+
+**Its baseline, measured 2026-10-15 at `fa7057e3` right after it was made**, identical to the shared device's on the
+same commit, which is what makes it a fair substitute:
+- **iPad L1**: 248 tests, 22 issues (18 of them known) — PS-050, PS-051, PS-052.
+- **iPad L2**: 125 tests, 15 issues (2 known) — ED-252 and upstream's six `TypingUndoTests`.
+
+**This is the reference point for the keyboard poisoning.** If iPad L2 comes back with dozens of `focusedTextView` or
+"No row text has keyboard focus" failures **while running on `Zavala-iPad-a6`, with no other session using that
+device**, then cross-session contention is ruled out and the cause is inside the app or the tests — go straight to the
+suite that ran immediately before the first failure (History, both times it has happened). If it only ever happens on
+the shared `iPad Pro 11-inch (M5)`, contention is the better explanation. Either way, record which device the run used:
+without that, the two causes are indistinguishable, which is exactly why 2026-10-15's occurrence could not be settled.
+
+Note that a private device takes this session out of the shared pool; it does nothing about other sessions colliding
+with each other, and nothing about the single Mac, which L3 and the Mac layers still share.
 
 ## Technique notes worth remembering
 - L1 link tests change row text through `TextChangedCommand` (`updateRowStrings` is private); a row that holds a picture has U+FFFC in its topic, so `row(titled:)` no longer finds it: keep the `Row` and look it up by id. LK-006 serves a page from an in-process `NWListener` (`TitleServer`, 127.0.0.1) so the title fetch is real without the internet.
