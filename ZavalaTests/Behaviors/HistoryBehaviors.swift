@@ -24,9 +24,12 @@ final class HistoryHarness {
 	private let window: UIWindow
 	let account: Account
 	private(set) var documents: [Document]
+	/// Whether `close()` deletes the documents; false for a window opened on another window's documents.
+	private let ownsDocuments: Bool
 
 	private init(split: MainSplitViewController, collections: CollectionsViewController, documentsList: DocumentsViewController,
-				 window: UIWindow, account: Account, documents: [Document]) {
+				 window: UIWindow, account: Account, documents: [Document], ownsDocuments: Bool) {
+		self.ownsDocuments = ownsDocuments
 		self.split = split
 		self.collections = collections
 		self.documentsList = documentsList
@@ -35,11 +38,12 @@ final class HistoryHarness {
 		self.documents = documents
 	}
 
-	/// A main window showing All Documents, with one new empty outline per title.
-	static func open(_ titles: [String], sourceLocation: SourceLocation = #_sourceLocation) async throws -> HistoryHarness {
+	/// A main window showing All Documents, with one new empty outline per title, or, with `sharing`, the documents
+	/// of another window (a second window of the same app, as after a relaunch).
+	static func open(_ titles: [String], sharing other: HistoryHarness? = nil, sourceLocation: SourceLocation = #_sourceLocation) async throws -> HistoryHarness {
 		#expect(TestHost.isActive, "History tests must run in the isolated test host", sourceLocation: sourceLocation)
 		let account = try #require(appDelegate.accountManager.localAccount, sourceLocation: sourceLocation)
-		let documents = titles.map { account.createOutline(title: $0) }
+		let documents = other?.documents ?? titles.map { account.createOutline(title: $0) }
 
 		let scene = try #require(UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
 								 "No window scene in the test host", sourceLocation: sourceLocation)
@@ -56,14 +60,15 @@ final class HistoryHarness {
 		split.startUp()
 
 		let harness = HistoryHarness(split: split, collections: collections, documentsList: documentsList,
-									 window: window, account: account, documents: documents)
+									 window: window, account: account, documents: documents, ownsDocuments: other == nil)
 		// The collections list builds its data source when its view loads.
 		collections.loadViewIfNeeded()
 		documentsList.loadViewIfNeeded()
 		await harness.settle()
 		await collections.selectDocumentContainers([AllDocuments(account: account)], isNavigationBranch: false, animated: false)
 		try await harness.waitUntil("All Documents lists the new outlines", sourceLocation: sourceLocation) {
-			documents.allSatisfy { document in documentsList.documents.contains(document) }
+			let existing = account.documents ?? []
+			return documents.filter { existing.contains($0) }.allSatisfy { documentsList.documents.contains($0) }
 		}
 		return harness
 	}
@@ -105,8 +110,10 @@ final class HistoryHarness {
 	}
 
 	func close() async {
-		for document in documents {
-			account.deleteDocument(document)
+		if ownsDocuments {
+			for document in documents {
+				account.deleteDocument(document)
+			}
 		}
 		window.isHidden = true
 		window.rootViewController = nil
@@ -229,6 +236,45 @@ struct HistoryBehaviors {
 
 		try await h.goBack(to: "HS5 A")
 		#expect(!h.canGoBack)
+		await h.close()
+	}
+
+	@Test("HS-006 The Back and Forward stacks are saved with the window and restored in the window that replaces it, leaving out documents that no longer exist")
+	func hs006() async throws {
+		let h = try await HistoryHarness.open(["HS6 A", "HS6 B", "HS6 C"])
+		try await h.open("HS6 A")
+		try await h.open("HS6 B")
+		try await h.open("HS6 C")
+		try await h.goBack(to: "HS6 B")
+		#expect(h.backTitles == ["HS6 A"])
+		#expect(h.forwardTitles == ["HS6 C"])
+
+		// The system archives the activity between runs, so the saved values must survive a property list.
+		let saved = try #require(h.split.stateRestorationActivity.userInfo)
+		let data = try PropertyListSerialization.data(fromPropertyList: saved, format: .binary, options: 0)
+		let restoredInfo = try #require(try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [AnyHashable: Any])
+
+		let restored = try await HistoryHarness.open([], sharing: h)
+		#expect(!restored.canGoBack && !restored.canGoForward, "A new window starts with empty stacks.")
+		await restored.split.handle(restoredInfo, isNavigationBranch: true)
+		try await restored.waitUntil("the restored window shows \"HS6 B\"") { restored.shownTitle == "HS6 B" }
+		#expect(restored.backTitles == ["HS6 A"])
+		#expect(restored.forwardTitles == ["HS6 C"])
+		#expect(restored.canGoBack && restored.canGoForward)
+
+		try await restored.goForward(to: "HS6 C")
+		try await restored.goBack(to: "HS6 B")
+		try await restored.goBack(to: "HS6 A")
+		await restored.close()
+
+		// A document deleted before the restore drops out of the stacks.
+		h.account.deleteDocument(try h.document("HS6 C"))
+		let later = try await HistoryHarness.open([], sharing: h)
+		await later.split.handle(restoredInfo, isNavigationBranch: true)
+		try await later.waitUntil("the later window shows \"HS6 B\"") { later.shownTitle == "HS6 B" }
+		#expect(later.backTitles == ["HS6 A"])
+		#expect(later.forwardTitles == [])
+		await later.close()
 		await h.close()
 	}
 

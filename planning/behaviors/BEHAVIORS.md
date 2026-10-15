@@ -449,7 +449,7 @@ Measured on the text drawn in open editors (title, numbering, topic, note); the 
 | HS-003 | Opening a new document after going Back clears the Forward stack | L2 | HistoryBehaviors/hs003() | covered · verified 2026-10-14 |
 | HS-004 | The Back stack keeps the 10 most recent entries | L2 | HistoryBehaviors/hs004() | covered · verified 2026-10-14 |
 | HS-005 | Clicking the same document twice in a row doesn't add it twice to the Back stack | L2 | HistoryBehaviors/hs005() | covered · verified 2026-10-14 |
-| HS-006 | Back/Forward is saved with the window and restored on relaunch | L3 **(?)** | — blocked: the test app clears its settings and state at every launch (needs a seam) | uncovered |
+| HS-006 | Back/Forward is saved with the window and restored when the window is restored (the test hands the saved state to a new window; that macOS returns it at relaunch is not tested) | L2 | HistoryBehaviors/hs006() | covered · verified 2026-10-14 |
 | HS-007 | The recently opened list (Open Recent, shortcut items) shows the last documents opened, most recent first, 4 as app shortcuts; documents that were deleted drop out | L2 | HistoryBehaviors/hs007() | covered · verified 2026-10-14 |
 
 ## OQ: Open Quickly
