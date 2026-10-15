@@ -64,6 +64,7 @@ enum LockFixture {
 	static func reset() {
 		LockSessionManager.shared.lockNow()
 		LockSessionManager.authenticator = RefusingAuthenticator()
+		LockSessionManager.now = { Date() }
 		LockKeyManager.keyStore = InMemoryLockKeyStore()
 	}
 
@@ -89,6 +90,11 @@ enum LockFixture {
 		let authenticator = ScriptedAuthenticator(.cancel)
 		LockSessionManager.authenticator = authenticator
 		return authenticator
+	}
+
+	/// Puts the clock the background timeout is measured against at `date`. `reset()` puts the real one back.
+	static func setClock(_ date: Date) {
+		LockSessionManager.now = { date }
 	}
 
 	/// Locks an outline the way Add Lock does, without going through the menu command: a key, the flag, and a save.

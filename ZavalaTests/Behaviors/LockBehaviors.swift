@@ -2,7 +2,7 @@
 //  LockBehaviors.swift
 //  ZavalaTests
 //
-//  LC-001, 002, 003, 004, 006, 007, 008, 009, 010.
+//  LC-001 through LC-010.
 //  Outlines are locked through `LockFixture`, which stands in for the keychain, except in LC-001, which drives
 //  Add Lock itself; a lock session is opened the way the Unlock button does, through
 //  `LockSessionManager.unlockOutline`, with the prompt answered by a scripted authenticator.
@@ -203,6 +203,45 @@ struct LockBehaviors {
 		#expect(!harness.split.canPerformAction(.lockNow, withSender: nil), "nothing selected has an open session any more")
 
 		await harness.close()
+	}
+
+	@Test("LC-005 Open lock sessions close once the app has been in the background past the timeout, and survive a shorter spell")
+	func lc005() async throws {
+		LockFixture.reset()
+		defer { LockFixture.reset() }
+
+		let outlines = try await lockedOutlines(["LC5 A", "LC5 B"])
+		defer { delete(outlines) }
+
+		let manager = LockSessionManager.shared
+		let timeout = manager.backgroundTimeoutInterval
+		#if targetEnvironment(macCatalyst)
+		#expect(timeout == 8 * 60, "the Mac waits 8 minutes")
+		#else
+		#expect(timeout == 3 * 60, "iPad waits 3 minutes")
+		#endif
+
+		LockFixture.allowAuthentication()
+		for outline in outlines {
+			try await manager.unlockOutline(outline)
+		}
+
+		// A spell shorter than the timeout leaves the sessions alone. The clock moves instead of the test waiting
+		// out the real minutes; the handlers are called directly because posting the UIApplication notifications
+		// would also suspend the account manager.
+		let wentAway = Date()
+		LockFixture.setClock(wentAway)
+		manager.appDidEnterBackground()
+		LockFixture.setClock(wentAway + timeout - 1)
+		manager.appWillEnterForeground()
+		#expect(outlines.allSatisfy { manager.isUnlocked($0.id) }, "a shorter spell should leave the sessions open")
+
+		// At the timeout they all close, whether or not their outlines are selected anywhere (unlike Lock Now).
+		LockFixture.setClock(wentAway)
+		manager.appDidEnterBackground()
+		LockFixture.setClock(wentAway + timeout)
+		manager.appWillEnterForeground()
+		#expect(outlines.allSatisfy { !manager.isUnlocked($0.id) }, "at the timeout every session should close")
 	}
 
 	@Test("LC-006 Add Lock is unavailable while the outline is shared, and Manage Sharing while it's locked; Share itself isn't gated on the lock")
