@@ -1,4 +1,4 @@
-# Handoff: where the behavior suite stands (2026-10-15, with lock (LC) finished)
+# Handoff: where the behavior suite stands (2026-10-15, with lock (LC) finished and OQ-003 covered)
 
 Read this first when resuming. Then `SPEC.md` (rules), `tasks/plan.md` (task status), `planning/behaviors/BEHAVIORS.md`
 (per-behavior status), and `planning/behaviors/HARNESS-NOTES.md` (harness lessons).
@@ -36,16 +36,24 @@ The upstream maintainer asked the user to fork and send pull requests.
 | LK (links) | 8 of 9 covered (LK-001, 002, 004, 009 L2 in `LinkEditorBehaviors.swift`; LK-005, 006, 007 L1 in `LinkBehaviors.swift`; LK-008 L3). LK-003 blocked (zavala:// clicks go to the installed app) |
 | BL (backlinks) | 4 of 5 covered (BL-001, 004, 005 L1 in `LinkBehaviors.swift`; BL-002 L2). BL-003 blocked like LK-003. BL-002's row said "under its tags"; the section is below the rows, row corrected |
 | IM (images) | 8 of 8 covered (IM-005, 007, 008 L1 in `ImageBehaviors.swift`; IM-001..004 L2 in `ImageEditorBehaviors.swift`; IM-006 L3). IM-001 starts where the system picker's result does; IM-004 undoes through the editor's undo manager, not the Cmd-Z key |
-| OQ (Open Quickly) | OQ-001/002 covered (L3 flows); OQ-003 open (L2); OQ-004 blocked (the Mac shortcut always opens the one-field sheet) |
+| OQ (Open Quickly) | 3 of 4 covered: OQ-001/002 (L3 flows) and OQ-003 (L2, `OpenQuicklyBehaviors.swift`). OQ-004 blocked (the Mac shortcut always opens the one-field sheet) |
 | LC (lock) | **10 of 10 covered**, all L2 in `LockBehaviors.swift` |
-| Still uncovered | PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043, OQ-003. Next in the agreed order: OQ-003 (the only Open Quickly row left), then PR, SH |
+| Still uncovered | PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043. Next in the agreed order: print (PR), then share (SH) |
 | SY (sync, P3) | 45 rows, inventory only; low priority |
 
-Latest runs (2026-10-15, after LC-005, on `behavior-suite-export` @ ebee56a0). L3 was **not** re-run (it needs the Mac to itself); the last L3 run was green.
-- **Mac L1**: 248 tests, all pass, 18 known issues. **Mac L2**: 124 tests, all pass, 2 known issues.
+Latest runs (2026-10-15, after OQ-003, on `behavior-suite-export` @ fa7057e3). L3 was **not** re-run (it needs the Mac to itself); the last L3 run was green.
+- **Mac L1**: 248 tests, all pass, 18 known issues. **Mac L2**: 125 tests, all pass, 2 known issues.
 - **iPad L1**: 248 tests, fails only PS-050 and PS-052 (the documented timeouts; which of PS-050/051/052 trip varies by run, and they pass when run alone).
-- **iPad L2**: 124 tests, fails ED-252, upstream's six `TypingUndoTests` (the iPad-only undo problem under Bugs), and **ST-005**, which flaked in the last of today's four runs and passed in the first three — as expected of a flake (see below).
+- **iPad L2**: 125 tests, fails ED-252, upstream's six `TypingUndoTests` (the iPad-only undo problem under Bugs), and **ST-005**, which flaked in the last of today's four runs and passed in the first three — as expected of a flake (see below).
 - The first attempt at the report couldn't run anything on iPad at all, because the user had just upgraded macOS and installed a new Xcode beta: the CoreSimulator service still running was the old Xcode's (`Framework version (1174.20) does not match existing job version (1166)`), and one later run died on `xcrun: error: unable to find utility "simctl"`. Any `xcrun simctl` call replaces the stale job and repairs it. After an Xcode or OS upgrade, run one `xcrun simctl list devices` before the suite. A "build failed or tests didn't run" line from `behavior-report.sh` is worth reading the log for before believing the suite is broken.
+- **The iPad keyboard poisoning came back once on 2026-10-15, and is still unexplained.** One full report had iPad L2
+  at 93 issues instead of the usual 15; Mac was clean. The failures were the documented kind (`focusedTextView`,
+  "No row text has keyboard focus") and **started at IM-001, immediately after the History suite** — the suite whose
+  HS-004 caused this before (HARNESS-NOTES section on the iPad L2 trap; the `goBackward(_, to: 9)` fix made it rarer,
+  not impossible). It did not reproduce: the identical run straight afterwards gave 15 issues, and so did the same run
+  with the new Open Quickly suite skipped, which is how OQ-003 was cleared of causing it. Four other full reports the
+  same day were at 15–16. **If a run comes back with dozens of iPad L2 focus failures, repeat the run before believing
+  it**, and look at which suite ran just before the first failure.
 - **ST-005 is a pre-existing iPad flake (spotted 2026-10-14), not caused by this work.** It failed 2 of 3 runs of its own suite with today's file *and* 2 of 3 with the file as it was before the ST-004 fix (checked out from `2022481f^` for the comparison), so the rewrite didn't cause it. The failing assertion is `on.moved && on.animated`: with animations on, the centering scroll is expected to animate, and the 600 ms watch on `collectionView.layer.animationKeys()` often sees nothing on iPad. It probably needs the same keyboard-aware treatment ST-004 got. Not fixed; nothing is wrapped in `withKnownIssue` for it, because it is a test-timing problem, not a Zavala bug.
 
 ### The iPad ST-004 and ST-012 fixes (2026-10-14)
@@ -129,8 +137,8 @@ How the UI is reached: Settings is a SwiftUI form; scroll `settings.collectionVi
 
 ## Recommended next order (agreed in conversation)
 Done: export, search/replace, tags, numbering, zoom, history (HS), backlinks (BL), links (LK), images (IM), lock (LC, complete).
-Next: OQ-003, the one Open Quickly row left (L2; Done and Cancel are the iPad dialog's, so it is an iPad-shaped test),
-then print (PR) and share (SH), mostly UI-level. Sync merge rules (SY-040s) last. For each area: read the code first, say which rows need a production change, then write tests.
+Next: print (PR) and share (SH), mostly UI-level. Of those, PR-004, SH-001, SH-003 and SH-004 are already blocked on
+system dialogs, so what is left is PR-001..003 and SH-002. Sync merge rules (SY-040s) last. For each area: read the code first, say which rows need a production change, then write tests.
 
 ## Commits on `behavior-suite-export` (oldest first)
 e7b97a91 export (EX-001..007, 011..013, NM-004; ZB-017) · d3c3bba4 search and replace (SR-001..010, 012..014; ZB-018..021) · f785051b tags (TG-001..010, 012, 013; ZB-022) ·
@@ -140,8 +148,8 @@ d4ed7f1b the catalog/handoff/notes for those · 1813cb1d **the two lock seams (a
 922972b7 the handoff and HARNESS-NOTES section 11 ·
 603a85ee a handoff correction · fd37f58d lock tests (LC-001, 003, 009) · 20730004, e3e5d8b9 handoffs ·
 68ad74f1 **the Spotlight index seam (a production change)** · 6a2ee943 LC-002 · 6b8d8567 a handoff ·
-8a5b3c37 LC-006 · 2174862b a handoff · 3b6c8ecb **the clock seam (a production change)** · ebee56a0 LC-005 ·
-this handoff.
+8a5b3c37 LC-006 · 2174862b a handoff · 3b6c8ecb **the clock seam (a production change)** · ebee56a0 LC-005 · 2e32844a a handoff ·
+fa7057e3 OQ-003 · this handoff.
 Of these, only 1813cb1d and 68ad74f1 changed production code. Earlier commits are on `behavior-suite`; see `git log`.
 
 ## GitHub state
