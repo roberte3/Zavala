@@ -1,12 +1,13 @@
-# Handoff: where the behavior suite stands (2026-10-14, after the export, search, tags, numbering, and zoom work)
+# Handoff: where the behavior suite stands (2026-10-14, after the history, links, backlinks and images work and the iPad fixes for ST-004 and ST-012)
 
 Read this first when resuming. Then `SPEC.md` (rules), `tasks/plan.md` (task status), `planning/behaviors/BEHAVIORS.md`
 (per-behavior status), and `planning/behaviors/HARNESS-NOTES.md` (harness lessons).
 
 ## What this is
 A behavior test suite for Zavala (upstream `vincode-io/Zavala`), to act as a safety net for the user's
-Embark-on-Mac fork. Work is on local branches in `/Users/roberte3/Developer/Zavala-opensource/Zavala`. `behavior-suite` is the base. The newest work (EX, SR, TG, NM, ZM)
-is on `behavior-suite-export`, in the worktree `/Users/roberte3/Developer/Zavala-opensource/export-worktree` (5 commits on top of `behavior-suite` @ 5e9f8128; not merged back, not pushed).
+Embark-on-Mac fork. Work is on local branches in `/Users/roberte3/Developer/Zavala-opensource/Zavala`. `behavior-suite` is the base. The export work (EX, SR, TG, NM, ZM) was merged back,
+so `behavior-suite` and `behavior-suite-export` now point at the same commit; HS, LK, BL, IM and the iPad settings fixes landed on top. Nothing is pushed.
+`/Users/roberte3/Developer/Zavala-opensource/export-worktree` is a worktree on `behavior-suite-export`.
 The upstream maintainer asked the user to fork and send pull requests.
 
 ## Standing rules (from the user)
@@ -41,7 +42,12 @@ The upstream maintainer asked the user to fork and send pull requests.
 
 Latest full run (2026-10-14, `tools/behavior-report.sh --with-l3`, `behavior-suite-export`): **not all green.**
 - Mac: L1 223 tests pass; L2 88 pass with 11 known issues except ED-210 (once, "no cursor"; it passed 3 of 3 re-runs alone: intermittent, probably focus); L3 23 tests pass (13 smoke flows + 10 UIFlows) with 2 known issues.
-- iPad (first run since the settings work): L1 passes except PS-050/051/052 (timeouts; they pass 3 of 3 when run alone, so interference or a cold simulator). L2 fails ST-004 and ST-012 every time: **pre-existing iPad portability problems in the settings tests, not caused by the export/search/tags/numbering/zoom work.** ST-012 compares against the Mac font sizes (its comment says so; iPad's are larger: title 34, tags 14, numbering 17). ST-004 (Typewriter vs Normal scroll) differs on iPad: Normal scrolled although the cursor was visible, and Typewriter never centered. Per SPEC these need a platform condition, not a skip. Not fixed yet.
+- iPad: L1 passes except PS-050/051/052 (timeouts; they pass 3 of 3 when run alone, so interference or a cold simulator). L2 failed ST-004 and ST-012 every time; **both were test-side iPad portability problems, now fixed** (see below). The L2 run afterwards (2026-10-14, full `ZavalaTests` on the iPad Pro 11-inch (M5) simulator, 114 tests) leaves only ED-252 and upstream's six `TypingUndoTests` failing, which is the separate iPad-only undo problem under Bugs. L1 and L3 were not re-run after the fix.
+
+### The iPad ST-004 and ST-012 fixes (2026-10-14)
+Both were wrong expectations in the tests; **upstream's code is correct on both platforms.** Measured, not inferred: with the cursor walked down the outline by arrow key, Typewriter puts the typing line at exactly the middle of the uncovered editor on every step (iPad: on-screen midY 158.0 of 316, offsets 84.5 → 170 → 255.5 → 341 → 426.5 → 512 → 597.5).
+- ST-012 hardcoded the Mac font sizes (its comment said the tests only ran on the Mac). `OutlineFontDefaults.defaults` ships smaller sizes on Mac than on iOS, so the test now reads the expectation from the same `#if targetEnvironment(macCatalyst) || canImport(AppKit)`.
+- ST-004 assumed there is no software keyboard. On iPad one appears when a row takes focus (384 pt of a 700 pt editor), so the rows the test called "low but visible" were under it and Normal was right to scroll, and the editor centers the typing line in the uncovered part while the test measured against the whole view (~190 pt out against a 30 pt tolerance). The test now tracks the keyboard height and measures against `visibleSize.height - keyboardHeight`, asserts Normal leaves the offset unchanged rather than at 0, and no longer sets `contentOffset` by hand (on iPad that fought the keyboard's own scrolling). It also now checks the cursor is actually visible in the Normal case. Mutation checks still say KILLED for both rows; both pass on Mac and iPad. Lessons are in HARNESS-NOTES.md section 10.
 
 ## L3 (UI tests, `ZavalaUITests`)
 `UIFlows.swift` (10 tests) and `Support/SmokeApp+Screens.swift` are new: ST-010, ST-023, LK-008, OQ-001, OQ-002, TG-011, TG-014, IM-006, SR-016, SR-017. Each has a mutation patch (killed 2026-10-14; second halves checked for ST-010, ST-023, LK-008, OQ-002, TG-011, TG-014, IM-006).
@@ -50,12 +56,14 @@ Finding from L3: Restore Defaults is enabled on a fresh install (ZB-015) in the 
 How the UI is reached: Settings is a SwiftUI form; scroll `settings.collectionViews.firstMatch` with `scroll(byDeltaX:deltaY:)` (the rest is only in the tree while visible). Alerts are `sheets` with buttons found by `title`. A sidebar tag expands with a click at the left end of its row. Open Quickly on Mac is a one-field sheet (`textFields["Open Quickly"]`). The find bar's fields are `find.searchField` and `find.replaceField`.
 
 ## Recommended next order (agreed in conversation)
-Done: export, search/replace, tags, numbering, zoom. Next: history (HS, 7 rows), then backlinks (BL), links (LK), images (IM), then lock (LC), Open Quickly (OQ), print (PR), share (SH),
+Done: export, search/replace, tags, numbering, zoom, history (HS), backlinks (BL), links (LK), images (IM). Next: lock (LC, 9 rows), then Open Quickly (OQ), print (PR), share (SH),
 mostly UI-level. Sync merge rules (SY-040s) last. For each area: read the code first, say which rows need a production change, then write tests.
 
 ## Commits on `behavior-suite-export` (oldest first)
 e7b97a91 export (EX-001..007, 011..013, NM-004; ZB-017) · d3c3bba4 search and replace (SR-001..010, 012..014; ZB-018..021) · f785051b tags (TG-001..010, 012, 013; ZB-022) ·
-d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004) · the L3 flows (next commit). None needed a production change. Earlier commits on `behavior-suite` are listed below.
+d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004) · the L3 flows · 8c1d0cd5 unwrap ZB-001..012 · 3db755c1 history (HS-001..005, 007) ·
+58d26ef8 HS-006 · e19bdb66 links, backlinks and images (LK, BL, IM) · 2022481f the iPad fixes for ST-004 and ST-012.
+None needed a production change. Earlier commits on `behavior-suite` are listed below.
 
 ## GitHub state
 - Fork: `roberte3/Zavala`. PR #336 (test infrastructure) merged upstream 2026-10-12.
@@ -71,7 +79,7 @@ d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004) · the
 (including ED-074/ZB-007 and the two L3 smoke-flow steps for ZB-012), so those tests assert the correct behavior. Full run afterwards (2026-10-14): **Mac L1, L2 and L3 all green.**
 iPad is not: ED-252 and six of upstream's new `ZavalaTests/Editor/TypingUndoTests.swift` tests fail on iPad only (after Undo the typed text is missing, e.g. expected "Bravo!" got "Bravo";
 upstream's fix for #341 is not platform-specific, so either the iPad text view's undo manager behaves differently from `saveTextAsSeparateUndoStep`'s assumption or the harness's simulated typing differs; not investigated).
-Also failing on iPad as before: ST-004, ST-012 (Mac-only expectations), and PS-050/051/052 (time out in the full run, pass alone). ED-074 was green in one run only; it was intermittent before the fix.
+Also failing on iPad: PS-050/051/052 (time out in the full run, pass alone). ST-004 and ST-012 (Mac-only expectations) were fixed 2026-10-14 and now pass on both platforms. ED-074 was green in one run only; it was intermittent before the fix.
 Merge notes: SPEC.md, EditorHarness.swift and Package.resolved conflicted with the older copies upstream merged in PR #336; ours were kept. Upstream's new
 `ZavalaTests/Editor/JoinRowTests.swift` and `TypingUndoTests.swift` needed `EditorHarness.displayedTopics`, which was added.
 Earlier note: ZB-001..012 were filed as (#329–#335, #337–#341). Written up, **not filed**: ZB-013 (unreadable file loads empty and is overwritten), ZB-014 (a failed save forgets the edit),
