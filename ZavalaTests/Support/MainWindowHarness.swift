@@ -85,6 +85,25 @@ final class MainWindowHarness {
 		try await waitUntil("the editor shows \"\(title)\"", sourceLocation: sourceLocation) { shownTitle == title }
 	}
 
+	/// The lock symbol the documents list draws beside a title: `.lock` while the outline's lock session is
+	/// closed, `.lockOpen` while it is open, and nothing at all for an outline that isn't locked.
+	func lockBadge(_ title: String, sourceLocation: SourceLocation = #_sourceLocation) throws -> UIImage? {
+		let document = try document(title, sourceLocation: sourceLocation)
+		let index = try #require(documentsList.documents.firstIndex(of: document),
+								 "\"\(title)\" isn't in the documents list", sourceLocation: sourceLocation)
+		documentsList.collectionView.layoutIfNeeded()
+		let cell = try #require(documentsList.collectionView.cellForItem(at: IndexPath(row: index, section: 0)),
+								"\"\(title)\" has no cell", sourceLocation: sourceLocation)
+		guard let text = (cell.contentConfiguration as? UIListContentConfiguration)?.attributedText else { return nil }
+		var badge: UIImage?
+		text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { value, _, _ in
+			if let image = (value as? NSTextAttachment)?.image, image === UIImage.lock || image === UIImage.lockOpen {
+				badge = image
+			}
+		}
+		return badge
+	}
+
 	var canGoBack: Bool { split.canPerformAction(.goBackwardOne, withSender: nil) }
 	var canGoForward: Bool { split.canPerformAction(.goForwardOne, withSender: nil) }
 

@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import LocalAuthentication
 import Testing
 import os
 @testable import VinOutlineKit
@@ -18,7 +19,10 @@ final class ScriptedAuthenticator: LockAuthenticating, @unchecked Sendable {
 
 	enum Answer: Sendable {
 		case allow
+		/// The device owner was asked and didn't match: what a wrong fingerprint or passcode gives.
 		case refuse
+		/// The device owner pressed Cancel, which LocalAuthentication reports as its own error.
+		case cancel
 	}
 
 	private struct State {
@@ -40,8 +44,13 @@ final class ScriptedAuthenticator: LockAuthenticating, @unchecked Sendable {
 			state.promptCount += 1
 			return state.answer
 		}
-		if case .refuse = answer {
+		switch answer {
+		case .allow:
+			break
+		case .refuse:
 			throw LockError.authenticationFailed
+		case .cancel:
+			throw LAError(.userCancel)
 		}
 	}
 
@@ -62,6 +71,22 @@ enum LockFixture {
 	@discardableResult
 	static func allowAuthentication() -> ScriptedAuthenticator {
 		let authenticator = ScriptedAuthenticator(.allow)
+		LockSessionManager.authenticator = authenticator
+		return authenticator
+	}
+
+	/// Makes the device owner refuse the next prompts, the way a wrong fingerprint does.
+	@discardableResult
+	static func refuseAuthentication() -> ScriptedAuthenticator {
+		let authenticator = ScriptedAuthenticator(.refuse)
+		LockSessionManager.authenticator = authenticator
+		return authenticator
+	}
+
+	/// Makes the device owner cancel the next prompts, the way the dialog's Cancel button does.
+	@discardableResult
+	static func cancelAuthentication() -> ScriptedAuthenticator {
+		let authenticator = ScriptedAuthenticator(.cancel)
 		LockSessionManager.authenticator = authenticator
 		return authenticator
 	}

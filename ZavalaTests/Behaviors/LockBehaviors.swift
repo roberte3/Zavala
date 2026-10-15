@@ -2,15 +2,16 @@
 //  LockBehaviors.swift
 //  ZavalaTests
 //
-//  LC-004, 007, 008, 010: the parts of locking that don't need the device owner to answer a prompt.
-//  Outlines are locked through `LockFixture`, which stands in for the keychain; a lock session is opened the
-//  way the Unlock button does, through `LockSessionManager.unlockOutline`, with the prompt answered by a
-//  scripted authenticator.
+//  LC-001, 003, 004, 007, 008, 009, 010.
+//  Outlines are locked through `LockFixture`, which stands in for the keychain, except in LC-001, which drives
+//  Add Lock itself; a lock session is opened the way the Unlock button does, through
+//  `LockSessionManager.unlockOutline`, with the prompt answered by a scripted authenticator.
 //  Sentences live in planning/behaviors/BEHAVIORS.md.
 //
 
 import AppIntents
 import Foundation
+import LocalAuthentication
 import Testing
 import UIKit
 @testable import VinOutlineKit
@@ -20,7 +21,7 @@ import UIKit
 @Suite("Lock", .serialized)
 struct LockBehaviors {
 
-	/// Two new outlines in the test host's local account, locked, with their lock sessions open.
+	/// New outlines in the test host's local account, locked, with no lock session open.
 	private func lockedOutlines(_ titles: [String], sourceLocation: SourceLocation = #_sourceLocation) async throws -> [Outline] {
 		let account = try #require(appDelegate.accountManager.localAccount, sourceLocation: sourceLocation)
 		var outlines = [Outline]()
@@ -33,6 +34,21 @@ struct LockBehaviors {
 		return outlines
 	}
 
+	/// Waits for the error the coordinator puts on screen when a lock command fails.
+	private func errorAlert(_ harness: MainWindowHarness, sourceLocation: SourceLocation = #_sourceLocation) async throws -> UIAlertController {
+		try await harness.waitUntil("an error is on screen", sourceLocation: sourceLocation) {
+			harness.split.presentedViewController is UIAlertController
+		}
+		return try #require(harness.split.presentedViewController as? UIAlertController, sourceLocation: sourceLocation)
+	}
+
+	private func dismiss(_ alert: UIAlertController, _ harness: MainWindowHarness, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+		alert.dismiss(animated: false)
+		try await harness.waitUntil("the error is gone", sourceLocation: sourceLocation) {
+			harness.split.presentedViewController == nil
+		}
+	}
+
 	private func delete(_ outlines: [Outline]) {
 		guard let account = appDelegate.accountManager.localAccount else { return }
 		for outline in outlines {
@@ -40,6 +56,90 @@ struct LockBehaviors {
 				account.deleteDocument(document)
 			}
 		}
+	}
+
+	@Test("LC-001 Add Lock asks the device owner, then locks the outline: it's shown as locked, and its content is hidden once the lock session closes")
+	func lc001() async throws {
+		LockFixture.reset()
+		defer { LockFixture.reset() }
+
+		let harness = try await MainWindowHarness.open(["LC1 A"])
+		let outline = try #require(harness.document("LC1 A").outline)
+		try await harness.open("LC1 A")
+		let editor = try #require(harness.split.editorViewController)
+		#expect(harness.split.canPerformAction(.addLock, withSender: nil), "an unlocked outline can be locked")
+		#expect(try harness.lockBadge("LC1 A") == nil, "an unlocked outline carries no lock symbol")
+
+		let authenticator = LockFixture.allowAuthentication()
+		harness.split.addLock(nil)
+		try await harness.waitUntil("the outline is locked") { outline.isLocked == true }
+
+		#expect(authenticator.promptCount == 1, "Add Lock should ask the device owner once")
+		#expect(try LockKeyManager.retrieveKey(for: outline.id) != nil, "locking should leave a key for the outline")
+
+		// Shown as locked. Add Lock opens the lock session, so what it just locked is still readable: the row's
+		// "hidden until unlocked" is about the next time it's opened, not about the moment it's locked.
+		await harness.settle()
+		#expect(!harness.split.canPerformAction(.addLock, withSender: nil), "a locked outline can't be locked again")
+		#expect(harness.split.canPerformAction(.removeLock, withSender: nil), "its lock can be removed")
+		#expect(try harness.lockBadge("LC1 A") === UIImage.lockOpen, "the documents list should mark it locked with its session open")
+		#expect(LockSessionManager.shared.isUnlocked(outline.id), "Add Lock leaves the session open")
+		#expect(!editor.isShowingLockedView, "the content stays readable while the session is open")
+
+		// Hidden as soon as the session closes.
+		harness.split.lockNow(nil)
+		await harness.settle()
+		#expect(editor.isShowingLockedView, "with the session closed the editor shows the locked screen")
+		#expect(editor.collectionView.isHidden, "and hides the rows")
+		#expect(try harness.lockBadge("LC1 A") === UIImage.lock, "the documents list should mark the session closed")
+
+		await harness.close()
+	}
+
+	@Test("LC-003 Opening a locked outline shows a locked screen whose Unlock button asks; once unlocked it stays open until it's locked again")
+	func lc003() async throws {
+		LockFixture.reset()
+		defer { LockFixture.reset() }
+
+		let harness = try await MainWindowHarness.open(["LC3 Locked", "LC3 Other"])
+		let outline = try #require(harness.document("LC3 Locked").outline)
+		outline.load()
+		outline.createRowsInsideAtEnd([Row(outline: outline, topicMarkdown: "Secret")], afterRowContainer: outline)
+		await outline.forceSave()
+		await outline.unload()
+		try await LockFixture.lock(outline)
+
+		// The authenticator is in place before the outline is opened, so its count shows who asks: opening doesn't,
+		// the locked screen's Unlock button does.
+		let authenticator = LockFixture.allowAuthentication()
+		try await harness.open("LC3 Locked")
+		let editor = try #require(harness.split.editorViewController)
+		#expect(editor.isShowingLockedView, "a locked outline opens onto the locked screen")
+		#expect(editor.collectionView.isHidden, "its rows are hidden")
+		#expect(authenticator.promptCount == 0, "opening it doesn't ask on its own")
+
+		// What the Unlock button does.
+		try await LockSessionManager.shared.unlockOutline(outline)
+		await harness.settle()
+		#expect(authenticator.promptCount == 1, "unlocking asks the device owner")
+		#expect(!editor.isShowingLockedView, "unlocking takes the locked screen away")
+		#expect(!editor.collectionView.isHidden, "and shows the rows")
+		#expect(editor.collectionView.numberOfItems(inSection: Outline.Section.rows.rawValue) == 1, "the outline's row is there to read")
+
+		// It stays open: leaving it and coming back doesn't ask again.
+		try await harness.open("LC3 Other")
+		try await harness.open("LC3 Locked")
+		await harness.settle()
+		#expect(authenticator.promptCount == 1, "coming back to an open session doesn't ask again")
+		#expect(!editor.isShowingLockedView, "and the outline is still readable")
+
+		// Until it's locked again.
+		harness.split.lockNow(nil)
+		await harness.settle()
+		#expect(!LockSessionManager.shared.isUnlocked(outline.id), "Lock Now closes the session")
+		#expect(editor.isShowingLockedView, "and the locked screen comes back")
+
+		await harness.close()
 	}
 
 	@Test("LC-004 Lock Now re-locks the selected outlines whose lock session is open, and leaves the others open; it's unavailable when no selected outline has one")
@@ -146,6 +246,51 @@ struct LockBehaviors {
 		UIResponder.currentFirstResponder?.resignFirstResponder()
 		window.isHidden = true
 		window.rootViewController = nil
+	}
+
+	@Test("LC-009 Authentication cancelled or failed leaves the outline as it was and shows an error")
+	func lc009() async throws {
+		LockFixture.reset()
+		defer { LockFixture.reset() }
+
+		let harness = try await MainWindowHarness.open(["LC9 Open", "LC9 Locked"])
+		let open = try #require(harness.document("LC9 Open").outline)
+		let locked = try #require(harness.document("LC9 Locked").outline)
+		try await LockFixture.lock(locked)
+
+		// Add Lock, refused.
+		try await harness.open("LC9 Open")
+		LockFixture.refuseAuthentication()
+		harness.split.addLock(nil)
+		let refusal = try await errorAlert(harness)
+		#expect(open.isLocked != true, "a refused Add Lock should leave the outline unlocked")
+		#expect(try LockKeyManager.retrieveKey(for: open.id) == nil, "and should leave no key behind")
+		#expect(!LockSessionManager.shared.isUnlocked(open.id), "and shouldn't open a lock session")
+		#expect(refusal.message == LockError.authenticationFailed.localizedDescription, "the error should say what went wrong")
+		try await dismiss(refusal, harness)
+
+		// Remove Lock, cancelled. Cancelling is the other half of the sentence, and it's a different error.
+		try await harness.open("LC9 Locked")
+		LockFixture.cancelAuthentication()
+		harness.split.removeLock(nil)
+		let cancellation = try await errorAlert(harness)
+		#expect(locked.isLocked == true, "a cancelled Remove Lock should leave the outline locked")
+		#expect(try LockKeyManager.retrieveKey(for: locked.id) != nil, "and should keep its key")
+		#expect(cancellation.message == LAError(.userCancel).localizedDescription, "the error should be the one the device gave")
+		try await dismiss(cancellation, harness)
+
+		// Unlocking, refused: the outline stays behind its locked screen.
+		let editor = try #require(harness.split.editorViewController)
+		#expect(editor.isShowingLockedView, "the locked outline opened onto the locked screen")
+		LockFixture.refuseAuthentication()
+		await #expect(throws: LockError.self, "a refused unlock should report the failure") {
+			try await LockSessionManager.shared.unlockOutline(locked)
+		}
+		await harness.settle()
+		#expect(!LockSessionManager.shared.isUnlocked(locked.id), "and shouldn't open the session")
+		#expect(editor.isShowingLockedView, "and should leave the content hidden")
+
+		await harness.close()
 	}
 
 	@Test("LC-010 Every open lock session closes when the device locks")
