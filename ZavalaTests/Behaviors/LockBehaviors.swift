@@ -2,7 +2,7 @@
 //  LockBehaviors.swift
 //  ZavalaTests
 //
-//  LC-001, 003, 004, 007, 008, 009, 010.
+//  LC-001, 002, 003, 004, 007, 008, 009, 010.
 //  Outlines are locked through `LockFixture`, which stands in for the keychain, except in LC-001, which drives
 //  Add Lock itself; a lock session is opened the way the Unlock button does, through
 //  `LockSessionManager.unlockOutline`, with the prompt answered by a scripted authenticator.
@@ -10,6 +10,7 @@
 //
 
 import AppIntents
+import CoreSpotlight
 import Foundation
 import LocalAuthentication
 import Testing
@@ -92,6 +93,37 @@ struct LockBehaviors {
 		#expect(editor.isShowingLockedView, "with the session closed the editor shows the locked screen")
 		#expect(editor.collectionView.isHidden, "and hides the rows")
 		#expect(try harness.lockBadge("LC1 A") === UIImage.lock, "the documents list should mark the session closed")
+
+		await harness.close()
+	}
+
+	@Test("LC-002 Locking takes the outline out of the Spotlight index, and Remove Lock puts it back")
+	func lc002() async throws {
+		LockFixture.reset()
+		defer { LockFixture.reset() }
+
+		let index = try #require(DocumentIndexer.searchableIndex as? InMemorySearchableIndex,
+								 "the test host should be indexing into memory, not into the real Spotlight index")
+		let harness = try await MainWindowHarness.open(["LC2 A"])
+		let document = try harness.document("LC2 A")
+		let outline = try #require(document.outline)
+		let identifier = document.id.description
+		try await harness.open("LC2 A")
+
+		// An unlocked outline is in the index: this is what every edit does (`EditorViewController.updateSpotlightIndex`).
+		DocumentIndexer.updateIndex(for: document)
+		#expect(index.indexedIdentifiers.contains(identifier), "an unlocked outline is indexed")
+		#expect(index.items[identifier]?.attributeSet.title == "LC2 A", "and it's indexed under its own title")
+
+		LockFixture.allowAuthentication()
+		harness.split.addLock(nil)
+		try await harness.waitUntil("the outline is locked") { outline.isLocked == true }
+		#expect(!index.indexedIdentifiers.contains(identifier), "locking should take it out of the index")
+
+		harness.split.removeLock(nil)
+		try await harness.waitUntil("the lock is gone") { outline.isLocked == false }
+		#expect(index.indexedIdentifiers.contains(identifier), "Remove Lock should put it back")
+		#expect(index.items[identifier]?.attributeSet.title == "LC2 A", "with its title again")
 
 		await harness.close()
 	}
