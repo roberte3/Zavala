@@ -1,4 +1,4 @@
-# Handoff: where the behavior suite stands (2026-10-15, after LC-001, LC-002, LC-003, LC-006 and LC-009)
+# Handoff: where the behavior suite stands (2026-10-15, with lock (LC) finished)
 
 Read this first when resuming. Then `SPEC.md` (rules), `tasks/plan.md` (task status), `planning/behaviors/BEHAVIORS.md`
 (per-behavior status), and `planning/behaviors/HARNESS-NOTES.md` (harness lessons).
@@ -36,15 +36,15 @@ The upstream maintainer asked the user to fork and send pull requests.
 | LK (links) | 8 of 9 covered (LK-001, 002, 004, 009 L2 in `LinkEditorBehaviors.swift`; LK-005, 006, 007 L1 in `LinkBehaviors.swift`; LK-008 L3). LK-003 blocked (zavala:// clicks go to the installed app) |
 | BL (backlinks) | 4 of 5 covered (BL-001, 004, 005 L1 in `LinkBehaviors.swift`; BL-002 L2). BL-003 blocked like LK-003. BL-002's row said "under its tags"; the section is below the rows, row corrected |
 | IM (images) | 8 of 8 covered (IM-005, 007, 008 L1 in `ImageBehaviors.swift`; IM-001..004 L2 in `ImageEditorBehaviors.swift`; IM-006 L3). IM-001 starts where the system picker's result does; IM-004 undoes through the editor's undo manager, not the Cmd-Z key |
-| OQ | OQ-001/002 (L3) covered; OQ-003 open, OQ-004 blocked |
-| LC (lock) | 9 of 10 covered (all but LC-005, L2 in `LockBehaviors.swift`). LC-005 is blocked: it needs a clock seam |
-| Still uncovered | LC-005, PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043, OQ-003. Next in the agreed order: OQ, PR, SH |
+| OQ (Open Quickly) | OQ-001/002 covered (L3 flows); OQ-003 open (L2); OQ-004 blocked (the Mac shortcut always opens the one-field sheet) |
+| LC (lock) | **10 of 10 covered**, all L2 in `LockBehaviors.swift` |
+| Still uncovered | PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043, OQ-003. Next in the agreed order: OQ-003 (the only Open Quickly row left), then PR, SH |
 | SY (sync, P3) | 45 rows, inventory only; low priority |
 
-Latest runs (2026-10-15, after LC-006, on `behavior-suite-export` @ 8a5b3c37). L3 was **not** re-run (it needs the Mac to itself); the last L3 run was green.
-- **Mac L1**: 248 tests, all pass, 18 known issues. **Mac L2**: 123 tests, all pass, 2 known issues.
-- **iPad L1**: 248 tests, fails only PS-050/051/052 (the documented timeouts; they pass when run alone).
-- **iPad L2**: 123 tests, fails ED-252 and upstream's six `TypingUndoTests` (the iPad-only undo problem under Bugs). **ST-005 passed in both of today's runs**, as expected of a flake (see below).
+Latest runs (2026-10-15, after LC-005, on `behavior-suite-export` @ ebee56a0). L3 was **not** re-run (it needs the Mac to itself); the last L3 run was green.
+- **Mac L1**: 248 tests, all pass, 18 known issues. **Mac L2**: 124 tests, all pass, 2 known issues.
+- **iPad L1**: 248 tests, fails only PS-050 and PS-052 (the documented timeouts; which of PS-050/051/052 trip varies by run, and they pass when run alone).
+- **iPad L2**: 124 tests, fails ED-252, upstream's six `TypingUndoTests` (the iPad-only undo problem under Bugs), and **ST-005**, which flaked in the last of today's four runs and passed in the first three — as expected of a flake (see below).
 - The first attempt at the report couldn't run anything on iPad at all, because the user had just upgraded macOS and installed a new Xcode beta: the CoreSimulator service still running was the old Xcode's (`Framework version (1174.20) does not match existing job version (1166)`), and one later run died on `xcrun: error: unable to find utility "simctl"`. Any `xcrun simctl` call replaces the stale job and repairs it. After an Xcode or OS upgrade, run one `xcrun simctl list devices` before the suite. A "build failed or tests didn't run" line from `behavior-report.sh` is worth reading the log for before believing the suite is broken.
 - **ST-005 is a pre-existing iPad flake (spotted 2026-10-14), not caused by this work.** It failed 2 of 3 runs of its own suite with today's file *and* 2 of 3 with the file as it was before the ST-004 fix (checked out from `2022481f^` for the comparison), so the rewrite didn't cause it. The failing assertion is `on.moved && on.animated`: with animations on, the centering scroll is expected to animate, and the 600 ms watch on `collectionView.layer.animationKeys()` often sees nothing on iPad. It probably needs the same keyboard-aware treatment ST-004 got. Not fixed; nothing is wrapped in `withKnownIssue` for it, because it is a test-timing problem, not a Zavala bug.
 
@@ -73,7 +73,7 @@ real synchronizable items into the developer's iCloud keychain (Mac). Hence the 
 implementation under `TestHost.isActive`. No seam was needed for encryption: `Outline.encryptionServiceProvider`
 already exists and L1's `TestLockKeys` already uses it.
 
-**Covered** (`86019cfa`, `fd37f58d`, `6a2ee943`, `8a5b3c37`): everything but LC-005. **Found while writing them**, all recorded in BEHAVIORS.md:
+**Covered** (`86019cfa`, `fd37f58d`, `6a2ee943`, `8a5b3c37`, `ebee56a0`): all ten rows. **Found while writing them**, all recorded in BEHAVIORS.md:
 - LC-006's sentence was wrong about Share. Manage Sharing does check `isLocked`, but Share is validated on the
   editor alone, so an outline that was just locked is still offered for sharing (Add Lock leaves the session open),
   although Add Lock refuses one that is already shared. Row corrected, mismatch under quirks. `isCollaborating` is
@@ -102,9 +102,12 @@ already exists and L1's `TestLockKeys` already uses it.
   blocked on a clock seam, because `backgroundTimeoutInterval` and `backgroundEnteredDate` are private and a test
   would otherwise wait the real 8 minutes.
 
-**What LC-005, the one uncovered row, needs.** A clock seam: `backgroundTimeoutInterval` and `backgroundEnteredDate`
-are private in `LockSessionManager`, so a test would have to wait the real 8 minutes (3 on iPad) for the background
-timeout to close the sessions.
+**LC-005 took the fourth seam** (`3b6c8ecb`): `LockSessionManager.now`, what the background timeout is measured
+against, so a test moves the clock instead of waiting the real 8 minutes (3 on iPad). In the same file,
+`backgroundTimeoutInterval` and the two notification handlers stop being private — the test reads the interval rather
+than repeating it (the ST-012 mistake) and calls the handlers directly, because posting the real `UIApplication`
+background notifications would also reach `AppDelegate`, which suspends the account manager and so every account file
+and open document.
 `LockFixture` now answers a prompt three ways: `allowAuthentication()`, `refuseAuthentication()` (a failed match,
 `LockError.authenticationFailed`) and `cancelAuthentication()` (the Cancel button, `LAError(.userCancel)`); each
 returns the `ScriptedAuthenticator` so a test can count prompts. A refusing one is still the test host's default.
@@ -125,8 +128,9 @@ Finding from L3: Restore Defaults is enabled on a fresh install (ZB-015) in the 
 How the UI is reached: Settings is a SwiftUI form; scroll `settings.collectionViews.firstMatch` with `scroll(byDeltaX:deltaY:)` (the rest is only in the tree while visible). Alerts are `sheets` with buttons found by `title`. A sidebar tag expands with a click at the left end of its row. Open Quickly on Mac is a one-field sheet (`textFields["Open Quickly"]`). The find bar's fields are `find.searchField` and `find.replaceField`.
 
 ## Recommended next order (agreed in conversation)
-Done: export, search/replace, tags, numbering, zoom, history (HS), backlinks (BL), links (LK), images (IM), lock (LC) but for LC-005.
-Next: Open Quickly (OQ), print (PR), share (SH), mostly UI-level. Sync merge rules (SY-040s) last. For each area: read the code first, say which rows need a production change, then write tests.
+Done: export, search/replace, tags, numbering, zoom, history (HS), backlinks (BL), links (LK), images (IM), lock (LC, complete).
+Next: OQ-003, the one Open Quickly row left (L2; Done and Cancel are the iPad dialog's, so it is an iPad-shaped test),
+then print (PR) and share (SH), mostly UI-level. Sync merge rules (SY-040s) last. For each area: read the code first, say which rows need a production change, then write tests.
 
 ## Commits on `behavior-suite-export` (oldest first)
 e7b97a91 export (EX-001..007, 011..013, NM-004; ZB-017) · d3c3bba4 search and replace (SR-001..010, 012..014; ZB-018..021) · f785051b tags (TG-001..010, 012, 013; ZB-022) ·
@@ -136,7 +140,8 @@ d4ed7f1b the catalog/handoff/notes for those · 1813cb1d **the two lock seams (a
 922972b7 the handoff and HARNESS-NOTES section 11 ·
 603a85ee a handoff correction · fd37f58d lock tests (LC-001, 003, 009) · 20730004, e3e5d8b9 handoffs ·
 68ad74f1 **the Spotlight index seam (a production change)** · 6a2ee943 LC-002 · 6b8d8567 a handoff ·
-8a5b3c37 LC-006 · this handoff.
+8a5b3c37 LC-006 · 2174862b a handoff · 3b6c8ecb **the clock seam (a production change)** · ebee56a0 LC-005 ·
+this handoff.
 Of these, only 1813cb1d and 68ad74f1 changed production code. Earlier commits are on `behavior-suite`; see `git log`.
 
 ## GitHub state
@@ -145,8 +150,9 @@ Of these, only 1813cb1d and 68ad74f1 changed production code. Earlier commits ar
   They were cut before the persistence and settings work. Opening them is the user's call; each lands after the previous merges. `../pr-worktree` is a worktree on `tests-4-catalog-and-tools`.
 - A future PR must carry the SPEC persistence update and the persistence/settings tests, including the production seam in `Zavala/AppDefaults.swift`
   (`syncedStore`: iCloud-synced settings go through a protocol that the test host points at throwaway defaults; app behavior unchanged),
-  and now also the two lock seams (`LockSessionManager.authenticator`, `LockKeyManager.keyStore`) and the Spotlight one
-  (`DocumentIndexer.searchableIndex`): same shape, app behavior unchanged. Three seams in all.
+  and now also the lock seams (`LockSessionManager.authenticator`, `LockKeyManager.keyStore`, `LockSessionManager.now`
+  plus three things in `LockSessionManager` that stop being private) and the Spotlight one
+  (`DocumentIndexer.searchableIndex`): app behavior unchanged throughout. Four seams in all.
 - Upstream `main` was `894d169c` when ZB-013..016 were checked (2026-10-13).
 
 ## Bugs

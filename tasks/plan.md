@@ -85,7 +85,7 @@ Build the behavior inventory and its tests, one area at a time. The first slice 
 ### Phase 6: Persistence (P1b) and Phase 7: Settings (P2), done 2026-10-13/14
 - [x] Persistence plan added to SPEC (P1b); PS-001..052 written. 29 of 30 covered; PS-043 needs a seam. Found ZB-013, ZB-014 (unfiled).
 - [x] Settings: ST-001..009, 011..014, 016..018, 022, 024 covered (18 of 24). Found ZB-015, ZB-016 (unfiled). Open: ST-010, 019, 020, 021, 023, 025.
-- [ ] Remaining P2 areas, 2026-10-15: EX, SR, TG, NM, ZM, HS, BL, LK, IM covered or all but a few rows; LC 9 of 10 (only LC-005, blocked on a clock seam); OQ, PR, SH still open. Per-row status is in `planning/behaviors/BEHAVIORS.md`. P3: SY.
+- [ ] Remaining P2 areas, 2026-10-15: EX, SR, TG, NM, ZM, HS, BL, LK, IM covered or all but a few rows; LC complete (10 of 10, four seams); OQ down to OQ-003; PR, SH still open. Per-row status is in `planning/behaviors/BEHAVIORS.md`. P3: SY.
 - See `planning/HANDOFF.md` for the full current state, the recommended order, and the rules for resuming.
 
 ## Verification runs
