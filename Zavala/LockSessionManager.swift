@@ -77,19 +77,13 @@ final class LockSessionManager {
 
 	// MARK: - Authentication
 
+	/// Who answers a lock prompt. The app asks the device owner, through LocalAuthentication. A test host can't:
+	/// `evaluatePolicy` puts a real Touch ID or passcode dialog on screen and waits for a person, so the test host
+	/// starts with an authenticator that always refuses and a test installs one that answers the way it needs.
+	nonisolated(unsafe) static var authenticator: any LockAuthenticating = TestHost.isActive ? RefusingAuthenticator() : DeviceOwnerAuthenticator()
+
 	nonisolated func authenticate(reason: String) async throws {
-		let context = LAContext()
-		var error: NSError?
-		guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
-			throw LockError.authenticationFailed
-		}
-		let success = try await context.evaluatePolicy(
-			.deviceOwnerAuthentication,
-			localizedReason: reason
-		)
-		guard success else {
-			throw LockError.authenticationFailed
-		}
+		try await Self.authenticator.authenticate(reason: reason)
 	}
 
 	/// Unlock an outline: authenticate and mark as unlocked.
@@ -117,6 +111,40 @@ final class LockSessionManager {
 
 	@objc private func deviceDidLock() {
 		lockNow()
+	}
+
+}
+
+/// How the app asks for permission to lock, unlock, or remove a lock.
+protocol LockAuthenticating: Sendable {
+	func authenticate(reason: String) async throws
+}
+
+/// The real thing: the device owner's biometrics or passcode.
+struct DeviceOwnerAuthenticator: LockAuthenticating {
+
+	func authenticate(reason: String) async throws {
+		let context = LAContext()
+		var error: NSError?
+		guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+			throw LockError.authenticationFailed
+		}
+		let success = try await context.evaluatePolicy(
+			.deviceOwnerAuthentication,
+			localizedReason: reason
+		)
+		guard success else {
+			throw LockError.authenticationFailed
+		}
+	}
+
+}
+
+/// What the test host uses until a test says otherwise, so no run can stop on a system dialog.
+struct RefusingAuthenticator: LockAuthenticating {
+
+	func authenticate(reason: String) async throws {
+		throw LockError.authenticationFailed
 	}
 
 }
