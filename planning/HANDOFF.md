@@ -41,7 +41,7 @@ The upstream maintainer asked the user to fork and send pull requests.
 | Still uncovered | LC-001/002/003/005/006/009, PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043, OQ-003. Next in the agreed order: the rest of LC, then PR/SH |
 | SY (sync, P3) | 45 rows, inventory only; low priority |
 
-Latest runs (2026-10-14, end of the lock session, on `behavior-suite-export` @ 86019cfa). L3 was **not** re-run today (it needs the Mac to itself); the last L3 run was green.
+Latest runs (2026-10-14, end of the lock session, on `behavior-suite-export` @ 86019cfa, the last commit that touched code). L3 was **not** re-run today (it needs the Mac to itself); the last L3 run was green.
 - **Mac L1**: 248 tests, all pass, 18 known issues. **Mac L2**: 118 tests, all pass, 2 known issues.
 - **iPad L1**: 248 tests, fails only PS-050/051/052 (the documented timeouts; they pass when run alone).
 - **iPad L2**: 118 tests, fails ED-252, upstream's six `TypingUndoTests` (the iPad-only undo problem under Bugs) and **ST-005**.
@@ -109,8 +109,9 @@ mostly UI-level. Sync merge rules (SY-040s) last. For each area: read the code f
 e7b97a91 export (EX-001..007, 011..013, NM-004; ZB-017) · d3c3bba4 search and replace (SR-001..010, 012..014; ZB-018..021) · f785051b tags (TG-001..010, 012, 013; ZB-022) ·
 d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004) · the L3 flows · 8c1d0cd5 unwrap ZB-001..012 · 3db755c1 history (HS-001..005, 007) ·
 58d26ef8 HS-006 · e19bdb66 links, backlinks and images (LK, BL, IM) · 2022481f the iPad fixes for ST-004 and ST-012 ·
-d4ed7f1b the catalog/handoff/notes for those · 1813cb1d **the two lock seams (a production change)** · 86019cfa lock tests (LC-004, 007, 008, 010).
-None needed a production change. Earlier commits on `behavior-suite` are listed below.
+d4ed7f1b the catalog/handoff/notes for those · 1813cb1d **the two lock seams (a production change)** · 86019cfa lock tests (LC-004, 007, 008, 010) ·
+922972b7 this handoff and HARNESS-NOTES section 11.
+Of these, only 1813cb1d changed production code. Earlier commits are on `behavior-suite`; see `git log`.
 
 ## GitHub state
 - Fork: `roberte3/Zavala`. PR #336 (test infrastructure) merged upstream 2026-10-12.
