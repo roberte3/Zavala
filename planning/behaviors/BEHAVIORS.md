@@ -463,17 +463,18 @@ Measured on the text drawn in open editors (title, numbering, topic, note); the 
 
 ## LC: Lock
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| LC-001 | Add Lock asks the device to authenticate, then locks the outline: it's shown as locked and its content is hidden until unlocked | L2 | uncovered |
-| LC-002 | Locking removes the outline from the Spotlight index; Remove Lock puts it back **(?)** (encrypted storage itself is out of scope) | L1 | uncovered |
-| LC-003 | Opening a locked outline asks for authentication; after unlocking, the outline stays open until locked again | L2 | uncovered |
-| LC-004 | Lock Now re-locks every unlocked outline; it's only available when at least one is unlocked | L2 | uncovered |
-| LC-005 | Outlines lock themselves after the app has been in the background for 8 minutes on Mac (3 on iPad), and whenever the device locks | L2 | uncovered |
-| LC-006 | Add Lock is unavailable while the outline is shared; Share and Manage Sharing are unavailable while locked | L2 | uncovered |
-| LC-007 | Shortcuts and Siri actions refuse locked outlines and leave them out of results | L1 | uncovered |
-| LC-008 | Remove Lock is available only while the outline is unlocked | L2 | uncovered |
-| LC-009 | Authentication cancelled or failed leaves the outline as it was and shows an error | L2 | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| LC-001 | Add Lock asks the device to authenticate, then locks the outline: it's shown as locked and its content is hidden until unlocked | L2 | | uncovered |
+| LC-002 | Locking removes the outline from the Spotlight index; Remove Lock puts it back **(?)** (encrypted storage itself is out of scope) | L1 | | uncovered |
+| LC-003 | Opening a locked outline asks for authentication; after unlocking, the outline stays open until locked again | L2 | | uncovered |
+| LC-004 | Lock Now re-locks the selected outlines whose lock session is open and leaves the others open (the menu name suggests all of them; see quirks); it's unavailable when no selected outline has an open session | L2 | LockBehaviors/lc004() | covered · verified 2026-10-14 |
+| LC-005 | Outlines lock themselves after the app has been in the background for 8 minutes on Mac (3 on iPad) | L2 | | uncovered · blocked: `backgroundTimeoutInterval` and the date it compares against are private, so a test would have to wait the real 8 minutes; needs a clock seam. The device-lock half of this sentence is now LC-010 |
+| LC-006 | Add Lock is unavailable while the outline is shared; Share and Manage Sharing are unavailable while locked | L2 | | uncovered |
+| LC-007 | Shortcuts and Siri actions refuse locked outlines and leave them out of results | L2 | LockBehaviors/lc007() | covered · verified 2026-10-14 · was listed as L1; the filtering is in the app's AppIntents, not VinOutlineKit |
+| LC-008 | Remove Lock is offered only for a locked outline; in a separate editor window it also needs the lock session to be open, which the main window doesn't ask for (see quirks). The row used to say "only while the outline is unlocked", which is what the editor window does, not the main window | L2 | LockBehaviors/lc008() | covered · verified 2026-10-14 |
+| LC-009 | Authentication cancelled or failed leaves the outline as it was and shows an error | L2 | | uncovered |
+| LC-010 | Every open lock session closes when the device locks (the app stops being able to read protected data) | L2 | LockBehaviors/lc010() | covered · verified 2026-10-14 |
 
 ## PR: Print
 
@@ -696,5 +697,7 @@ Current behaviors that look unintended. They're recorded so the fork can decide 
 - Pasting copied rows while editing a row's text inserts them as Markdown text in that row ("Alpha * Bravo / * B1") instead of as rows: the text view handles Paste before the editor does. Checked with a throwaway test, not covered by one.
 - Pasting text into a row adds a space on each side of it (the system's smart paste, ED-173).
 - When something else replaces an outline's file while the outline has unsaved edits, the incoming change is ignored and the user's version ends up on disk over it, so the other writer's change is lost without a message (PS-051). This is last-writer-wins and may be intended. Zavala's own files live in the app group container (`Accounts/local`), shared with its extensions, and sync goes through CloudKit, so which real writers can hit this is a question for the maintainer; the test replaces the file under file coordination as any other process would. A partly written incoming file is ignored, but it stays on disk until the next edit, so quitting right then leaves an unreadable file (see ZB-013).
+- Lock Now acts on the outlines selected in the documents list, not on every outline whose lock session is open (`MainCoordinator.lockNow` passes `selectedOutlines`), although the menu name reads as "lock everything now". The automatic paths (device lock, background timeout) do lock all of them (LC-004, LC-010).
+- The main window and a separate editor window disagree about Remove Lock: `MainSplitViewController` offers it for any locked outline, `EditorContainerViewController` only while the lock session is open. Both then ask for authentication, so nothing unsafe follows from it (LC-008).
 - OPML import ignores `<expansionState>`: it's applied before the rows exist (`Account.importOPML`), so every imported row opens expanded.
 
