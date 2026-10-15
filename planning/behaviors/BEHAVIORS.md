@@ -458,7 +458,7 @@ Measured on the text drawn in open editors (title, numbering, topic, note); the 
 |---|---|---|---|---|
 | OQ-001 | On Mac, Open Quickly (Shift-Cmd-O) is a one-field sheet with inline completion: the typed text goes to the matching outline, and text that matches nothing opens nothing and leaves the dialog open. Locked outlines being left out is not tested | L3 | UIFlows/openQuicklyFilters() | covered · verified 2026-10-14 |
 | OQ-002 | Return opens the matching outline and closes the dialog; Escape closes it with no change. (The Done and Cancel buttons are on iPad) | L3 | UIFlows/openQuicklyClose() | covered · verified 2026-10-14 |
-| OQ-003 | Done is disabled until the typed text matches at least one result | L2 | — | uncovered |
+| OQ-003 | Done is disabled until the typed text matches at least one result, and goes back to disabled when the text stops matching. Done belongs to the dialog shown off the Mac: the Mac sheet has no buttons (OQ-001) and the Mac window's Open button follows the selection instead (OQ-004). It's updated on the field's typing-stopped pause, not on each keystroke | L2 | OpenQuicklyBehaviors/oq003() | covered · verified 2026-10-15 |
 | OQ-004 | On Mac, the dialog shows a collection list beside the documents, and remembers the last collection | L3 **(?)** | — blocked: the Mac shortcut opens the one-field sheet; the window with a collection list is only reached with no main window in the responder chain | uncovered |
 
 ## LC: Lock
