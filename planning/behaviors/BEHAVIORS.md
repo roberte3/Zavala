@@ -382,38 +382,38 @@ The tests use the account's tag calls (`createTag`, `renameTag`, `deleteTag`, `f
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| LK-001 | Copy Row Link puts the current row's Zavala link (`zavala://…`) on the pasteboard; it is the first selected row when several are selected | L2 | — | uncovered |
-| LK-002 | Copy Document Link puts the document's link on the pasteboard | L2 | — | uncovered |
+| LK-001 | Copy Row Link puts the current row's Zavala link (`zavala://…`) on the pasteboard; it is the first selected row when several are selected | L2 | LinkEditorBehaviors/lk001() | covered · verified 2026-10-14 |
+| LK-002 | Copy Document Link puts the document's link on the pasteboard | L2 | LinkEditorBehaviors/lk002() | covered · verified 2026-10-14 |
 | LK-003 | Opening a Zavala link to a document opens that document; for a row link, it also shows the row **(?)** | L3 | — blocked: a link click goes through macOS, which gives zavala:// links to the installed Zavala.app, not the test build (needs a seam) | uncovered |
-| LK-004 | Edit Link on selected text (or the link under the cursor) opens a dialog with the link and text; saving sets the link on the text; removing the link leaves the text | L2 | — | uncovered |
-| LK-005 | With "create links automatically" on, URLs and similar data typed or pasted in a row become links; with it off they stay plain text. Each outline has its own setting (Get Info) | L1 | — | uncovered |
-| LK-006 | With "change link titles" on, a link whose text is its URL is replaced by the page's title after a fetch; links with other text are left alone; with it off, nothing is fetched | L1 | — | uncovered |
-| LK-007 | Following a link to a Zavala document adds it to this outline's document links; removing the link (text deleted or link cleared) removes it, whether in a topic or a note | L1 | — | uncovered |
+| LK-004 | Edit Link on selected text (or the link under the cursor) opens a dialog with the link and text; saving sets the link on the text; removing the link leaves the text | L2 | LinkEditorBehaviors/lk004() | covered · verified 2026-10-14 |
+| LK-005 | With "create links automatically" on, URLs and similar data typed or pasted in a row become links; with it off they stay plain text. Each outline has its own setting (Get Info) | L1 | LinkBehaviors/lk005() | covered · verified 2026-10-14 |
+| LK-006 | With "change link titles" on, a link whose text is its URL is replaced by the page's title after a fetch; links with other text are left alone; with it off, nothing is fetched | L1 | LinkBehaviors/lk006() | covered · verified 2026-10-14 |
+| LK-007 | Following a link to a Zavala document adds it to this outline's document links; removing the link (text deleted or link cleared) removes it, whether in a topic or a note | L1 | LinkBehaviors/lk007() | covered · verified 2026-10-14 |
 | LK-008 | Get Info shows the outline's own settings; changing the numbering style, a link switch, and the owner name and pressing Done applies to that outline only, and a new outline still has the defaults (the L1 side, the model, is not covered) | L3 | UIFlows/getInfo() | covered · verified 2026-10-14 |
-| LK-009 | A link inside a row survives indent, move, and duplicate; undo of the text edit restores the link **(?)** | L2 | — | uncovered |
+| LK-009 | A link inside a row survives indent, move, and duplicate; undo of the text edit restores the link **(?)** | L2 | LinkEditorBehaviors/lk009() | covered · verified 2026-10-14 |
 
 ## BL: Backlinks
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| BL-001 | When outline A links to outline B, B lists A as a backlink; removing the last link to B removes it | L1 | — | uncovered |
-| BL-002 | An outline's backlinks section appears under its tags when it has any and disappears when it has none | L2 | — | uncovered |
+| BL-001 | When outline A links to outline B, B lists A as a backlink; removing the last link to B removes it | L1 | LinkBehaviors/bl001() | covered · verified 2026-10-14 |
+| BL-002 | An outline's backlinks section appears below its rows when it has any, as one item, and disappears when it has none (this row said "under its tags" before; the section is last) | L2 | LinkEditorBehaviors/bl002() | covered · verified 2026-10-14 |
 | BL-003 | Clicking a backlink opens the linking document | L2 / L3 | — blocked: same as LK-003 (the click opens a zavala:// link through macOS) | uncovered |
-| BL-004 | Deleting an outline removes its backlinks from the outlines it linked to | L1 | — | uncovered |
-| BL-005 | Duplicating an outline links the copy to the same documents (and registers backlinks on them) | L1 | — | uncovered |
+| BL-004 | Deleting an outline removes its backlinks from the outlines it linked to | L1 | LinkBehaviors/bl004() | covered · verified 2026-10-14 |
+| BL-005 | Duplicating an outline links the copy to the same documents (and registers backlinks on them) | L1 | LinkBehaviors/bl005() | covered · verified 2026-10-14 |
 
 ## IM: Images in rows
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| IM-001 | Insert Image adds one image to the current row (topic or note) at the cursor; it appears in the text and stays there after reopening | L2 | — | uncovered |
-| IM-002 | An image keeps its position in the text when text before it is edited | L2 | — | uncovered |
-| IM-003 | Deleting an image's attachment character removes the image | L2 | — | uncovered |
-| IM-004 | Undo/redo of inserting or deleting an image restores it at the same place | L2 | — | uncovered |
-| IM-005 | Duplicating, copying, or pasting a row carries its images to the new row | L1 | — | uncovered |
+| IM-001 | Insert Image adds one image to the current row (topic or note) at the cursor; it appears in the text and stays there after reopening. The test starts where the system picker's result does (the text view replaces the selection with the picture); the picker itself is not tested | L2 | ImageEditorBehaviors/im001() | covered · verified 2026-10-14 |
+| IM-002 | An image keeps its position in the text when text before it is edited | L2 | ImageEditorBehaviors/im002() | covered · verified 2026-10-14 |
+| IM-003 | Deleting an image's attachment character removes the image | L2 | ImageEditorBehaviors/im003() | covered · verified 2026-10-14 |
+| IM-004 | Undo/redo of inserting or deleting an image restores it at the same place (the test undoes through the editor's undo manager, where outline text changes are recorded, not through the Cmd-Z key press) | L2 | ImageEditorBehaviors/im004() | covered · verified 2026-10-14 |
+| IM-005 | Duplicating, copying, or pasting a row carries its images to the new row | L1 | ImageBehaviors/im005() | covered · verified 2026-10-14 |
 | IM-006 | Clicking an image opens it in its own viewer window on the Mac (a full-screen view on iPad) with a share button; closing the window returns to the outline as it was. The test pastes the image, since Insert Image asks for a file in a system dialog | L3 | UIFlows/imageViewer() | covered · verified 2026-10-14 |
-| IM-007 | An imported OPML/Markdown with images attaches them to their rows | L1 | — | uncovered |
-| IM-008 | A row's images in the topic and in the note are kept apart | L1 | — | uncovered |
+| IM-007 | An imported OPML/Markdown with images attaches them to their rows | L1 | ImageBehaviors/im007() | covered · verified 2026-10-14 |
+| IM-008 | A row's images in the topic and in the note are kept apart | L1 | ImageBehaviors/im008() | covered · verified 2026-10-14 |
 
 ## NM: Numbering
 

@@ -110,10 +110,19 @@ final class HistoryHarness {
 	}
 
 	func close() async {
+		// Leave nothing focused: a text view left first responder in a hidden window would keep the keyboard from
+		// the next test's editor on iPad.
+		split.editorViewController?.open(nil, saveCurrentOutline: false)
+		UIResponder.currentFirstResponder?.resignFirstResponder()
 		if ownsDocuments {
 			for document in documents {
 				account.deleteDocument(document)
 			}
+		}
+		// The three lists and the split view listen for account changes; once this test is over they must not react
+		// to the documents other tests create.
+		for controller in [split, collections, documentsList, split.editorViewController].compactMap({ $0 }) {
+			NotificationCenter.default.removeObserver(controller)
 		}
 		window.isHidden = true
 		window.rootViewController = nil
@@ -217,11 +226,12 @@ struct HistoryBehaviors {
 		#expect(h.backTitles.first == "HS4 11")
 		#expect(h.backTitles.last == "HS4 02", "The two oldest, 00 and 01, were dropped.")
 
-		for title in titles.dropLast().reversed().prefix(10) {
-			try await h.goBack(to: title)
-		}
-		#expect(h.shownTitle == "HS4 02")
+		// The oldest entry on the Back menu is the tenth: choosing it goes straight there.
+		h.split.goBackward(try #require(h.split.editorViewController), to: 9)
+		try await h.waitUntil("the oldest Back entry is shown") { h.shownTitle == "HS4 02" }
+		await h.settle()
 		#expect(!h.canGoBack)
+		#expect(h.forwardTitles.count == 10, "Everything it skipped is on the Forward stack.")
 		await h.close()
 	}
 

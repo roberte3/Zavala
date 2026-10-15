@@ -32,7 +32,11 @@ The upstream maintainer asked the user to fork and send pull requests.
 | NM (numbering) | 6 of 9 covered (NM-001, 004, 006..009). Open: NM-002, NM-003, NM-005 (L2) |
 | ZM (text zoom) | 4 of 4 covered (L2) |
 | HS (history) | 7 of 7 covered (L2 in `HistoryBehaviors.swift`, each test builds its own main window with `HistoryHarness`). HS-006 hands the window's saved state (`stateRestorationActivity.userInfo`, round-tripped through a property list) to a second window via `handle(_:)`; that macOS returns it at relaunch is not tested (the test host clears its settings) |
-| OQ, IM, LK (partly) | OQ-001/002 (L3), IM-006 (L3), LK-008 (L3) covered. The rest of LK, BL, IM, LC, OQ, PR, SH are uncovered. Next in the agreed order: BL/LK/IM, then LC/PR/SH |
+| LK (links) | 8 of 9 covered (LK-001, 002, 004, 009 L2 in `LinkEditorBehaviors.swift`; LK-005, 006, 007 L1 in `LinkBehaviors.swift`; LK-008 L3). LK-003 blocked (zavala:// clicks go to the installed app) |
+| BL (backlinks) | 4 of 5 covered (BL-001, 004, 005 L1 in `LinkBehaviors.swift`; BL-002 L2). BL-003 blocked like LK-003. BL-002's row said "under its tags"; the section is below the rows, row corrected |
+| IM (images) | 8 of 8 covered (IM-005, 007, 008 L1 in `ImageBehaviors.swift`; IM-001..004 L2 in `ImageEditorBehaviors.swift`; IM-006 L3). IM-001 starts where the system picker's result does; IM-004 undoes through the editor's undo manager, not the Cmd-Z key |
+| OQ | OQ-001/002 (L3) covered; OQ-003 open, OQ-004 blocked |
+| Still uncovered | LC (9), PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043, OQ-003. Next in the agreed order: LC/PR/SH |
 | SY (sync, P3) | 45 rows, inventory only; low priority |
 
 Latest full run (2026-10-14, `tools/behavior-report.sh --with-l3`, `behavior-suite-export`): **not all green.**
@@ -88,6 +92,8 @@ tools/behavior-report.sh          # default layers on Mac and iPad; --with-l3 ad
 Never `swift test` (it fails compiling a dependency); use xcodebuild with the project scheme. `-only-testing:` takes a suite name; a wrong one runs zero tests and still says "passed".
 
 ## Technique notes worth remembering
+- L1 link tests change row text through `TextChangedCommand` (`updateRowStrings` is private); a row that holds a picture has U+FFFC in its topic, so `row(titled:)` no longer finds it: keep the `Row` and look it up by id. LK-006 serves a page from an in-process `NWListener` (`TitleServer`, 127.0.0.1) so the title fetch is real without the internet.
+- iPad L2 trap: too much editor focus churn in one test poisons the simulator's keyboard for every later test (everything after reports "No row text has keyboard focus"). HS-004 going Back ten times did it; it now jumps with `goBackward(_, to: 9)`. If a new test makes later suites fail on iPad only, bisect with `-skip-testing:` on a full run (partial runs did not reproduce it).
 - History tests (L2): build `MainSplitViewController` + `CollectionsViewController` + `DocumentsViewController` + `EditorViewController` in a new window as `SceneDelegate` does, then call `split.startUp()` (it creates the collections data source; without it the app crashes on a nil data source). Open documents with `documentsList.openDocument(doc, animated: true)` like a click: with `animated: false` the split view clears its last pin, which changes how duplicate clicks are handled. Back/Forward are read through `canPerformAction(.goBackwardOne…)` and `editorViewControllerGoBackwardStack`; the recent list through `UIApplication.shared.shortcutItems` (reversed).
 - L1 helpers: `reopen`, `dropFromMemory`, `savedContents(of:)`, `restart(accountManager)`, lock/external-change helpers in `VinOutlineKitTests/Support/VOKTestCase+*.swift`.
 - L2: `EditorHarness.open(dsl)`, `rowCell(_:)`, `resizeWindow(width:)`, `waitUntil`; alerts are tapped by running the `UIAlertAction` handler via KVC (`SettingsEditorEffectBehaviors.tap`).

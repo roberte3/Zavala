@@ -389,7 +389,7 @@ final class EditorHarness {
 		}
 	}
 
-	private var focusedTextView: UITextView? {
+	var focusedTextView: UITextView? {
 		firstSubview(of: UITextView.self, where: { $0.isFirstResponder })
 	}
 
