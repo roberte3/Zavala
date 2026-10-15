@@ -2,7 +2,7 @@
 //  LockBehaviors.swift
 //  ZavalaTests
 //
-//  LC-001, 002, 003, 004, 007, 008, 009, 010.
+//  LC-001, 002, 003, 004, 006, 007, 008, 009, 010.
 //  Outlines are locked through `LockFixture`, which stands in for the keychain, except in LC-001, which drives
 //  Add Lock itself; a lock session is opened the way the Unlock button does, through
 //  `LockSessionManager.unlockOutline`, with the prompt answered by a scripted authenticator.
@@ -10,6 +10,7 @@
 //
 
 import AppIntents
+import CloudKit
 import CoreSpotlight
 import Foundation
 import LocalAuthentication
@@ -200,6 +201,50 @@ struct LockBehaviors {
 		#expect(!LockSessionManager.shared.isUnlocked(a.id), "the selected outline should be locked again")
 		#expect(LockSessionManager.shared.isUnlocked(b.id), "an outline that wasn't selected should keep its session")
 		#expect(!harness.split.canPerformAction(.lockNow, withSender: nil), "nothing selected has an open session any more")
+
+		await harness.close()
+	}
+
+	@Test("LC-006 Add Lock is unavailable while the outline is shared, and Manage Sharing while it's locked; Share itself isn't gated on the lock")
+	func lc006() async throws {
+		LockFixture.reset()
+		defer { LockFixture.reset() }
+
+		let harness = try await MainWindowHarness.open(["LC6 Shared", "LC6 Locked"])
+		let shared = try #require(harness.document("LC6 Shared").outline)
+		try await harness.open("LC6 Shared")
+
+		#expect(harness.split.canPerformAction(.addLock, withSender: nil), "an outline that isn't shared can be locked")
+		#expect(!harness.split.canPerformAction(.manageSharing, withSender: nil), "and has no sharing to manage")
+
+		// Sharing an outline is holding a CKShare for it; the record is built here rather than fetched, since
+		// `isCollaborating` only asks whether there is one.
+		let zoneID = CKRecordZone.ID(zoneName: "LC6", ownerName: CKCurrentUserDefaultName)
+		let rootRecord = CKRecord(recordType: "Outline", recordID: CKRecord.ID(recordName: shared.id.description, zoneID: zoneID))
+		shared.cloudKitShareRecord = CKShare(rootRecord: rootRecord)
+		await harness.settle()
+		#expect(shared.isCollaborating, "the outline should now count as shared")
+		#expect(!harness.split.canPerformAction(.addLock, withSender: nil), "a shared outline can't be locked")
+		#expect(harness.split.canPerformAction(.manageSharing, withSender: nil), "a shared outline's sharing can be managed")
+
+		try await LockFixture.lock(shared)
+		await harness.settle()
+		#expect(!harness.split.canPerformAction(.manageSharing, withSender: nil), "a locked outline's sharing can't be managed")
+
+		// Share itself is validated on the editor alone, not on the lock: Add Lock opens the lock session, so the
+		// outline it just locked is still offered for sharing.
+		try await harness.open("LC6 Locked")
+		let locked = try #require(harness.document("LC6 Locked").outline)
+		LockFixture.allowAuthentication()
+		harness.split.addLock(nil)
+		try await harness.waitUntil("the outline is locked") { locked.isLocked == true }
+		await harness.settle()
+		#expect(harness.split.canPerformAction(.share, withSender: nil), "Share is still offered right after Add Lock")
+
+		// It goes only when the locked screen hides the outline.
+		harness.split.lockNow(nil)
+		await harness.settle()
+		#expect(!harness.split.canPerformAction(.share, withSender: nil), "with the locked screen up, Share goes too")
 
 		await harness.close()
 	}
