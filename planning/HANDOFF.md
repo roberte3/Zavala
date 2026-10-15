@@ -3,10 +3,21 @@
 Read this first when resuming. Then `SPEC.md` (rules), `tasks/plan.md` (task status), `planning/behaviors/BEHAVIORS.md`
 (per-behavior status), and `planning/behaviors/HARNESS-NOTES.md` (harness lessons).
 
+## What happened on 2026-10-15 (this session)
+- **Lock (LC) is finished**: LC-001, 002, 003, 005, 006 and 009 were added to the four already covered. Four of their
+  sentences were wrong and are corrected; see the Lock section.
+- **Two production seams were added**, both named below: `DocumentIndexer.searchableIndex` (`68ad74f1`) and
+  `LockSessionManager.now` (`3b6c8ecb`). The first also stopped the whole suite writing into the user's real
+  Spotlight index, which it had been doing all along.
+- **OQ-003** covered, leaving Open Quickly at 3 of 4 (OQ-004 stays blocked).
+- **A private iPad simulator** now exists for this session's runs, and the keyboard poisoning recurred once and was
+  investigated but not solved. Both are written up below; read them before trusting or distrusting an iPad run.
+- Next: print (PR) and share (SH).
+
 ## What this is
 A behavior test suite for Zavala (upstream `vincode-io/Zavala`), to act as a safety net for the user's
 Embark-on-Mac fork. Work is on local branches in `/Users/roberte3/Developer/Zavala-opensource/Zavala`. `behavior-suite` is the base. The export work (EX, SR, TG, NM, ZM) was merged back,
-so `behavior-suite` and `behavior-suite-export` now point at the same commit; HS, LK, BL, IM and the iPad settings fixes landed on top. Nothing is pushed.
+so `behavior-suite` and `behavior-suite-export` now point at the same commit; HS, LK, BL, IM, the iPad settings fixes, all of lock (LC) and OQ-003 landed on top. Nothing is pushed.
 `/Users/roberte3/Developer/Zavala-opensource/export-worktree` is a worktree on `behavior-suite-export`.
 The upstream maintainer asked the user to fork and send pull requests.
 
@@ -41,10 +52,11 @@ The upstream maintainer asked the user to fork and send pull requests.
 | Still uncovered | PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043. Next in the agreed order: print (PR), then share (SH) |
 | SY (sync, P3) | 45 rows, inventory only; low priority |
 
-Latest runs (2026-10-15, after OQ-003, on `behavior-suite-export` @ fa7057e3). L3 was **not** re-run (it needs the Mac to itself); the last L3 run was green.
+Latest runs (2026-10-15, after OQ-003, on `behavior-suite-export` @ fa7057e3). L3 was **not** re-run (it needs the Mac to itself); the last L3 run was green. The iPad numbers below are from the private simulator, which measured the same as the shared one.
 - **Mac L1**: 248 tests, all pass, 18 known issues. **Mac L2**: 125 tests, all pass, 2 known issues.
-- **iPad L1**: 248 tests, fails only PS-050 and PS-052 (the documented timeouts; which of PS-050/051/052 trip varies by run, and they pass when run alone).
-- **iPad L2**: 125 tests, fails ED-252, upstream's six `TypingUndoTests` (the iPad-only undo problem under Bugs), and **ST-005**, which flaked in the last of today's four runs and passed in the first three — as expected of a flake (see below).
+- **iPad L1**: 248 tests, 22 issues (18 of them known) — PS-050, PS-051 and PS-052, the documented timeouts. Which of the three trip varies by run, and they pass when run alone.
+- **iPad L2**: 125 tests, 15 issues (2 known) — ED-252 and upstream's six `TypingUndoTests` (the iPad-only undo problem under Bugs).
+- **ST-005** flaked in one of the day's six runs and passed in the other five — as expected of a flake (see below).
 - The first attempt at the report couldn't run anything on iPad at all, because the user had just upgraded macOS and installed a new Xcode beta: the CoreSimulator service still running was the old Xcode's (`Framework version (1174.20) does not match existing job version (1166)`), and one later run died on `xcrun: error: unable to find utility "simctl"`. Any `xcrun simctl` call replaces the stale job and repairs it. After an Xcode or OS upgrade, run one `xcrun simctl list devices` before the suite. A "build failed or tests didn't run" line from `behavior-report.sh` is worth reading the log for before believing the suite is broken.
 - **The iPad keyboard poisoning came back once on 2026-10-15, and is still unexplained.** One full report had iPad L2
   at 93 issues instead of the usual 15; Mac was clean. The failures were the documented kind (`focusedTextView`,
@@ -63,7 +75,7 @@ Both were wrong expectations in the tests; **upstream's code is correct on both 
 - ST-012 hardcoded the Mac font sizes (its comment said the tests only ran on the Mac). `OutlineFontDefaults.defaults` ships smaller sizes on Mac than on iOS, so the test now reads the expectation from the same `#if targetEnvironment(macCatalyst) || canImport(AppKit)`.
 - ST-004 assumed there is no software keyboard. On iPad one appears when a row takes focus (384 pt of a 700 pt editor), so the rows the test called "low but visible" were under it and Normal was right to scroll, and the editor centers the typing line in the uncovered part while the test measured against the whole view (~190 pt out against a 30 pt tolerance). The test now tracks the keyboard height and measures against `visibleSize.height - keyboardHeight`, asserts Normal leaves the offset unchanged rather than at 0, and no longer sets `contentOffset` by hand (on iPad that fought the keyboard's own scrolling). It also now checks the cursor is actually visible in the Normal case. Mutation checks still say KILLED for both rows; both pass on Mac and iPad. Lessons are in HARNESS-NOTES.md section 10.
 
-### Lock (LC), started 2026-10-14
+### Lock (LC), 2026-10-14 and 10-15 — complete
 Read the lock code first, as agreed. It is `Zavala/LockSessionManager.swift` (session state and `authenticate()`),
 `Zavala/LockKeyManager.swift` (one AES key per outline in the **iCloud** keychain, `kSecAttrSynchronizable: true`),
 and the `addLock`/`removeLock`/`lockNow` commands in `MainCoordinator.swift:385-455`. `Outline.isLocked` is a plain
@@ -83,36 +95,38 @@ real synchronizable items into the developer's iCloud keychain (Mac). Hence the 
 implementation under `TestHost.isActive`. No seam was needed for encryption: `Outline.encryptionServiceProvider`
 already exists and L1's `TestLockKeys` already uses it.
 
-**Covered** (`86019cfa`, `fd37f58d`, `6a2ee943`, `8a5b3c37`, `ebee56a0`): all ten rows. **Found while writing them**, all recorded in BEHAVIORS.md:
-- LC-006's sentence was wrong about Share. Manage Sharing does check `isLocked`, but Share is validated on the
-  editor alone, so an outline that was just locked is still offered for sharing (Add Lock leaves the session open),
-  although Add Lock refuses one that is already shared. Row corrected, mismatch under quirks. `isCollaborating` is
-  only `cloudKitShareRecord != nil` and that property is settable, so this needed no CloudKit and no seam.
-- LC-002 was listed as L1 but indexing lives in `DocumentIndexer` in the app target, not VinOutlineKit. Now L2,
+**Covered** (`86019cfa`, `fd37f58d`, `6a2ee943`, `8a5b3c37`, `ebee56a0`): all ten rows. Four row sentences turned out
+to be wrong and three rows were mis-layered or mis-split. Every correction is in BEHAVIORS.md, with the mismatches
+under quirks:
+- **LC-001** said a locked outline's content is hidden until unlocked. Add Lock ends with `markUnlocked`, so it opens
+  the lock session it just created: what it locks stays readable until something closes that session.
+- **LC-003** said opening a locked outline asks for authentication. It doesn't — it puts `EditorLockedOutlineView` in
+  place of the rows, and that screen's Unlock button is what asks. The test proves it by installing an allowing
+  authenticator *before* opening and finding the prompt count still zero.
+- **LC-004** read as "lock everything now", but Lock Now passes `selectedOutlines`, so it re-locks only the selected
+  outlines. The automatic paths (device lock, background timeout) do close every session.
+- **LC-006** said Share is unavailable while locked. Manage Sharing is; Share is validated on the editor alone, so an
+  outline that was just locked is still offered for sharing, although Add Lock refuses one that is already shared.
+- **LC-008**: the main window and a separate editor window disagree. `MainSplitViewController` offers Remove Lock for
+  any locked outline; `EditorContainerViewController` also requires the lock session to be open. Both authenticate
+  afterwards, so nothing unsafe follows. Both are asserted.
+- **LC-002** was listed as L1, but indexing lives in `DocumentIndexer` in the app target, not VinOutlineKit. Now L2,
   and its **(?)** is gone: the code does what the sentence says in both directions.
-- LC-001's sentence was wrong. Add Lock ends with `markUnlocked`, so it opens the lock session it just created:
-  the outline it locks stays readable until something closes that session. Row corrected, mismatch under quirks.
-- LC-003's sentence was wrong too. Opening a locked outline doesn't ask for anything; it puts
-  `EditorLockedOutlineView` in place of the rows, and that screen's Unlock button is what asks. The test proves it
-  by installing an allowing authenticator *before* opening and finding the prompt count still zero.
+- **LC-007** was listed as L1, but the filtering lives in the app's AppIntents. Now L2.
+- **LC-005** was split: the device-lock half became **LC-010**. LC-005 keeps the background timeout, and took the
+  clock seam described below.
+
+**Techniques worth keeping:**
 - The Unlock button can't be pressed from a unit test (`EditorLockedOutlineView.authenticate()` is private SwiftUI
-  state), so LC-003 calls `LockSessionManager.unlockOutline`, which is the only thing the button does, and LC-009
+  state), so LC-003 calls `LockSessionManager.unlockOutline`, which is the only thing that button does, and LC-009
   asserts a refused unlock on the thrown error rather than on the message the view shows. Add Lock and Remove Lock
   failures are read from the real `UIAlertController` on `split.presentedViewController`.
-- Two "locked" screens are easy to confuse: `showLockedView` (the SwiftUI screen above) and
+- Two "locked" screens are easy to confuse: `showLockedView` (the SwiftUI screen with the Unlock button) and
   `showLockedContentScreen` (the privacy overlay for backgrounding). Content-hiding rows read `isShowingLockedView`.
+- `isCollaborating` is only `cloudKitShareRecord != nil`, and that property is public and settable: a `CKShare`
+  built in the test makes an outline count as shared, so LC-006 needed no CloudKit and no seam.
 
-- LC-004's sentence was wrong. Lock Now passes `selectedOutlines`, so it re-locks the selected outlines, not every
-  open session, although the menu name reads as "lock everything now". Row corrected, mismatch under quirks.
-- LC-007 was listed as L1 but the filtering lives in the app's AppIntents, not VinOutlineKit. Now L2.
-- LC-008: the main window and a separate editor window disagree. `MainSplitViewController` offers Remove Lock for any
-  locked outline; `EditorContainerViewController` also requires the lock session to be open. Both authenticate
-  afterwards, so nothing unsafe follows. Both are asserted; the difference is under quirks.
-- LC-005 was split: the device-lock half is now **LC-010** (covered); LC-005 keeps the background timeout and is
-  blocked on a clock seam, because `backgroundTimeoutInterval` and `backgroundEnteredDate` are private and a test
-  would otherwise wait the real 8 minutes.
-
-**LC-005 took the fourth seam** (`3b6c8ecb`): `LockSessionManager.now`, what the background timeout is measured
+**LC-005 needed a clock seam** (`3b6c8ecb`, a production change): `LockSessionManager.now`, what the background timeout is measured
 against, so a test moves the clock instead of waiting the real 8 minutes (3 on iPad). In the same file,
 `backgroundTimeoutInterval` and the two notification handlers stop being private — the test reads the interval rather
 than repeating it (the ST-012 mistake) and calls the handlers directly, because posting the real `UIApplication`
@@ -151,8 +165,8 @@ d4ed7f1b the catalog/handoff/notes for those · 1813cb1d **the two lock seams (a
 603a85ee a handoff correction · fd37f58d lock tests (LC-001, 003, 009) · 20730004, e3e5d8b9 handoffs ·
 68ad74f1 **the Spotlight index seam (a production change)** · 6a2ee943 LC-002 · 6b8d8567 a handoff ·
 8a5b3c37 LC-006 · 2174862b a handoff · 3b6c8ecb **the clock seam (a production change)** · ebee56a0 LC-005 · 2e32844a a handoff ·
-fa7057e3 OQ-003 · this handoff.
-Of these, only 1813cb1d and 68ad74f1 changed production code. Earlier commits are on `behavior-suite`; see `git log`.
+fa7057e3 OQ-003 · b7f7cbd8 a handoff · 845c90ba the private simulator · this handoff.
+Of these, 1813cb1d, 68ad74f1 and 3b6c8ecb changed production code; everything else is tests and planning. Earlier commits are on `behavior-suite`; see `git log`.
 
 ## GitHub state
 - Fork: `roberte3/Zavala`. PR #336 (test infrastructure) merged upstream 2026-10-12.
@@ -160,9 +174,10 @@ Of these, only 1813cb1d and 68ad74f1 changed production code. Earlier commits ar
   They were cut before the persistence and settings work. Opening them is the user's call; each lands after the previous merges. `../pr-worktree` is a worktree on `tests-4-catalog-and-tools`.
 - A future PR must carry the SPEC persistence update and the persistence/settings tests, including the production seam in `Zavala/AppDefaults.swift`
   (`syncedStore`: iCloud-synced settings go through a protocol that the test host points at throwaway defaults; app behavior unchanged),
-  and now also the lock seams (`LockSessionManager.authenticator`, `LockKeyManager.keyStore`, `LockSessionManager.now`
-  plus three things in `LockSessionManager` that stop being private) and the Spotlight one
-  (`DocumentIndexer.searchableIndex`): app behavior unchanged throughout. Four seams in all.
+  and now four more, app behavior unchanged throughout: `LockSessionManager.authenticator`,
+  `LockKeyManager.keyStore`, `DocumentIndexer.searchableIndex` and `LockSessionManager.now`. **Five seams in all.**
+  `LockSessionManager` also has three things that stop being private for the tests (`backgroundTimeoutInterval` and
+  the two background notification handlers), each with a comment saying why.
 - Upstream `main` was `894d169c` when ZB-013..016 were checked (2026-10-13).
 
 ## Bugs
