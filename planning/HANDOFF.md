@@ -1,4 +1,4 @@
-# Handoff: where the behavior suite stands (2026-10-14, after the history/links/backlinks/images work, the iPad fixes for ST-004 and ST-012, and the first lock rows)
+# Handoff: where the behavior suite stands (2026-10-15, after LC-001, LC-003 and LC-009)
 
 Read this first when resuming. Then `SPEC.md` (rules), `tasks/plan.md` (task status), `planning/behaviors/BEHAVIORS.md`
 (per-behavior status), and `planning/behaviors/HARNESS-NOTES.md` (harness lessons).
@@ -37,15 +37,16 @@ The upstream maintainer asked the user to fork and send pull requests.
 | BL (backlinks) | 4 of 5 covered (BL-001, 004, 005 L1 in `LinkBehaviors.swift`; BL-002 L2). BL-003 blocked like LK-003. BL-002's row said "under its tags"; the section is below the rows, row corrected |
 | IM (images) | 8 of 8 covered (IM-005, 007, 008 L1 in `ImageBehaviors.swift`; IM-001..004 L2 in `ImageEditorBehaviors.swift`; IM-006 L3). IM-001 starts where the system picker's result does; IM-004 undoes through the editor's undo manager, not the Cmd-Z key |
 | OQ | OQ-001/002 (L3) covered; OQ-003 open, OQ-004 blocked |
-| LC (lock) | 4 of 10 covered (LC-004, 007, 008, 010, L2 in `LockBehaviors.swift`). Open: LC-001, 003, 009 (need the authenticator seam, now in place), LC-002 (Spotlight), LC-006 (needs a `CKShare` for `isCollaborating`), LC-005 (blocked: needs a clock seam) |
-| Still uncovered | LC-001/002/003/005/006/009, PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043, OQ-003. Next in the agreed order: the rest of LC, then PR/SH |
+| LC (lock) | 7 of 10 covered (LC-001, 003, 004, 007, 008, 009, 010, L2 in `LockBehaviors.swift`). Open: LC-002 (Spotlight), LC-006 (needs a `CKShare` for `isCollaborating`), LC-005 (blocked: needs a clock seam) |
+| Still uncovered | LC-002/005/006, PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043, OQ-003. Next in the agreed order: LC-002 and LC-006, then OQ, PR, SH |
 | SY (sync, P3) | 45 rows, inventory only; low priority |
 
-Latest runs (2026-10-14, end of the lock session, on `behavior-suite-export` @ 86019cfa, the last commit that touched code). L3 was **not** re-run today (it needs the Mac to itself); the last L3 run was green.
-- **Mac L1**: 248 tests, all pass, 18 known issues. **Mac L2**: 118 tests, all pass, 2 known issues.
+Latest runs (2026-10-15, after LC-001/003/009, on `behavior-suite-export` @ fd37f58d). L3 was **not** re-run (it needs the Mac to itself); the last L3 run was green.
+- **Mac L1**: 248 tests, all pass, 18 known issues. **Mac L2**: 121 tests, all pass, 2 known issues.
 - **iPad L1**: 248 tests, fails only PS-050/051/052 (the documented timeouts; they pass when run alone).
-- **iPad L2**: 118 tests, fails ED-252, upstream's six `TypingUndoTests` (the iPad-only undo problem under Bugs) and **ST-005**.
-- **ST-005 is a newly spotted pre-existing iPad flake, not caused by this work.** It failed 2 of 3 runs of its own suite with today's file *and* 2 of 3 with the file as it was before the ST-004 fix (checked out from `2022481f^` for the comparison), so the rewrite didn't cause it. The failing assertion is `on.moved && on.animated`: with animations on, the centering scroll is expected to animate, and the 600 ms watch on `collectionView.layer.animationKeys()` often sees nothing on iPad. It probably needs the same keyboard-aware treatment ST-004 got. Not fixed; nothing is wrapped in `withKnownIssue` for it, because it is a test-timing problem, not a Zavala bug.
+- **iPad L2**: 121 tests, fails ED-252 and upstream's six `TypingUndoTests` (the iPad-only undo problem under Bugs). **ST-005 passed this time**, as expected of a flake (see below).
+- The first attempt at the report couldn't run anything on iPad at all: CoreSimulator was left by some other process with a stale service (`Framework version (1174.20) does not match existing job version (1166)`), and later one run died on `xcrun: error: unable to find utility "simctl"`. Any `xcrun simctl` call repairs it. A "build failed or tests didn't run" line from `behavior-report.sh` is worth reading the log for before believing the suite is broken.
+- **ST-005 is a pre-existing iPad flake (spotted 2026-10-14), not caused by this work.** It failed 2 of 3 runs of its own suite with today's file *and* 2 of 3 with the file as it was before the ST-004 fix (checked out from `2022481f^` for the comparison), so the rewrite didn't cause it. The failing assertion is `on.moved && on.animated`: with animations on, the centering scroll is expected to animate, and the 600 ms watch on `collectionView.layer.animationKeys()` often sees nothing on iPad. It probably needs the same keyboard-aware treatment ST-004 got. Not fixed; nothing is wrapped in `withKnownIssue` for it, because it is a test-timing problem, not a Zavala bug.
 
 ### The iPad ST-004 and ST-012 fixes (2026-10-14)
 Both were wrong expectations in the tests; **upstream's code is correct on both platforms.** Measured, not inferred: with the cursor walked down the outline by arrow key, Typewriter puts the typing line at exactly the middle of the uncovered editor on every step (iPad: on-screen midY 158.0 of 316, offsets 84.5 → 170 → 255.5 → 341 → 426.5 → 512 → 597.5).
@@ -72,7 +73,19 @@ real synchronizable items into the developer's iCloud keychain (Mac). Hence the 
 implementation under `TestHost.isActive`. No seam was needed for encryption: `Outline.encryptionServiceProvider`
 already exists and L1's `TestLockKeys` already uses it.
 
-**Covered** (`86019cfa`): LC-004, LC-007, LC-008, LC-010. **Found while writing them**, all recorded in BEHAVIORS.md:
+**Covered** (`86019cfa`, `fd37f58d`): LC-001, LC-003, LC-004, LC-007, LC-008, LC-009, LC-010. **Found while writing them**, all recorded in BEHAVIORS.md:
+- LC-001's sentence was wrong. Add Lock ends with `markUnlocked`, so it opens the lock session it just created:
+  the outline it locks stays readable until something closes that session. Row corrected, mismatch under quirks.
+- LC-003's sentence was wrong too. Opening a locked outline doesn't ask for anything; it puts
+  `EditorLockedOutlineView` in place of the rows, and that screen's Unlock button is what asks. The test proves it
+  by installing an allowing authenticator *before* opening and finding the prompt count still zero.
+- The Unlock button can't be pressed from a unit test (`EditorLockedOutlineView.authenticate()` is private SwiftUI
+  state), so LC-003 calls `LockSessionManager.unlockOutline`, which is the only thing the button does, and LC-009
+  asserts a refused unlock on the thrown error rather than on the message the view shows. Add Lock and Remove Lock
+  failures are read from the real `UIAlertController` on `split.presentedViewController`.
+- Two "locked" screens are easy to confuse: `showLockedView` (the SwiftUI screen above) and
+  `showLockedContentScreen` (the privacy overlay for backgrounding). Content-hiding rows read `isShowingLockedView`.
+
 - LC-004's sentence was wrong. Lock Now passes `selectedOutlines`, so it re-locks the selected outlines, not every
   open session, although the menu name reads as "lock everything now". Row corrected, mismatch under quirks.
 - LC-007 was listed as L1 but the filtering lives in the app's AppIntents, not VinOutlineKit. Now L2.
@@ -83,11 +96,13 @@ already exists and L1's `TestLockKeys` already uses it.
   blocked on a clock seam, because `backgroundTimeoutInterval` and `backgroundEnteredDate` are private and a test
   would otherwise wait the real 8 minutes.
 
-**What the remaining LC rows need.** LC-001 (Add Lock), LC-003 (open a locked outline) and LC-009 (cancelled or failed
-authentication) are now unblocked by the authenticator seam and should be next; `LockFixture.allowAuthentication()`
-returns a `ScriptedAuthenticator` that counts prompts, and a refusing one is the test host's default. LC-002 (Spotlight)
-can be observed through the existing `DocumentIndexer.prepareSearchableItem` / `didRemoveIndex` hooks without a new
-seam. LC-006 needs a `CKShare` on the outline for `isCollaborating`.
+**What the remaining LC rows need.** LC-002 (Spotlight) can be observed through the existing
+`DocumentIndexer.prepareSearchableItem` / `didRemoveIndex` hooks without a new seam. LC-006 needs a `CKShare` on the
+outline for `isCollaborating`. LC-005 is still blocked on a clock seam.
+`LockFixture` now answers a prompt three ways: `allowAuthentication()`, `refuseAuthentication()` (a failed match,
+`LockError.authenticationFailed`) and `cancelAuthentication()` (the Cancel button, `LAError(.userCancel)`); each
+returns the `ScriptedAuthenticator` so a test can count prompts. A refusing one is still the test host's default.
+`MainWindowHarness.lockBadge(_:)` reads the lock symbol the documents list draws beside a title.
 
 **Worth knowing:** `DocumentIndexer.updateIndex`/`removeIndex` are static and still write to the real
 `CSSearchableIndex.default()` under the test host. `TestHost`'s comment says indexing is skipped, but only the
@@ -101,8 +116,8 @@ Finding from L3: Restore Defaults is enabled on a fresh install (ZB-015) in the 
 How the UI is reached: Settings is a SwiftUI form; scroll `settings.collectionViews.firstMatch` with `scroll(byDeltaX:deltaY:)` (the rest is only in the tree while visible). Alerts are `sheets` with buttons found by `title`. A sidebar tag expands with a click at the left end of its row. Open Quickly on Mac is a one-field sheet (`textFields["Open Quickly"]`). The find bar's fields are `find.searchField` and `find.replaceField`.
 
 ## Recommended next order (agreed in conversation)
-Done: export, search/replace, tags, numbering, zoom, history (HS), backlinks (BL), links (LK), images (IM), the first four lock rows.
-Next: the rest of LC (LC-001, 003, 009 first, now that the authenticator seam exists; then LC-002, LC-006), then Open Quickly (OQ), print (PR), share (SH),
+Done: export, search/replace, tags, numbering, zoom, history (HS), backlinks (BL), links (LK), images (IM), seven of the ten lock rows.
+Next: LC-002 (Spotlight) and LC-006 (needs a `CKShare`), then Open Quickly (OQ), print (PR), share (SH),
 mostly UI-level. Sync merge rules (SY-040s) last. For each area: read the code first, say which rows need a production change, then write tests.
 
 ## Commits on `behavior-suite-export` (oldest first)
@@ -110,7 +125,8 @@ e7b97a91 export (EX-001..007, 011..013, NM-004; ZB-017) · d3c3bba4 search and r
 d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004) · the L3 flows · 8c1d0cd5 unwrap ZB-001..012 · 3db755c1 history (HS-001..005, 007) ·
 58d26ef8 HS-006 · e19bdb66 links, backlinks and images (LK, BL, IM) · 2022481f the iPad fixes for ST-004 and ST-012 ·
 d4ed7f1b the catalog/handoff/notes for those · 1813cb1d **the two lock seams (a production change)** · 86019cfa lock tests (LC-004, 007, 008, 010) ·
-922972b7 this handoff and HARNESS-NOTES section 11.
+922972b7 the handoff and HARNESS-NOTES section 11 ·
+603a85ee a handoff correction · fd37f58d lock tests (LC-001, 003, 009) · this handoff.
 Of these, only 1813cb1d changed production code. Earlier commits are on `behavior-suite`; see `git log`.
 
 ## GitHub state
