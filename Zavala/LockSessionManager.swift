@@ -24,10 +24,12 @@ final class LockSessionManager {
 
 	private var backgroundEnteredDate: Date?
 
+	/// How long the app may stay in the background before every open lock session closes. Not private, so that a
+	/// test can check both sides of it without repeating the platform's number.
 	#if targetEnvironment(macCatalyst)
-	private let backgroundTimeoutInterval: TimeInterval = 8 * 60
+	let backgroundTimeoutInterval: TimeInterval = 8 * 60
 	#else
-	private let backgroundTimeoutInterval: TimeInterval = 3 * 60
+	let backgroundTimeoutInterval: TimeInterval = 3 * 60
 	#endif
 
 	private init() {
@@ -82,6 +84,10 @@ final class LockSessionManager {
 	/// starts with an authenticator that always refuses and a test installs one that answers the way it needs.
 	nonisolated(unsafe) static var authenticator: any LockAuthenticating = TestHost.isActive ? RefusingAuthenticator() : DeviceOwnerAuthenticator()
 
+	/// What the background timeout is measured against. The timeout is minutes long, so a test moves this instead
+	/// of waiting it out; the app always reads the real clock.
+	static var now: () -> Date = { Date() }
+
 	nonisolated func authenticate(reason: String) async throws {
 		try await Self.authenticator.authenticate(reason: reason)
 	}
@@ -96,13 +102,17 @@ final class LockSessionManager {
 
 	// MARK: - Notification Handlers
 
-	@objc private func appDidEnterBackground() {
-		backgroundEnteredDate = Date()
+	// Not private: a test drives the background timeout through these directly. Posting the real
+	// `UIApplication` notifications would also reach `AppDelegate`, which suspends and resumes the account
+	// manager — saving and suspending every account file and open document under the test host.
+
+	@objc func appDidEnterBackground() {
+		backgroundEnteredDate = Self.now()
 	}
 
-	@objc private func appWillEnterForeground() {
+	@objc func appWillEnterForeground() {
 		guard let date = backgroundEnteredDate else { return }
-		let elapsed = Date().timeIntervalSince(date)
+		let elapsed = Self.now().timeIntervalSince(date)
 		if elapsed >= backgroundTimeoutInterval {
 			lockNow()
 		}
