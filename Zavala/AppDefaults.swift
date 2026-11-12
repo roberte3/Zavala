@@ -26,6 +26,48 @@ enum UserInterfaceColorPalette: Int, CustomStringConvertible, CaseIterable {
 	
 }
 
+/// The key command that opens Open Quickly. Each case is one curated choice; a fixed list
+/// avoids a key recorder and the conflict checks it would need.
+enum OpenQuicklyShortcut: String, CustomStringConvertible, CaseIterable {
+	case shiftCommandO = "shift-command-o"
+	case shiftCommandJ = "shift-command-j"
+	case optionCommandO = "option-command-o"
+	case controlCommandO = "control-command-o"
+
+	var description: String {
+		switch self {
+		case .shiftCommandO:
+			return "⇧⌘O"
+		case .shiftCommandJ:
+			return "⇧⌘J"
+		case .optionCommandO:
+			return "⌥⌘O"
+		case .controlCommandO:
+			return "⌃⌘O"
+		}
+	}
+
+	var input: String {
+		switch self {
+		case .shiftCommandJ:
+			return "j"
+		case .shiftCommandO, .optionCommandO, .controlCommandO:
+			return "o"
+		}
+	}
+
+	var modifierFlags: UIKeyModifierFlags {
+		switch self {
+		case .shiftCommandO, .shiftCommandJ:
+			return [.shift, .command]
+		case .optionCommandO:
+			return [.alternate, .command]
+		case .controlCommandO:
+			return [.control, .command]
+		}
+	}
+}
+
 enum CreateRows: Int, CustomStringConvertible, CaseIterable {
 	case indentedWithChildren = 0
 	case atSameLevel = 1
@@ -136,6 +178,7 @@ final class AppDefaults {
 		static let lastNoteReindexVersion = "lastNoteReindexVersion"
 		static let lastIndexedFolders = "lastIndexedFolders"
 		static let openQuicklyDocumentContainerID = "openQuicklyDocumentContainerID"
+		static let openQuicklyShortcut = "openQuicklyShortcut"
 		static let userInterfaceColorPalette = "userInterfaceColorPalette";
 		static let createRows = "createRows";
 		static let editorMaxWidth = "editorWidth";
@@ -321,7 +364,20 @@ final class AppDefaults {
 		}
 	}
 
-	var userInterfaceColorPalette: UserInterfaceColorPalette {
+	/// Local to this Mac, like the keyboard layout it depends on, so it is not synced.
+		var openQuicklyShortcut: OpenQuicklyShortcut {
+			get {
+				guard let rawValue = AppDefaults.store.string(forKey: Key.openQuicklyShortcut) else {
+					return .shiftCommandO
+				}
+				return OpenQuicklyShortcut(rawValue: rawValue) ?? .shiftCommandO
+			}
+			set {
+				AppDefaults.store.set(newValue.rawValue, forKey: Key.openQuicklyShortcut)
+			}
+		}
+
+		var userInterfaceColorPalette: UserInterfaceColorPalette {
 		get {
 			if let result = UserInterfaceColorPalette(rawValue: Self.int(for: Key.userInterfaceColorPalette)) {
 				return result

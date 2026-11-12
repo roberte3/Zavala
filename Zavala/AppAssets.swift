@@ -213,6 +213,7 @@ extension String {
 	static let collapseControlLabel = String(localized: "button.text.collapse", comment: "Outline Action: Collapse")
 	static let collapseParentRowControlLabel = String(localized: "outline.action.collapse-parent-row", comment: "Outline Action: Collapse Parent Row")
 	static let colorPalettControlLabel = String(localized: "label.text.color-palette", comment: "Label: Color Palette")
+	static let openQuicklyShortcutControlLabel = String(localized: "label.text.open-quickly-shortcut", defaultValue: "Open Quickly Shortcut", comment: "Label: Open Quickly Shortcut")
 	static let communityControlLabel = String(localized: "label.text.community-discussion", comment: "Label: Community Discussion")
 	static let completeAccessibilityLabel = String(localized: "accessibility.text.complete", comment: "Accessibility Label: Complete")
 	static let completeControlLabel = String(localized: "label.text.complete", comment: "Label: Complete")

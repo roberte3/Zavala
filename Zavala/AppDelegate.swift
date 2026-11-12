@@ -357,9 +357,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, FileActionResponder {
 	let showOpenQuicklyCommand = UIKeyCommand(title: .openQuicklyEllipsisControlLabel,
 											  image: .openQuickly,
 											  action: .showOpenQuickly,
-											  input: "o",
-											  modifierFlags: [.shift, .command])
-	
+											  input: AppDefaults.shared.openQuicklyShortcut.input,
+											  modifierFlags: AppDefaults.shared.openQuicklyShortcut.modifierFlags)
+
 	let printDocsCommand = UIKeyCommand(title: .printDocEllipsisControlLabel,
 										action: .printDocs,
 										input: "p",

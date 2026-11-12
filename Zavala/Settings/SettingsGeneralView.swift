@@ -10,6 +10,7 @@ import SwiftUI
 struct SettingsGeneralView: View {
 	
 	@State var colorPalette = AppDefaults.shared.userInterfaceColorPalette
+	@State var openQuicklyShortcut = AppDefaults.shared.openQuicklyShortcut
 	@State var showShortcutsMenu = AppDefaults.shared.showShortcutsMenu
 	@State var enableMainWindowAsDefault = AppDefaults.shared.enableMainWindowAsDefault
 
@@ -28,6 +29,23 @@ struct SettingsGeneralView: View {
 				.pickerStyle(.menu)
 				.onChange(of: colorPalette) { old, new in
 					AppDefaults.shared.userInterfaceColorPalette = new
+				}
+			}
+
+			HStack {
+				Text(String.openQuicklyShortcutControlLabel)
+					.font(.body)
+				Spacer()
+				Picker(selection: $openQuicklyShortcut) {
+					ForEach(OpenQuicklyShortcut.allCases, id: \.self) {
+						Text($0.description)
+					}
+				} label: {
+				}
+				.pickerStyle(.menu)
+				.onChange(of: openQuicklyShortcut) { old, new in
+					AppDefaults.shared.openQuicklyShortcut = new
+					UIMenuSystem.main.setNeedsRebuild()
 				}
 			}
 
