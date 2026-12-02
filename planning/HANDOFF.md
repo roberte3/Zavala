@@ -1,7 +1,23 @@
-# Handoff: where the behavior suite stands (2026-10-15, with lock (LC) finished and OQ-003 covered)
+# Handoff: where the behavior suite stands (updated 2026-12-01; last full suite work 2026-10-15)
 
 Read this first when resuming. Then `SPEC.md` (rules), `tasks/plan.md` (task status), `planning/behaviors/BEHAVIORS.md`
-(per-behavior status), and `planning/behaviors/HARNESS-NOTES.md` (harness lessons).
+(per-behavior status), and `planning/behaviors/HARNESS-NOTES.md` (harness lessons). The next steps, folded in from the
+old `next-steps-plan.md` (Nov 11), are under "Next steps" below.
+
+## Where things stand (2026-12-01)
+- **`behavior-suite` is at `9c245c0b`**, a merge of `behavior-suite-export` (`7026b482`). Export is now fully contained
+  in `behavior-suite`, so it is a superseded copy. The merge had no conflicts. It was committed on a **red iPad report**,
+  on the user's explicit go-ahead.
+- **Dec 1 report** (`tools/behavior-report.sh`, L1 and L2, Mac and iPad, on the merge's content): **Mac all green.**
+  **iPad: 10 failing tests**, all already recorded as open: ED-252, the six upstream `TypingUndoTests` ("Typing then …"),
+  PS-050, PS-051 and PS-052. ST-004 and ST-012 pass on iPad. The merge added no new failures.
+  (The commit message says "11". That is a miscount: the report lists 10 failing tests.)
+- **Pushed to the fork on 2026-12-01:** `main` (fast-forward to `8573d2ad`; the fork had been 19 commits behind upstream),
+  `behavior-suite` (`003fa5a9..9c245c0b`), and new branches `behavior-suite-export` and `first-attempt`. No PRs opened.
+- **Uncommitted:** `Zavala/tasks/todo.md` (the "Later: app code patches" item for the configurable Open Quickly shortcut).
+  It was stashed for the merge and restored.
+- The 2026-10-15 sections below still hold for the test history, seams, and harness lessons. Their numbers are from
+  that date.
 
 ## What happened on 2026-10-15 (this session)
 - **Lock (LC) is finished**: LC-001, 002, 003, 005, 006 and 009 were added to the four already covered. Four of their
@@ -16,14 +32,13 @@ Read this first when resuming. Then `SPEC.md` (rules), `tasks/plan.md` (task sta
 
 ## What this is
 A behavior test suite for Zavala (upstream `vincode-io/Zavala`), to act as a safety net for the user's
-Embark-on-Mac fork. Work is on local branches in `/Users/roberte3/Developer/Zavala-opensource/Zavala`. `behavior-suite` is the base. The export work (EX, SR, TG, NM, ZM) was merged back,
-so `behavior-suite` and `behavior-suite-export` now point at the same commit; HS, LK, BL, IM, the iPad settings fixes, all of lock (LC) and OQ-003 landed on top. Nothing is pushed.
+Embark-on-Mac fork. Work is on local branches in `/Users/roberte3/Developer/Zavala-opensource/Zavala`. `behavior-suite` is the base. The export work (EX, SR, TG, NM, ZM) was merged into `behavior-suite` on 2026-12-01 (`9c245c0b`); HS, LK, BL, IM, the iPad settings fixes, all of lock (LC) and OQ-003 were on the export branch before that.
 `/Users/roberte3/Developer/Zavala-opensource/export-worktree` is a worktree on `behavior-suite-export`.
 The upstream maintainer asked the user to fork and send pull requests.
 
 ## Standing rules (from the user)
-- **Do not push to GitHub** unless asked. `behavior-suite` has no upstream; nothing from the persistence or settings
-  work has been pushed.
+- **Push to GitHub only when asked.** The user asked on 2026-12-01 for the pushes listed under "Where things stand".
+  `behavior-suite` has no upstream tracking branch; its fork copy is `roberte3/Zavala`.
 - **Do not file issues or open PRs** unless asked. Bugs ZB-013..016 and ZB-017..022 are written up but unfiled.
 - Other sessions may edit the tree: use a worktree for anything long, commit only your own paths, never commit on a red report.
 - L3 (`ZavalaUITests`) types real keys: ask the user to leave the Mac alone first. It is not in the default report.
@@ -52,7 +67,7 @@ The upstream maintainer asked the user to fork and send pull requests.
 | Still uncovered | PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043. Next in the agreed order: print (PR), then share (SH) |
 | SY (sync, P3) | 45 rows, inventory only; low priority |
 
-Latest runs (2026-10-15, after OQ-003, on `behavior-suite-export` @ fa7057e3). L3 was **not** re-run (it needs the Mac to itself); the last L3 run was green. The iPad numbers below are from the private simulator, which measured the same as the shared one.
+Runs from 2026-10-15 (after OQ-003, on `behavior-suite-export` @ fa7057e3; the Dec 1 run is under "Where things stand"). L3 was **not** re-run (it needs the Mac to itself); the last L3 run was green. The iPad numbers below are from the private simulator, which measured the same as the shared one.
 - **Mac L1**: 248 tests, all pass, 18 known issues. **Mac L2**: 125 tests, all pass, 2 known issues.
 - **iPad L1**: 248 tests, 22 issues (18 of them known) — PS-050, PS-051 and PS-052, the documented timeouts. Which of the three trip varies by run, and they pass when run alone.
 - **iPad L2**: 125 tests, 15 issues (2 known) — ED-252 and upstream's six `TypingUndoTests` (the iPad-only undo problem under Bugs).
@@ -156,6 +171,52 @@ Done: export, search/replace, tags, numbering, zoom, history (HS), backlinks (BL
 Next: print (PR) and share (SH), mostly UI-level. Of those, PR-004, SH-001, SH-003 and SH-004 are already blocked on
 system dialogs, so what is left is PR-001..003 and SH-002. Sync merge rules (SY-040s) last. For each area: read the code first, say which rows need a production change, then write tests.
 
+## Next steps (folded from `next-steps-plan.md`, updated 2026-12-01)
+
+**Done since the Nov 11 plan**
+- Shift-Cmd-O checked by hand: it fails in the release build on this Mac too, so the cause is probably this machine.
+  Still to do: run OQ-001 and OQ-002 on the laptop.
+- The export-branch merge is done and pushed (`9c245c0b`). The unpushed-work check is done.
+- ST-004 and ST-012 are fixed on iPad and pass in the Dec 1 run.
+- LC (lock) is complete.
+
+**Now, in order**
+1. **Decide the iPad typing-undo failures** (ED-252 and the six "Typing then …" tests). Still open. Upstream #341 says text
+   typed right before a row move is now its own undo step. If that is the intended behavior, update the tests and say so
+   in the commit message. If not, they are real regressions and need a bug write-up. See `ipad-typing-undo-failures.md`.
+2. **Run OQ-001 and OQ-002 on the laptop** (see above).
+3. **Fix PS-050, PS-051, PS-052** on iPad. Run each alone, then find the earlier test that interferes.
+4. **Decide on filing ZB-013 to ZB-024.** Unfiled. ZB-018 (Replace All corrupts a row with two matches; a shorter
+   replacement ends the app) is the most serious. Ask before filing.
+5. **Commit or drop `Zavala/tasks/todo.md`** on `behavior-suite`.
+
+**Next coverage**
+- PR-001 to PR-003 and SH-002 (the rest of print and share are blocked on system dialogs), then EX-010, NM-002/003/005,
+  SR-011/015, ST-019/020/025.
+- PS-043 needs a production seam (a way to make a save fail while building its data). Ask before adding it.
+- SY (sync, 45 rows): inventory only, last. It needs a seam around `CKContainer` first.
+
+**Later (not blocking)**
+- ED-210 on iPad: no cursor after Group Rows from row-selection mode. Could be real iPad behavior or a harness artifact.
+  The four steps are in `tasks/plan.md`, "Outstanding".
+- ST-005 on iPad: an animation-timing flake. Not fixed; see the note above.
+- Configurable Open Quickly shortcut (`tasks/todo.md`). A separate app patch to submit later, not part of the test work.
+- The blocked L3 rows (LK-003, BL-003, ST-021, HS-006, OQ-004, and the system dialogs). Don't try them without a seam.
+
+**Rules**
+- L3 types real keys. Leave the Mac alone while it runs, and get a go-ahead for each run.
+- Never run two test jobs at once on the same Mac, and don't run the report while another run uses the same derived data.
+- Don't push, file bugs, or open PRs without asking. (The Dec 1 pushes were asked for.)
+- Commit only your own paths. Never commit on a red report, unless the user explicitly says to, as on Dec 1.
+
+**Commands**
+```sh
+cd /Users/roberte3/Developer/Zavala-opensource/Zavala
+export DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer
+tools/behavior-report.sh                    # L1 and L2, Mac and iPad
+tools/behavior-report.sh --mac --with-l3    # adds L3 (Mac only, types real keys: Mac must be left alone)
+```
+
 ## Commits on `behavior-suite-export` (oldest first)
 e7b97a91 export (EX-001..007, 011..013, NM-004; ZB-017) · d3c3bba4 search and replace (SR-001..010, 012..014; ZB-018..021) · f785051b tags (TG-001..010, 012, 013; ZB-022) ·
 d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004) · the L3 flows · 8c1d0cd5 unwrap ZB-001..012 · 3db755c1 history (HS-001..005, 007) ·
@@ -170,7 +231,8 @@ Of these, 1813cb1d, 68ad74f1 and 3b6c8ecb changed production code; everything el
 
 ## GitHub state
 - Fork: `roberte3/Zavala`. PR #336 (test infrastructure) merged upstream 2026-10-12.
-- Pushed to the fork, **PRs not opened**: `tests-2-model-behaviors` (L1), `tests-3-editor-behaviors` (L2), `tests-4-catalog-and-tools` (catalog, mutation patches, scripts).
+- Pushed to the fork on 2026-12-01: `main`, `behavior-suite`, `behavior-suite-export`, `first-attempt` (see "Where things stand").
+- Pushed to the fork earlier, **PRs not opened**: `tests-2-model-behaviors` (L1), `tests-3-editor-behaviors` (L2), `tests-4-catalog-and-tools` (catalog, mutation patches, scripts).
   They were cut before the persistence and settings work. Opening them is the user's call; each lands after the previous merges. `../pr-worktree` is a worktree on `tests-4-catalog-and-tools`.
 - A future PR must carry the SPEC persistence update and the persistence/settings tests, including the production seam in `Zavala/AppDefaults.swift`
   (`syncedStore`: iCloud-synced settings go through a protocol that the test host points at throwaway defaults; app behavior unchanged),
@@ -193,7 +255,7 @@ Earlier note: ZB-001..012 were filed as (#329–#335, #337–#341). Written up, 
 ZB-015 (fresh install's fonts differ from defaults, so Restore Defaults is enabled), ZB-016 (two font fields share a display order).
 Write-ups are in `planning/bug-reports/zb-writeups/` (snapshot; the working copies are in `../zb-writeups/`). New since the last note, all unfiled (none searched upstream for duplicates): ZB-017 (title not escaped in the Markdown/HTML heading), ZB-018 (Replace All corrupts a row with two matches; a shorter
 replacement ends the app, high severity), ZB-019 (search text is a regular expression), ZB-020 (match positions ignore leading spaces), ZB-021 (accented query finds nothing without Ignore Case),
-ZB-022 (a tag name empty after trimming is accepted). One quirk, PS-051 (last writer wins when another device changes the file), and the
+ZB-022 (a tag name empty after trimming is accepted), ZB-023 and ZB-024 (write-ups added in `7042a5cb` on `behavior-suite`; read them in `zb-writeups/`). One quirk, PS-051 (last writer wins when another device changes the file), and the
 Code-formatting font question (#328) are open design questions for the maintainer.
 
 ## How to run things
