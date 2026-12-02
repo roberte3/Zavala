@@ -309,7 +309,7 @@ Defaults and what each setting changes. "Default" means a fresh install.
 | ST-001 | Create Rows defaults to "indented with children"; the other choice is "at same level" (what each does is ED-031 and ED-033) | L2 | SettingsBehaviors/st001() | covered · verified 2026-10-13 |
 | ST-002 | Editor width defaults to Normal (a readable column, 700 pt scaled to the text size); Wide is 900 pt; Full Width has no limit | L2 | SettingsBehaviors/st002() | covered · verified 2026-10-13 |
 | ST-003 | Row Indent and Row Spacing default to Medium, and each can be set to Small, Medium, or Large | L2 | SettingsBehaviors/st003() | covered · verified 2026-10-13 |
-| ST-004 | Scroll mode "Typewriter" keeps the typing line vertically centered as the cursor moves; "Normal" only scrolls enough to keep it visible | L2 | SettingsEditorEffectBehaviors/st004() | covered · verified 2026-10-14 |
+| ST-004 | Scroll mode "Typewriter" keeps the typing line vertically centered as the cursor moves; "Normal" only scrolls enough to keep it visible | L2 | SettingsEditorEffectBehaviors/st004() | covered · verified 2026-10-14 · Mac and iPad (the test measures against the part of the editor the software keyboard leaves uncovered) |
 | ST-005 | "Disable animations" makes centering the typing line happen instantly instead of animating (scrolling to a row and the other transitions are ST-025) | L2 | SettingsEditorEffectBehaviors/st005() | covered · verified 2026-10-14 |
 | ST-006 | Color palette defaults to Automatic (follows the system); Light and Dark can be chosen | L2 | SettingsBehaviors/st006() | covered · verified 2026-10-13 |
 | ST-007 | The Shortcuts menu is hidden by default, and the setting can be turned on and off | L2 | SettingsBehaviors/st007() | covered · verified 2026-10-13 |
@@ -317,7 +317,7 @@ Defaults and what each setting changes. "Default" means a fresh install.
 | ST-009 | Outline defaults for a new outline: numbering style None, automatic links on, link-title replacement off, spell checking and auto-correct on; a new outline takes these values, and changing a default does not change existing outlines | L2 | SettingsBehaviors/st009() | covered · verified 2026-10-13 |
 | ST-010 | The Auto-correct switch is disabled while spell checking is off (Settings, Outline Defaults) | L3 | UIFlows/autoCorrectSwitch() | covered · verified 2026-10-14 |
 | ST-011 | Owner name, email, and URL default to empty; a new outline copies them, and the OPML export includes whichever are set (EX-006) | L2 | SettingsBehaviors/st011() | covered · verified 2026-10-13 |
-| ST-012 | The default fonts are Zavala's built-in set: title, tags, backlinks, and level 1 of numbering, topic, and note; Restore Defaults is disabled while the saved fonts equal the defaults (a fresh install doesn't, see ZB-015) | L2 | SettingsFontBehaviors/st012() | covered · verified 2026-10-13 · known bug ZB-015 |
+| ST-012 | The default fonts are Zavala's built-in set: title, tags, backlinks, and level 1 of numbering, topic, and note; Restore Defaults is disabled while the saved fonts equal the defaults (a fresh install doesn't, see ZB-015) | L2 | SettingsFontBehaviors/st012() | covered · verified 2026-10-14 · Mac and iPad (the built-in sizes differ by platform) · known bug ZB-015 |
 | ST-013 | Fonts can have a level added for numbering, topics, or notes; only the deepest added level can be deleted, and level 1 of each can't be; the list is in a fixed order (it isn't, see ZB-016) | L2 | SettingsFontBehaviors/st013() | covered · verified 2026-10-13 · known bug ZB-016 |
 | ST-014 | A changed font setting changes the fonts the editor looks up without reopening the outline; rows deeper than the last configured level use the last level's font | L2 | SettingsFontBehaviors/st014() | covered · verified 2026-10-13 |
 | ST-016 | "Confirm delete completed rows" is on by default: Delete Completed Rows asks, with "Delete once" and "Always delete"; "Always" turns the confirmation off for later | L2 | SettingsBehaviors/st016() | covered · verified 2026-10-13 |
@@ -458,22 +458,23 @@ Measured on the text drawn in open editors (title, numbering, topic, note); the 
 |---|---|---|---|---|
 | OQ-001 | On Mac, Open Quickly (Shift-Cmd-O) is a one-field sheet with inline completion: the typed text goes to the matching outline, and text that matches nothing opens nothing and leaves the dialog open. Locked outlines being left out is not tested | L3 | UIFlows/openQuicklyFilters() | covered · verified 2026-10-14 |
 | OQ-002 | Return opens the matching outline and closes the dialog; Escape closes it with no change. (The Done and Cancel buttons are on iPad) | L3 | UIFlows/openQuicklyClose() | covered · verified 2026-10-14 |
-| OQ-003 | Done is disabled until the typed text matches at least one result | L2 | — | uncovered |
+| OQ-003 | Done is disabled until the typed text matches at least one result, and goes back to disabled when the text stops matching. Done belongs to the dialog shown off the Mac: the Mac sheet has no buttons (OQ-001) and the Mac window's Open button follows the selection instead (OQ-004). It's updated on the field's typing-stopped pause, not on each keystroke | L2 | OpenQuicklyBehaviors/oq003() | covered · verified 2026-10-15 |
 | OQ-004 | On Mac, the dialog shows a collection list beside the documents, and remembers the last collection | L3 **(?)** | — blocked: the Mac shortcut opens the one-field sheet; the window with a collection list is only reached with no main window in the responder chain | uncovered |
 
 ## LC: Lock
 
-| ID | Behavior | Layer | Status |
-|---|---|---|---|
-| LC-001 | Add Lock asks the device to authenticate, then locks the outline: it's shown as locked and its content is hidden until unlocked | L2 | uncovered |
-| LC-002 | Locking removes the outline from the Spotlight index; Remove Lock puts it back **(?)** (encrypted storage itself is out of scope) | L1 | uncovered |
-| LC-003 | Opening a locked outline asks for authentication; after unlocking, the outline stays open until locked again | L2 | uncovered |
-| LC-004 | Lock Now re-locks every unlocked outline; it's only available when at least one is unlocked | L2 | uncovered |
-| LC-005 | Outlines lock themselves after the app has been in the background for 8 minutes on Mac (3 on iPad), and whenever the device locks | L2 | uncovered |
-| LC-006 | Add Lock is unavailable while the outline is shared; Share and Manage Sharing are unavailable while locked | L2 | uncovered |
-| LC-007 | Shortcuts and Siri actions refuse locked outlines and leave them out of results | L1 | uncovered |
-| LC-008 | Remove Lock is available only while the outline is unlocked | L2 | uncovered |
-| LC-009 | Authentication cancelled or failed leaves the outline as it was and shows an error | L2 | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| LC-001 | Add Lock asks the device owner to authenticate, then locks the outline: it's shown as locked, and it leaves the lock session open, so the content is hidden only once the session closes (the row used to say "hidden until unlocked"; see quirks) | L2 | LockBehaviors/lc001() | covered · verified 2026-10-15 |
+| LC-002 | Locking removes the outline from the Spotlight index; Remove Lock puts it back (encrypted storage itself is out of scope) | L2 | LockBehaviors/lc002() | covered · verified 2026-10-15 · was listed as L1; indexing lives in the app (`DocumentIndexer`), not VinOutlineKit |
+| LC-003 | Opening a locked outline shows a locked screen in place of its content; the screen's Unlock button is what asks for authentication. After unlocking, the outline stays open until it's locked again | L2 | LockBehaviors/lc003() | covered · verified 2026-10-15 · the row said opening asks; opening only shows the screen |
+| LC-004 | Lock Now re-locks the selected outlines whose lock session is open and leaves the others open (the menu name suggests all of them; see quirks); it's unavailable when no selected outline has an open session | L2 | LockBehaviors/lc004() | covered · verified 2026-10-14 |
+| LC-005 | Outlines lock themselves after the app has been in the background for 8 minutes on Mac (3 on iPad) | L2 | LockBehaviors/lc005() | covered · verified 2026-10-15 · needed a clock seam (`LockSessionManager.now`), since a test would otherwise wait the real 8 minutes. The device-lock half of this sentence is now LC-010 |
+| LC-006 | Add Lock is unavailable while the outline is shared, and Manage Sharing while it's locked. Share itself isn't gated on the lock: it's offered for a locked outline whenever the editor isn't showing the locked screen, as right after Add Lock (the row used to say Share is unavailable while locked; see quirks) | L2 | LockBehaviors/lc006() | covered · verified 2026-10-15 |
+| LC-007 | Shortcuts and Siri actions refuse locked outlines and leave them out of results | L2 | LockBehaviors/lc007() | covered · verified 2026-10-14 · was listed as L1; the filtering is in the app's AppIntents, not VinOutlineKit |
+| LC-008 | Remove Lock is offered only for a locked outline; in a separate editor window it also needs the lock session to be open, which the main window doesn't ask for (see quirks). The row used to say "only while the outline is unlocked", which is what the editor window does, not the main window | L2 | LockBehaviors/lc008() | covered · verified 2026-10-14 |
+| LC-009 | Authentication cancelled or failed leaves the outline as it was and shows an error | L2 | LockBehaviors/lc009() | covered · verified 2026-10-15 |
+| LC-010 | Every open lock session closes when the device locks (the app stops being able to read protected data) | L2 | LockBehaviors/lc010() | covered · verified 2026-10-14 |
 
 ## PR: Print
 
@@ -696,5 +697,9 @@ Current behaviors that look unintended. They're recorded so the fork can decide 
 - Pasting copied rows while editing a row's text inserts them as Markdown text in that row ("Alpha * Bravo / * B1") instead of as rows: the text view handles Paste before the editor does. Checked with a throwaway test, not covered by one.
 - Pasting text into a row adds a space on each side of it (the system's smart paste, ED-173).
 - When something else replaces an outline's file while the outline has unsaved edits, the incoming change is ignored and the user's version ends up on disk over it, so the other writer's change is lost without a message (PS-051). This is last-writer-wins and may be intended. Zavala's own files live in the app group container (`Accounts/local`), shared with its extensions, and sync goes through CloudKit, so which real writers can hit this is a question for the maintainer; the test replaces the file under file coordination as any other process would. A partly written incoming file is ignored, but it stays on disk until the next edit, so quitting right then leaves an unreadable file (see ZB-013).
+- Lock Now acts on the outlines selected in the documents list, not on every outline whose lock session is open (`MainCoordinator.lockNow` passes `selectedOutlines`), although the menu name reads as "lock everything now". The automatic paths (device lock, background timeout) do lock all of them (LC-004, LC-010).
+- Share is validated on the editor alone (`!isOutlineFunctionsUnavailable`, which is only "no outline, or the locked screen is up"), not on the lock, so an outline that was just locked is still offered for sharing — Add Lock leaves the session open — although Add Lock refuses an outline that is already shared. The share sheet does leave the CloudKit share out for a locked outline (`DocumentsActivityItemsConfiguration`), so the sharing itself is stopped at the content, but the plain-text item provider is still registered. That half needs a CloudKit account, so it isn't covered at L2 (LC-006).
+- Add Lock opens the outline's lock session as soon as it locks it, so the outline it just locked stays readable until something closes the session (Lock Now, the device locking, the background timeout). Locking an outline doesn't hide it then and there (LC-001).
+- The main window and a separate editor window disagree about Remove Lock: `MainSplitViewController` offers it for any locked outline, `EditorContainerViewController` only while the lock session is open. Both then ask for authentication, so nothing unsafe follows from it (LC-008).
 - OPML import ignores `<expansionState>`: it's applied before the rows exist (`Account.importOPML`), so every imported row opens expanded.
 

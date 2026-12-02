@@ -32,13 +32,17 @@ struct SettingsFontBehaviors {
 		for field in fields {
 			#expect(fonts.rowFontConfigs[field]?.name == "Helvetica Neue")
 		}
-		// The Mac sizes. iOS is larger across the board, and the tests only run on the Mac.
-		#expect(fonts.rowFontConfigs[.title]?.size == 26)
-		#expect(fonts.rowFontConfigs[.tags]?.size == 11)
-		#expect(fonts.rowFontConfigs[.rowNumbering(1)]?.size == 14)
-		#expect(fonts.rowFontConfigs[.rowTopic(1)]?.size == 14)
-		#expect(fonts.rowFontConfigs[.rowNote(1)]?.size == 13)
-		#expect(fonts.rowFontConfigs[.backlinks]?.size == 12)
+		// The built-in sizes are per platform (OutlineFontDefaults.defaults): iOS is larger across the board.
+		#if targetEnvironment(macCatalyst) || canImport(AppKit)
+		let expectedSizes: [OutlineFontField: Int] = [.title: 26, .tags: 11, .rowNumbering(1): 14,
+													  .rowTopic(1): 14, .rowNote(1): 13, .backlinks: 12]
+		#else
+		let expectedSizes: [OutlineFontField: Int] = [.title: 34, .tags: 14, .rowNumbering(1): 17,
+													  .rowTopic(1): 17, .rowNote(1): 16, .backlinks: 14]
+		#endif
+		for field in fields {
+			#expect(fonts.rowFontConfigs[field]?.size == expectedSizes[field], "\(field)")
+		}
 		#expect(fonts.rowFontConfigs[.rowTopic(1)]?.color == .primaryText)
 		#expect(fonts.rowFontConfigs[.rowNote(1)]?.color == .secondaryText)
 

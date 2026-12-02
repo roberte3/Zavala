@@ -200,17 +200,27 @@ struct SettingsEditorEffectBehaviors {
 		(1...40).map { "- Row \($0)" }.joined(separator: "\n")
 	}
 
-	/// How far the cursor's line is from the middle of the visible editor, in points.
-	private func distanceFromCenter(_ harness: EditorHarness) throws -> CGFloat {
-		let editor = harness.editor
-		let collectionView = try #require(editor.collectionView)
-		let cursor = try #require(harness.cursor)
-		let row = try #require(harness.outline.findRow(id: cursor.rowID))
-		let cell = try harness.rowCell(row.topic?.string ?? "")
-		let view = try #require(cell.topicTextView)
-		let rect = try #require(view.cursorRect)
+	/// Where the cursor's line sits in the editor, measured against the part of it the software keyboard leaves
+	/// uncovered. That is what the editor centers the line in (`scrollToCenter` subtracts the keyboard's height);
+	/// on the Mac there is no software keyboard, so it is the whole editor.
+	private struct CursorPosition: CustomStringConvertible {
+		let midY: CGFloat
+		let uncoveredHeight: CGFloat
+		var distanceFromCenter: CGFloat { midY - uncoveredHeight / 2 }
+		var isVisible: Bool { midY > 0 && midY < uncoveredHeight }
+		var description: String { "\(midY) of \(uncoveredHeight), \(distanceFromCenter) from the middle" }
+	}
+
+	private func cursorPosition(_ harness: EditorHarness, keyboardHeight: CGFloat,
+								sourceLocation: SourceLocation = #_sourceLocation) throws -> CursorPosition {
+		let collectionView = try #require(harness.editor.collectionView, sourceLocation: sourceLocation)
+		let cursor = try #require(harness.cursor, sourceLocation: sourceLocation)
+		let row = try #require(harness.outline.findRow(id: cursor.rowID), sourceLocation: sourceLocation)
+		let cell = try harness.rowCell(row.topic?.string ?? "", sourceLocation: sourceLocation)
+		let view = try #require(cell.topicTextView, sourceLocation: sourceLocation)
+		let rect = try #require(view.cursorRect, sourceLocation: sourceLocation)
 		let midY = view.convert(rect, to: collectionView).midY - collectionView.contentOffset.y
-		return midY - collectionView.visibleSize.height / 2
+		return CursorPosition(midY: midY, uncoveredHeight: collectionView.visibleSize.height - keyboardHeight)
 	}
 
 	@Test("ST-004 Scroll mode Typewriter keeps the typing line vertically centered as the cursor moves; Normal only scrolls enough to keep it visible")
@@ -218,30 +228,51 @@ struct SettingsEditorEffectBehaviors {
 		SettingsFixture.freshInstall()
 		defer { SettingsFixture.freshInstall() }
 		AppDefaults.shared.disableEditorAnimations = true
+
+		// On iPad the software keyboard covers the bottom of the editor and the editor centers the typing line in
+		// what is left; on the Mac there is no keyboard and that is the whole editor.
+		var keyboardHeight: CGFloat = 0
+		let keyboardObserver = NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification,
+																	  object: nil, queue: .main) { note in
+			guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue else { return }
+			let height = frame.cgRectValue.height
+			MainActor.assumeIsolated { keyboardHeight = height }
+		}
+		defer { NotificationCenter.default.removeObserver(keyboardObserver) }
+
 		let harness = try await EditorHarness.open(longOutline)
 		let collectionView = try #require(harness.editor.collectionView)
 
 		// The editor asks to scroll whenever the typing line moves. Sending that request here stands in for typing.
-		// The rows used are low on the screen but visible, so Normal has no reason to scroll and Typewriter does.
-		func scrollForCursor(in title: String) async throws {
+		// Putting the cursor in a row far down the outline leaves it at the near edge of the visible area, so Normal
+		// has nothing left to do and Typewriter still has to lift the line to the middle. Don't set contentOffset by
+		// hand to arrange that: on iPad it fights the scrolling the keyboard does as it appears.
+		func scrollForCursor(in title: String) async throws -> CGFloat {
 			try await harness.placeCursor(in: title, at: 0)
-			collectionView.contentOffset = .zero
+			try await Task.sleep(for: .milliseconds(500)) // the keyboard appears and moves the editor under it
+			await harness.settle()
+			let before = collectionView.contentOffset.y
 			harness.editor.editorRowScrollIfNecessary()
 			try await Task.sleep(for: .milliseconds(400)) // the scroll runs a moment after the request
 			await harness.settle()
+			return before
 		}
 
 		AppDefaults.shared.scrollMode = .normal
-		try await scrollForCursor(in: "Row 18")
-		#expect(collectionView.contentOffset.y == 0, "Normal: the editor scrolled although the cursor was visible")
-		#expect(abs(try distanceFromCenter(harness)) > 100, "Normal: the cursor was moved to the middle")
+		let beforeNormal = try await scrollForCursor(in: "Row 18")
+		let normal = try cursorPosition(harness, keyboardHeight: keyboardHeight)
+		#expect(collectionView.contentOffset.y == beforeNormal, "Normal: the editor scrolled although the cursor was visible")
+		#expect(normal.isVisible, "Normal: the cursor isn't visible (\(normal))")
+		#expect(abs(normal.distanceFromCenter) > 100, "Normal: the cursor was moved to the middle (\(normal))")
 
 		AppDefaults.shared.scrollMode = .typewriterCenter
-		try await scrollForCursor(in: "Row 18")
-		#expect(collectionView.contentOffset.y > 0, "Typewriter: the editor didn't scroll")
-		#expect(abs(try distanceFromCenter(harness)) < 30, "Typewriter: the cursor isn't in the middle")
-		try await scrollForCursor(in: "Row 20")
-		#expect(abs(try distanceFromCenter(harness)) < 30, "Typewriter: the cursor isn't in the middle after it moved")
+		let beforeTypewriter = try await scrollForCursor(in: "Row 18")
+		let typewriter = try cursorPosition(harness, keyboardHeight: keyboardHeight)
+		#expect(collectionView.contentOffset.y != beforeTypewriter, "Typewriter: the editor didn't scroll")
+		#expect(abs(typewriter.distanceFromCenter) < 30, "Typewriter: the cursor isn't in the middle (\(typewriter))")
+		_ = try await scrollForCursor(in: "Row 20")
+		let moved = try cursorPosition(harness, keyboardHeight: keyboardHeight)
+		#expect(abs(moved.distanceFromCenter) < 30, "Typewriter: the cursor isn't in the middle after it moved (\(moved))")
 		await harness.close()
 	}
 

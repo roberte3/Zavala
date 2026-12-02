@@ -1,12 +1,24 @@
-# Handoff: where the behavior suite stands (2026-10-14, after the export, search, tags, numbering, and zoom work)
+# Handoff: where the behavior suite stands (2026-10-15, with lock (LC) finished and OQ-003 covered)
 
 Read this first when resuming. Then `SPEC.md` (rules), `tasks/plan.md` (task status), `planning/behaviors/BEHAVIORS.md`
 (per-behavior status), and `planning/behaviors/HARNESS-NOTES.md` (harness lessons).
 
+## What happened on 2026-10-15 (this session)
+- **Lock (LC) is finished**: LC-001, 002, 003, 005, 006 and 009 were added to the four already covered. Four of their
+  sentences were wrong and are corrected; see the Lock section.
+- **Two production seams were added**, both named below: `DocumentIndexer.searchableIndex` (`68ad74f1`) and
+  `LockSessionManager.now` (`3b6c8ecb`). The first also stopped the whole suite writing into the user's real
+  Spotlight index, which it had been doing all along.
+- **OQ-003** covered, leaving Open Quickly at 3 of 4 (OQ-004 stays blocked).
+- **A private iPad simulator** now exists for this session's runs, and the keyboard poisoning recurred once and was
+  investigated but not solved. Both are written up below; read them before trusting or distrusting an iPad run.
+- Next: print (PR) and share (SH).
+
 ## What this is
 A behavior test suite for Zavala (upstream `vincode-io/Zavala`), to act as a safety net for the user's
-Embark-on-Mac fork. Work is on local branches in `/Users/roberte3/Developer/Zavala-opensource/Zavala`. `behavior-suite` is the base. The newest work (EX, SR, TG, NM, ZM)
-is on `behavior-suite-export`, in the worktree `/Users/roberte3/Developer/Zavala-opensource/export-worktree` (5 commits on top of `behavior-suite` @ 5e9f8128; not merged back, not pushed).
+Embark-on-Mac fork. Work is on local branches in `/Users/roberte3/Developer/Zavala-opensource/Zavala`. `behavior-suite` is the base. The export work (EX, SR, TG, NM, ZM) was merged back,
+so `behavior-suite` and `behavior-suite-export` now point at the same commit; HS, LK, BL, IM, the iPad settings fixes, all of lock (LC) and OQ-003 landed on top. Nothing is pushed.
+`/Users/roberte3/Developer/Zavala-opensource/export-worktree` is a worktree on `behavior-suite-export`.
 The upstream maintainer asked the user to fork and send pull requests.
 
 ## Standing rules (from the user)
@@ -31,17 +43,107 @@ The upstream maintainer asked the user to fork and send pull requests.
 | TG (tags) | 14 of 14 covered (TG-011, TG-014 are L3 flows) |
 | NM (numbering) | 6 of 9 covered (NM-001, 004, 006..009). Open: NM-002, NM-003, NM-005 (L2) |
 | ZM (text zoom) | 4 of 4 covered (L2) |
-| HS (history) | 7 of 7 covered (L2 in `HistoryBehaviors.swift`, each test builds its own main window with `HistoryHarness`). HS-006 hands the window's saved state (`stateRestorationActivity.userInfo`, round-tripped through a property list) to a second window via `handle(_:)`; that macOS returns it at relaunch is not tested (the test host clears its settings) |
+| HS (history) | 7 of 7 covered (L2 in `HistoryBehaviors.swift`, each test builds its own main window with `MainWindowHarness`, in `ZavalaTests/Support/`, which the lock tests share). HS-006 hands the window's saved state (`stateRestorationActivity.userInfo`, round-tripped through a property list) to a second window via `handle(_:)`; that macOS returns it at relaunch is not tested (the test host clears its settings) |
 | LK (links) | 8 of 9 covered (LK-001, 002, 004, 009 L2 in `LinkEditorBehaviors.swift`; LK-005, 006, 007 L1 in `LinkBehaviors.swift`; LK-008 L3). LK-003 blocked (zavala:// clicks go to the installed app) |
 | BL (backlinks) | 4 of 5 covered (BL-001, 004, 005 L1 in `LinkBehaviors.swift`; BL-002 L2). BL-003 blocked like LK-003. BL-002's row said "under its tags"; the section is below the rows, row corrected |
 | IM (images) | 8 of 8 covered (IM-005, 007, 008 L1 in `ImageBehaviors.swift`; IM-001..004 L2 in `ImageEditorBehaviors.swift`; IM-006 L3). IM-001 starts where the system picker's result does; IM-004 undoes through the editor's undo manager, not the Cmd-Z key |
-| OQ | OQ-001/002 (L3) covered; OQ-003 open, OQ-004 blocked |
-| Still uncovered | LC (9), PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043, OQ-003. Next in the agreed order: LC/PR/SH |
+| OQ (Open Quickly) | 3 of 4 covered: OQ-001/002 (L3 flows) and OQ-003 (L2, `OpenQuicklyBehaviors.swift`). OQ-004 blocked (the Mac shortcut always opens the one-field sheet) |
+| LC (lock) | **10 of 10 covered**, all L2 in `LockBehaviors.swift` |
+| Still uncovered | PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043. Next in the agreed order: print (PR), then share (SH) |
 | SY (sync, P3) | 45 rows, inventory only; low priority |
 
-Latest full run (2026-10-14, `tools/behavior-report.sh --with-l3`, `behavior-suite-export`): **not all green.**
-- Mac: L1 223 tests pass; L2 88 pass with 11 known issues except ED-210 (once, "no cursor"; it passed 3 of 3 re-runs alone: intermittent, probably focus); L3 23 tests pass (13 smoke flows + 10 UIFlows) with 2 known issues.
-- iPad (first run since the settings work): L1 passes except PS-050/051/052 (timeouts; they pass 3 of 3 when run alone, so interference or a cold simulator). L2 fails ST-004 and ST-012 every time: **pre-existing iPad portability problems in the settings tests, not caused by the export/search/tags/numbering/zoom work.** ST-012 compares against the Mac font sizes (its comment says so; iPad's are larger: title 34, tags 14, numbering 17). ST-004 (Typewriter vs Normal scroll) differs on iPad: Normal scrolled although the cursor was visible, and Typewriter never centered. Per SPEC these need a platform condition, not a skip. Not fixed yet.
+Latest runs (2026-10-15, after OQ-003, on `behavior-suite-export` @ fa7057e3). L3 was **not** re-run (it needs the Mac to itself); the last L3 run was green. The iPad numbers below are from the private simulator, which measured the same as the shared one.
+- **Mac L1**: 248 tests, all pass, 18 known issues. **Mac L2**: 125 tests, all pass, 2 known issues.
+- **iPad L1**: 248 tests, 22 issues (18 of them known) — PS-050, PS-051 and PS-052, the documented timeouts. Which of the three trip varies by run, and they pass when run alone.
+- **iPad L2**: 125 tests, 15 issues (2 known) — ED-252 and upstream's six `TypingUndoTests` (the iPad-only undo problem under Bugs).
+- **ST-005** flaked in one of the day's six runs and passed in the other five — as expected of a flake (see below).
+- The first attempt at the report couldn't run anything on iPad at all, because the user had just upgraded macOS and installed a new Xcode beta: the CoreSimulator service still running was the old Xcode's (`Framework version (1174.20) does not match existing job version (1166)`), and one later run died on `xcrun: error: unable to find utility "simctl"`. Any `xcrun simctl` call replaces the stale job and repairs it. After an Xcode or OS upgrade, run one `xcrun simctl list devices` before the suite. A "build failed or tests didn't run" line from `behavior-report.sh` is worth reading the log for before believing the suite is broken.
+- **The iPad keyboard poisoning came back once on 2026-10-15, and is still unexplained.** One full report had iPad L2
+  at 93 issues instead of the usual 15; Mac was clean. The failures were the documented kind (`focusedTextView`,
+  "No row text has keyboard focus") and **started at IM-001, immediately after the History suite** — the suite whose
+  HS-004 caused this before (HARNESS-NOTES section on the iPad L2 trap; the `goBackward(_, to: 9)` fix made it rarer,
+  not impossible). It did not reproduce: the identical run straight afterwards gave 15 issues, and so did the same run
+  with the new Open Quickly suite skipped, which is how OQ-003 was cleared of causing it. Four other full reports the
+  same day were at 15–16. **If a run comes back with dozens of iPad L2 focus failures, repeat the run before believing
+  it**, and look at which suite ran just before the first failure. The other candidate is contention with another
+  session over the shared simulator, which is why a private one now exists — see "Sharing the Mac with other
+  sessions" below for how to tell the two apart next time.
+- **ST-005 is a pre-existing iPad flake (spotted 2026-10-14), not caused by this work.** It failed 2 of 3 runs of its own suite with today's file *and* 2 of 3 with the file as it was before the ST-004 fix (checked out from `2022481f^` for the comparison), so the rewrite didn't cause it. The failing assertion is `on.moved && on.animated`: with animations on, the centering scroll is expected to animate, and the 600 ms watch on `collectionView.layer.animationKeys()` often sees nothing on iPad. It probably needs the same keyboard-aware treatment ST-004 got. Not fixed; nothing is wrapped in `withKnownIssue` for it, because it is a test-timing problem, not a Zavala bug.
+
+### The iPad ST-004 and ST-012 fixes (2026-10-14)
+Both were wrong expectations in the tests; **upstream's code is correct on both platforms.** Measured, not inferred: with the cursor walked down the outline by arrow key, Typewriter puts the typing line at exactly the middle of the uncovered editor on every step (iPad: on-screen midY 158.0 of 316, offsets 84.5 → 170 → 255.5 → 341 → 426.5 → 512 → 597.5).
+- ST-012 hardcoded the Mac font sizes (its comment said the tests only ran on the Mac). `OutlineFontDefaults.defaults` ships smaller sizes on Mac than on iOS, so the test now reads the expectation from the same `#if targetEnvironment(macCatalyst) || canImport(AppKit)`.
+- ST-004 assumed there is no software keyboard. On iPad one appears when a row takes focus (384 pt of a 700 pt editor), so the rows the test called "low but visible" were under it and Normal was right to scroll, and the editor centers the typing line in the uncovered part while the test measured against the whole view (~190 pt out against a 30 pt tolerance). The test now tracks the keyboard height and measures against `visibleSize.height - keyboardHeight`, asserts Normal leaves the offset unchanged rather than at 0, and no longer sets `contentOffset` by hand (on iPad that fought the keyboard's own scrolling). It also now checks the cursor is actually visible in the Normal case. Mutation checks still say KILLED for both rows; both pass on Mac and iPad. Lessons are in HARNESS-NOTES.md section 10.
+
+### Lock (LC), 2026-10-14 and 10-15 — complete
+Read the lock code first, as agreed. It is `Zavala/LockSessionManager.swift` (session state and `authenticate()`),
+`Zavala/LockKeyManager.swift` (one AES key per outline in the **iCloud** keychain, `kSecAttrSynchronizable: true`),
+and the `addLock`/`removeLock`/`lockNow` commands in `MainCoordinator.swift:385-455`. `Outline.isLocked` is a plain
+persisted flag; encryption hangs off `Outline.encryptionService`.
+
+**Probed from the test host** (read-only; `evaluatePolicy` was never called, since it would have put a real Touch ID
+prompt on the user's screen):
+
+| | Mac Catalyst | iPad simulator |
+|---|---|---|
+| keychain read | works (`-25300`, item not found) | **fails: `-34018`, missing entitlement** |
+| `canEvaluatePolicy(.deviceOwnerAuthentication)` | `true` (biometry 1) | `true` (biometry 2) |
+
+So authentication always reaches a real system dialog, and the keychain is either unreachable (iPad) or would write
+real synchronizable items into the developer's iCloud keychain (Mac). Hence the two seams in `1813cb1d`
+(`LockSessionManager.authenticator`, `LockKeyManager.keyStore`), both defaulting to the real thing and to a safe
+implementation under `TestHost.isActive`. No seam was needed for encryption: `Outline.encryptionServiceProvider`
+already exists and L1's `TestLockKeys` already uses it.
+
+**Covered** (`86019cfa`, `fd37f58d`, `6a2ee943`, `8a5b3c37`, `ebee56a0`): all ten rows. Four row sentences turned out
+to be wrong and three rows were mis-layered or mis-split. Every correction is in BEHAVIORS.md, with the mismatches
+under quirks:
+- **LC-001** said a locked outline's content is hidden until unlocked. Add Lock ends with `markUnlocked`, so it opens
+  the lock session it just created: what it locks stays readable until something closes that session.
+- **LC-003** said opening a locked outline asks for authentication. It doesn't — it puts `EditorLockedOutlineView` in
+  place of the rows, and that screen's Unlock button is what asks. The test proves it by installing an allowing
+  authenticator *before* opening and finding the prompt count still zero.
+- **LC-004** read as "lock everything now", but Lock Now passes `selectedOutlines`, so it re-locks only the selected
+  outlines. The automatic paths (device lock, background timeout) do close every session.
+- **LC-006** said Share is unavailable while locked. Manage Sharing is; Share is validated on the editor alone, so an
+  outline that was just locked is still offered for sharing, although Add Lock refuses one that is already shared.
+- **LC-008**: the main window and a separate editor window disagree. `MainSplitViewController` offers Remove Lock for
+  any locked outline; `EditorContainerViewController` also requires the lock session to be open. Both authenticate
+  afterwards, so nothing unsafe follows. Both are asserted.
+- **LC-002** was listed as L1, but indexing lives in `DocumentIndexer` in the app target, not VinOutlineKit. Now L2,
+  and its **(?)** is gone: the code does what the sentence says in both directions.
+- **LC-007** was listed as L1, but the filtering lives in the app's AppIntents. Now L2.
+- **LC-005** was split: the device-lock half became **LC-010**. LC-005 keeps the background timeout, and took the
+  clock seam described below.
+
+**Techniques worth keeping:**
+- The Unlock button can't be pressed from a unit test (`EditorLockedOutlineView.authenticate()` is private SwiftUI
+  state), so LC-003 calls `LockSessionManager.unlockOutline`, which is the only thing that button does, and LC-009
+  asserts a refused unlock on the thrown error rather than on the message the view shows. Add Lock and Remove Lock
+  failures are read from the real `UIAlertController` on `split.presentedViewController`.
+- Two "locked" screens are easy to confuse: `showLockedView` (the SwiftUI screen with the Unlock button) and
+  `showLockedContentScreen` (the privacy overlay for backgrounding). Content-hiding rows read `isShowingLockedView`.
+- `isCollaborating` is only `cloudKitShareRecord != nil`, and that property is public and settable: a `CKShare`
+  built in the test makes an outline count as shared, so LC-006 needed no CloudKit and no seam.
+
+**LC-005 needed a clock seam** (`3b6c8ecb`, a production change): `LockSessionManager.now`, what the background timeout is measured
+against, so a test moves the clock instead of waiting the real 8 minutes (3 on iPad). In the same file,
+`backgroundTimeoutInterval` and the two notification handlers stop being private — the test reads the interval rather
+than repeating it (the ST-012 mistake) and calls the handlers directly, because posting the real `UIApplication`
+background notifications would also reach `AppDelegate`, which suspends the account manager and so every account file
+and open document.
+`LockFixture` now answers a prompt three ways: `allowAuthentication()`, `refuseAuthentication()` (a failed match,
+`LockError.authenticationFailed`) and `cancelAuthentication()` (the Cancel button, `LAError(.userCancel)`); each
+returns the `ScriptedAuthenticator` so a test can count prompts. A refusing one is still the test host's default.
+`MainWindowHarness.lockBadge(_:)` reads the lock symbol the documents list draws beside a title.
+
+**Fixed 2026-10-15 (`68ad74f1`, a production change):** `DocumentIndexer.updateIndex`/`removeIndex` used to write to
+the real `CSSearchableIndex.default()` under the test host as well. `TestHost`'s comment says indexing is skipped, but
+only the notification-driven `DocumentIndexer` instance was, so the whole suite had been leaving items in the user's
+Spotlight index for documents it then deleted. `DocumentIndexer.searchableIndex` is now a seam defaulting to the real
+index, with `InMemorySearchableIndex` installed by `AppDelegate` under `TestHost.isActive` — not at the property like
+the other seams, because `Shared/DocumentIndexer.swift` is compiled into the Spotlight and Share extensions and
+`TestHost` is app-only. LC-002 reads that in-memory index.
 
 ## L3 (UI tests, `ZavalaUITests`)
 `UIFlows.swift` (10 tests) and `Support/SmokeApp+Screens.swift` are new: ST-010, ST-023, LK-008, OQ-001, OQ-002, TG-011, TG-014, IM-006, SR-016, SR-017. Each has a mutation patch (killed 2026-10-14; second halves checked for ST-010, ST-023, LK-008, OQ-002, TG-011, TG-014, IM-006).
@@ -50,19 +152,32 @@ Finding from L3: Restore Defaults is enabled on a fresh install (ZB-015) in the 
 How the UI is reached: Settings is a SwiftUI form; scroll `settings.collectionViews.firstMatch` with `scroll(byDeltaX:deltaY:)` (the rest is only in the tree while visible). Alerts are `sheets` with buttons found by `title`. A sidebar tag expands with a click at the left end of its row. Open Quickly on Mac is a one-field sheet (`textFields["Open Quickly"]`). The find bar's fields are `find.searchField` and `find.replaceField`.
 
 ## Recommended next order (agreed in conversation)
-Done: export, search/replace, tags, numbering, zoom. Next: history (HS, 7 rows), then backlinks (BL), links (LK), images (IM), then lock (LC), Open Quickly (OQ), print (PR), share (SH),
-mostly UI-level. Sync merge rules (SY-040s) last. For each area: read the code first, say which rows need a production change, then write tests.
+Done: export, search/replace, tags, numbering, zoom, history (HS), backlinks (BL), links (LK), images (IM), lock (LC, complete).
+Next: print (PR) and share (SH), mostly UI-level. Of those, PR-004, SH-001, SH-003 and SH-004 are already blocked on
+system dialogs, so what is left is PR-001..003 and SH-002. Sync merge rules (SY-040s) last. For each area: read the code first, say which rows need a production change, then write tests.
 
 ## Commits on `behavior-suite-export` (oldest first)
 e7b97a91 export (EX-001..007, 011..013, NM-004; ZB-017) · d3c3bba4 search and replace (SR-001..010, 012..014; ZB-018..021) · f785051b tags (TG-001..010, 012, 013; ZB-022) ·
-d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004) · the L3 flows (next commit). None needed a production change. Earlier commits on `behavior-suite` are listed below.
+d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004) · the L3 flows · 8c1d0cd5 unwrap ZB-001..012 · 3db755c1 history (HS-001..005, 007) ·
+58d26ef8 HS-006 · e19bdb66 links, backlinks and images (LK, BL, IM) · 2022481f the iPad fixes for ST-004 and ST-012 ·
+d4ed7f1b the catalog/handoff/notes for those · 1813cb1d **the two lock seams (a production change)** · 86019cfa lock tests (LC-004, 007, 008, 010) ·
+922972b7 the handoff and HARNESS-NOTES section 11 ·
+603a85ee a handoff correction · fd37f58d lock tests (LC-001, 003, 009) · 20730004, e3e5d8b9 handoffs ·
+68ad74f1 **the Spotlight index seam (a production change)** · 6a2ee943 LC-002 · 6b8d8567 a handoff ·
+8a5b3c37 LC-006 · 2174862b a handoff · 3b6c8ecb **the clock seam (a production change)** · ebee56a0 LC-005 · 2e32844a a handoff ·
+fa7057e3 OQ-003 · b7f7cbd8 a handoff · 845c90ba the private simulator · this handoff.
+Of these, 1813cb1d, 68ad74f1 and 3b6c8ecb changed production code; everything else is tests and planning. Earlier commits are on `behavior-suite`; see `git log`.
 
 ## GitHub state
 - Fork: `roberte3/Zavala`. PR #336 (test infrastructure) merged upstream 2026-10-12.
 - Pushed to the fork, **PRs not opened**: `tests-2-model-behaviors` (L1), `tests-3-editor-behaviors` (L2), `tests-4-catalog-and-tools` (catalog, mutation patches, scripts).
   They were cut before the persistence and settings work. Opening them is the user's call; each lands after the previous merges. `../pr-worktree` is a worktree on `tests-4-catalog-and-tools`.
 - A future PR must carry the SPEC persistence update and the persistence/settings tests, including the production seam in `Zavala/AppDefaults.swift`
-  (`syncedStore`: iCloud-synced settings go through a protocol that the test host points at throwaway defaults; app behavior unchanged).
+  (`syncedStore`: iCloud-synced settings go through a protocol that the test host points at throwaway defaults; app behavior unchanged),
+  and now four more, app behavior unchanged throughout: `LockSessionManager.authenticator`,
+  `LockKeyManager.keyStore`, `DocumentIndexer.searchableIndex` and `LockSessionManager.now`. **Five seams in all.**
+  `LockSessionManager` also has three things that stop being private for the tests (`backgroundTimeoutInterval` and
+  the two background notification handlers), each with a comment saying why.
 - Upstream `main` was `894d169c` when ZB-013..016 were checked (2026-10-13).
 
 ## Bugs
@@ -71,7 +186,7 @@ d6cbe8d9 numbering (NM-001, 006..009) · 6ec46ffd text zoom (ZM-001..004) · the
 (including ED-074/ZB-007 and the two L3 smoke-flow steps for ZB-012), so those tests assert the correct behavior. Full run afterwards (2026-10-14): **Mac L1, L2 and L3 all green.**
 iPad is not: ED-252 and six of upstream's new `ZavalaTests/Editor/TypingUndoTests.swift` tests fail on iPad only (after Undo the typed text is missing, e.g. expected "Bravo!" got "Bravo";
 upstream's fix for #341 is not platform-specific, so either the iPad text view's undo manager behaves differently from `saveTextAsSeparateUndoStep`'s assumption or the harness's simulated typing differs; not investigated).
-Also failing on iPad as before: ST-004, ST-012 (Mac-only expectations), and PS-050/051/052 (time out in the full run, pass alone). ED-074 was green in one run only; it was intermittent before the fix.
+Also failing on iPad: PS-050/051/052 (time out in the full run, pass alone). ST-004 and ST-012 (Mac-only expectations) were fixed 2026-10-14 and now pass on both platforms. ED-074 was green in one run only; it was intermittent before the fix.
 Merge notes: SPEC.md, EditorHarness.swift and Package.resolved conflicted with the older copies upstream merged in PR #336; ours were kept. Upstream's new
 `ZavalaTests/Editor/JoinRowTests.swift` and `TypingUndoTests.swift` needed `EditorHarness.displayedTopics`, which was added.
 Earlier note: ZB-001..012 were filed as (#329–#335, #337–#341). Written up, **not filed**: ZB-013 (unreadable file loads empty and is overwritten), ZB-014 (a failed save forgets the edit),
@@ -88,8 +203,41 @@ xcodebuild test -project Zavala.xcodeproj -scheme VinOutlineKitTests|ZavalaTests
   -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath /private/tmp/claude-501/main-dd CODE_SIGNING_ALLOWED=NO [-only-testing:ZavalaTests/<Suite>]
 tools/mutate.sh ST-004 …          # KILLED is good; SURVIVED = weak test; BROKEN = patch or row mapping wrong
 tools/behavior-report.sh          # default layers on Mac and iPad; --with-l3 adds the UI tests
+export IPAD_DESTINATION='platform=iOS Simulator,name=Zavala-iPad-a6'   # a private iPad; see "Sharing the Mac" below
 ```
 Never `swift test` (it fails compiling a dependency); use xcodebuild with the project scheme. `-only-testing:` takes a suite name; a wrong one runs zero tests and still says "passed".
+
+## Sharing the Mac with other sessions, and the private iPad simulator
+
+Every session on this Mac uses the same Xcode, the same Mac, and — until 2026-10-15 — the same booted
+`iPad Pro 11-inch (M5)` simulator. That has already cost a run once: on 2026-10-09 another session's tests killed this
+one's test host (recorded in `tasks/plan.md`). Five Claude sessions were running on 2026-10-15, one of them a second
+session on this same project.
+
+**A private iPad simulator now exists for that reason:**
+
+| | |
+|---|---|
+| Name | `Zavala-iPad-a6` (named for the session that made it, `zavala-opensource-a6`) |
+| UDID | `1D2EC4FB-AA3E-47D6-AA07-B6A414308AC8` |
+| Made from | `com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M5-12GB`, runtime `com.apple.CoreSimulator.SimRuntime.iOS-26-1` — the same device type and runtime as the shared one, so results stay comparable |
+| How to use it | `export IPAD_DESTINATION='platform=iOS Simulator,name=Zavala-iPad-a6'` before `tools/behavior-report.sh` or `tools/mutate.sh`. `IPAD_DESTINATION` is an overridable default in `tools/behavior-common.sh` |
+| Remove it | `xcrun simctl delete Zavala-iPad-a6`. Making another is three lines; see the device type and runtime above |
+
+**Its baseline, measured 2026-10-15 at `fa7057e3` right after it was made**, identical to the shared device's on the
+same commit, which is what makes it a fair substitute:
+- **iPad L1**: 248 tests, 22 issues (18 of them known) — PS-050, PS-051, PS-052.
+- **iPad L2**: 125 tests, 15 issues (2 known) — ED-252 and upstream's six `TypingUndoTests`.
+
+**This is the reference point for the keyboard poisoning.** If iPad L2 comes back with dozens of `focusedTextView` or
+"No row text has keyboard focus" failures **while running on `Zavala-iPad-a6`, with no other session using that
+device**, then cross-session contention is ruled out and the cause is inside the app or the tests — go straight to the
+suite that ran immediately before the first failure (History, both times it has happened). If it only ever happens on
+the shared `iPad Pro 11-inch (M5)`, contention is the better explanation. Either way, record which device the run used:
+without that, the two causes are indistinguishable, which is exactly why 2026-10-15's occurrence could not be settled.
+
+Note that a private device takes this session out of the shared pool; it does nothing about other sessions colliding
+with each other, and nothing about the single Mac, which L3 and the Mac layers still share.
 
 ## Technique notes worth remembering
 - L1 link tests change row text through `TextChangedCommand` (`updateRowStrings` is private); a row that holds a picture has U+FFFC in its topic, so `row(titled:)` no longer finds it: keep the `Row` and look it up by id. LK-006 serves a page from an in-process `NWListener` (`TitleServer`, 127.0.0.1) so the title fetch is real without the internet.

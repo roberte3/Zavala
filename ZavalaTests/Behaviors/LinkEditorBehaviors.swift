@@ -101,7 +101,7 @@ struct LinkEditorBehaviors {
 	@Test("LK-002 Copy Document Link puts the selected document's link on the clipboard, and is only available with one document selected")
 	func lk002() async throws {
 		EditorHarness.clearClipboard()
-		let h = try await HistoryHarness.open(["LK2 A", "LK2 B"])
+		let h = try await MainWindowHarness.open(["LK2 A", "LK2 B"])
 		#expect(!h.split.canPerformAction(.copyDocumentLink, withSender: nil), "Nothing is selected yet.")
 
 		try await h.open("LK2 B")
