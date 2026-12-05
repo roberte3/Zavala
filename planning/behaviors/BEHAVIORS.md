@@ -349,11 +349,11 @@ The tests drive the same `Outline` calls that the editor's find session makes (`
 | SR-008 | Replace All changes every match, including in notes, in one undo step | L1 | SearchBehaviors/sr008() | covered · verified 2026-10-14 |
 | SR-009 | Undo of Replace / Replace All restores the text exactly and makes the match replaceable again; redo changes it again. (It is undoable: the editor goes through `ReplaceSearchResultCommand`) | L1 | SearchBehaviors/sr009() | covered · verified 2026-10-14 |
 | SR-010 | A search finds text that differs only by accents: "cafe" finds "café" with or without Ignore Case; "café" finds it only with Ignore Case on (ZB-021). Smart quotes are not folded: `don't` doesn't find `don’t` | L1 | SearchBehaviors/sr010() | covered · verified 2026-10-14 · known bug ZB-021 |
-| SR-011 | Searching a locked outline is unavailable until it is unlocked **(?)** | L2 | — | uncovered |
+| SR-011 | Find, Find and Replace, Find Next, Find Previous, and Use Selection for Find are unavailable while a locked outline shows its locked screen, and offered again once it is unlocked (ZB-025: they are offered, and a search counts the matches in the hidden rows) | L2 | SearchEditorBehaviors/sr011() | covered · verified 2026-12-04 · known bug ZB-025 |
 | SR-012 | Replace All changes every match in a row that has more than one, whatever the replacement's length (ZB-018: it corrupts the row, and a shorter replacement ends the app) | L1 | SearchBehaviors/sr012() | covered · verified 2026-10-14 · known bug ZB-018 |
 | SR-013 | The search text is matched as typed, including `+ . ( ?` (ZB-019: it is used as a regular expression) | L1 | SearchBehaviors/sr013() | covered · verified 2026-10-14 · known bug ZB-019 |
 | SR-014 | Matches are found at their real position, even when the text starts with spaces (ZB-020: positions come from the trimmed text, so highlights and Replace are off by the spaces) | L1 | SearchBehaviors/sr014() | covered · verified 2026-10-14 · known bug ZB-020 |
-| SR-015 | Ending the search removes the match highlights from the rows on screen **(?)** (the model keeps its old match list until the next search; not checked at L1) | L2 | — | uncovered |
+| SR-015 | Ending the search removes the match highlights from the rows on screen (ZB-026: they stay, and come back whenever the rows are reloaded, because ending the search doesn't clear the rows' match lists) | L2 | SearchEditorBehaviors/sr015() | covered · verified 2026-12-04 · known bug ZB-026 |
 | SR-016 | In the find bar, each press of Replace changes one match and moves on to the next, until every match is replaced. Which match goes first depends on UIKit (it moves the current match when focus leaves the find field), so the order is not asserted | L3 | UIFlows/replaceOneByOne() | covered · verified 2026-10-14 |
 | SR-017 | In the find bar, All replaces every match at once | L3 | UIFlows/replaceAllInFindBar() | covered · verified 2026-10-14 |
 
@@ -420,10 +420,10 @@ The tests use the account's tag calls (`createTag`, `renameTag`, `deleteTag`, `f
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
 | NM-001 | None shows no numbers. Simple numbers each row 1., 2., 3. among its siblings. Decimal prefixes the parent's number (1.2.1.). Legal numbers by level (NM-008) | L1 | NumberingBehaviors/nm001() | covered · verified 2026-10-14 |
-| NM-002 | Numbers follow the visible order on screen: moving, inserting, deleting, or indenting renumbers the rows shown at once (the model side is NM-006; this is the reload of the rows on screen) | L2 | — | uncovered |
-| NM-003 | The numbering style is per outline, a new outline starts with the Settings default (ST-009), and changing the style changes the open outline's rows immediately | L2 | — | uncovered |
+| NM-002 | Numbers on screen follow the outline: moving, inserting, indenting, and deleting rows redraws the number beside every row that changed (the model side is NM-006; this is the reload of the rows on screen) | L2 | NumberingEditorBehaviors/nm002() | covered · verified 2026-12-04 |
+| NM-003 | Each outline has its own numbering style, and changing it redraws the open outline's rows at once; another outline's style is left alone (a new outline starting from the Settings default is ST-009) | L2 | NumberingEditorBehaviors/nm003() | covered · verified 2026-12-04 |
 | NM-004 | The style is carried in exports: Markdown List uses the row's sibling number when numbering is on, at every level (EX-001) | L1 | ExportMarkdownBehaviors/nm004() | covered · verified 2026-10-14 |
-| NM-005 | The numbering font follows the Settings numbering font for the row's level | L2 **(?)** | — | uncovered |
+| NM-005 | The number beside a row is drawn in the Settings numbering font for the row's level, and follows a change to that setting | L2 | NumberingEditorBehaviors/nm005() | covered · verified 2026-12-04 |
 | NM-006 | A row's number comes from its position, so moving, inserting, deleting, and indenting rows renumber them at once | L1 | NumberingBehaviors/nm006() | covered · verified 2026-10-14 |
 | NM-007 | Numbers count every sibling, so rows hidden by Hide Completed leave gaps in the numbers shown (1., 3.) **(?)** whether the gaps are intended | L1 | NumberingBehaviors/nm007() | covered · verified 2026-10-14 |
 | NM-008 | Legal uses a different form for each level: I., A., 1., a., (1), (a), (i), and "(??)" from level 8 | L1 | NumberingBehaviors/nm008() | covered · verified 2026-10-14 |
@@ -684,6 +684,8 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-020 | Matches are found in the row's text with its leading spaces and newlines trimmed (`makeSearchable`), but the positions are used on the untrimmed text, so highlights and Replace are off by the leading spaces. | SR-014 | open |
 | ZB-021 | Without Ignore Case, the rows are searched with accents removed but the query keeps its accents, so searching `café` finds nothing, not even a row that contains `café`. | SR-010 | open |
 | ZB-022 | A tag name that is empty after trimming (a space, or just a slash) isn't rejected: `createTag(name:)` makes a tag with an empty name, and `renameTag` renames a tag to it (its sub-tags would become `/child`). The Rename dialog only blocks a totally empty field, and Shortcuts' Add Outline Tag has no check. | TG-013 | open |
+| ZB-025 | Find, Find and Replace, Find Next, Find Previous, and Use Selection for Find stay available while a locked outline shows its locked screen: `EditorViewController.canPerformAction` gates them only on `outline == nil`, not on `isShowingLockedView`. A search then runs over the rows behind the locked screen, so the find bar's match count reveals whether locked text contains a word. | SR-011 | open |
+| ZB-026 | The match highlights stay on screen after the search ends. `Outline.endSearching()` never calls `clearSearchResults()` (only the next `search` does), so each row keeps its match list, and the highlight layout fragment draws any text carrying the search attributes whether or not a search is active; a reload of the rows draws them again. | SR-015 | open |
 
 ---
 
