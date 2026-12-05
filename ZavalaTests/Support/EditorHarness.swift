@@ -31,11 +31,12 @@ final class EditorHarness {
 	}
 
 	/// Builds the outline in the test host's (temporary) local account and opens it in an editor.
-	static func open(_ dsl: String, sourceLocation: SourceLocation = #_sourceLocation) async throws -> EditorHarness {
+	/// `account` is where the outline is made: the test host's local account unless a test brings its own.
+	static func open(_ dsl: String, in providedAccount: Account? = nil, sourceLocation: SourceLocation = #_sourceLocation) async throws -> EditorHarness {
 		#expect(TestHost.isActive, "Editor tests must run in the isolated test host", sourceLocation: sourceLocation)
 
 		let nodes = try OutlineSnapshot.parse(dsl)
-		let account = try #require(appDelegate.accountManager.localAccount, sourceLocation: sourceLocation)
+		let account = try providedAccount ?? #require(appDelegate.accountManager.localAccount, sourceLocation: sourceLocation)
 		let document = try await account.importOPML(Data(OutlineSnapshot.opml(nodes).utf8), tags: nil)
 		let outline = try #require(document.outline, sourceLocation: sourceLocation)
 

@@ -582,7 +582,7 @@ Persistence format, record field names, and CloudKit record shape are out of sco
 | SY-037 | A remote change to a row with a pending local update is ignored until that update has been sent; other rows take the change at once, and the ignored change is taken once the queue is empty | L1 | SyncReceiveBehaviors/sy037() | covered · verified 2026-12-04 |
 | SY-038 | A document changed by sync posts a "changed by sync" notification, once for a delivery; a record that changes nothing posts none | L1 | SyncReceiveBehaviors/sy038() | covered · verified 2026-12-04 |
 | SY-039 | If the remote zone is deleted by the user in iCloud settings, the device removes its documents for that zone and shows an error; if the zone is simply missing, it removes the documents without an error | L1 **(?)** | — blocked: the zone-deleted handling lives in the manager (needs the container seam) | uncovered |
-| SY-060 | A remote edit to a row that is on screen shows in the open editor at once | L2 | — | uncovered |
+| SY-060 | A remote edit, new row, or deleted row shows in the open editor at once | L2 | SyncEditorBehaviors/sy060() | covered · verified 2026-12-04 |
 
 ## SY: Merging concurrent edits **(rework)**
 
