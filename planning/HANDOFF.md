@@ -14,7 +14,8 @@ old `next-steps-plan.md` (Nov 11), are under "Next steps" below.
   (The commit message says "11". That is a miscount: the report lists 10 failing tests.)
 - **Pushed to the fork on 2026-12-01:** `main` (fast-forward to `8573d2ad`; the fork had been 19 commits behind upstream),
   `behavior-suite` (`003fa5a9..9c245c0b`), and new branches `behavior-suite-export` and `first-attempt`. No PRs opened.
-- **Uncommitted:** `Zavala/tasks/todo.md` (the "Later: app code patches" item for the configurable Open Quickly shortcut).
+- **Uncommitted (2026-12-04, group A):** `PrintBehaviors.swift`, `OutputAvailabilityBehaviors.swift`, five mutation patches (PR-001..003, SH-002, EX-010), their BEHAVIORS rows, and a fix to `tools/behavior-common.sh` (`run_tests` maps the SF Symbol status marks Xcode 27.2 prints for Mac Catalyst back to ✔ ✘ ━ ◇ ↳; before it, `mutate.sh` and the report's parsing could not read Mac logs). New tests pass on Mac and iPad and all five mutations are KILLED; the full report was **not** re-run.
+- **Uncommitted:** `Zavala/tasks/todo.md` (now including the closed Open Quickly shortcut item).
   It was stashed for the merge and restored.
 - The 2026-10-15 sections below still hold for the test history, seams, and harness lessons. Their numbers are from
   that date.
@@ -53,7 +54,7 @@ The upstream maintainer asked the user to fork and send pull requests.
 | ED (editing core, P1) | 116 of 116 covered |
 | PS (persistence, P1b) | 29 of 30 covered. PS-043 needs a production seam (a way to make a save fail to build its data) |
 | ST (settings, P2) | 20 of 24 covered (ST-010 and ST-023 are L3 flows). Open: ST-019 appearance, ST-020 Shortcuts menu, ST-021 (L3, blocked: needs a seam), ST-025 animations for scroll-to-row |
-| EX (export) | 10 of 14 covered (EX-001..007, 011..013). Open: EX-008, EX-009, EX-010, EX-014 |
+| EX (export) | 11 of 14 covered (EX-001..007, 010..013; EX-010 L2 in `OutputAvailabilityBehaviors.swift`). Open: EX-008, EX-009, EX-014 (all blocked on system dialogs) |
 | SR (search/replace) | 15 of 17 covered (SR-016, SR-017 are L3 flows). Open: SR-011, SR-015 (L2) |
 | TG (tags) | 14 of 14 covered (TG-011, TG-014 are L3 flows) |
 | NM (numbering) | 6 of 9 covered (NM-001, 004, 006..009). Open: NM-002, NM-003, NM-005 (L2) |
@@ -64,7 +65,9 @@ The upstream maintainer asked the user to fork and send pull requests.
 | IM (images) | 8 of 8 covered (IM-005, 007, 008 L1 in `ImageBehaviors.swift`; IM-001..004 L2 in `ImageEditorBehaviors.swift`; IM-006 L3). IM-001 starts where the system picker's result does; IM-004 undoes through the editor's undo manager, not the Cmd-Z key |
 | OQ (Open Quickly) | 3 of 4 covered: OQ-001/002 (L3 flows) and OQ-003 (L2, `OpenQuicklyBehaviors.swift`). OQ-004 blocked (the Mac shortcut always opens the one-field sheet) |
 | LC (lock) | **10 of 10 covered**, all L2 in `LockBehaviors.swift` |
-| Still uncovered | PR-001..003, SH-002, EX-010, NM-002/003/005, SR-011/015, ST-019/020/025, PS-043. Next in the agreed order: print (PR), then share (SH) |
+| PR (print) | 3 of 4 covered (PR-001, 002 L1 in `PrintBehaviors.swift`; PR-003 L2). PR-004 blocked (print panel) |
+| SH (share) | 1 of 4 covered (SH-002 L2). SH-001, 003, 004 blocked (system share sheet) |
+| Still uncovered | NM-002/003/005, SR-011/015, ST-019/020/025, PS-043. Print, share and EX-010 are done (2026-12-04, uncommitted: see "Where things stand") |
 | SY (sync, P3) | 45 rows, inventory only; low priority |
 
 Runs from 2026-10-15 (after OQ-003, on `behavior-suite-export` @ fa7057e3; the Dec 1 run is under "Where things stand"). L3 was **not** re-run (it needs the Mac to itself); the last L3 run was green. The iPad numbers below are from the private simulator, which measured the same as the shared one.
@@ -191,7 +194,7 @@ system dialogs, so what is left is PR-001..003 and SH-002. Sync merge rules (SY-
 5. **Commit or drop `Zavala/tasks/todo.md`** on `behavior-suite`.
 
 **Next coverage**
-- PR-001 to PR-003 and SH-002 (the rest of print and share are blocked on system dialogs), then EX-010, NM-002/003/005,
+- (PR-001..003, SH-002 and EX-010 done 2026-12-04; the rest of print, share and export are blocked on system dialogs.) Next: NM-002/003/005,
   SR-011/015, ST-019/020/025.
 - PS-043 needs a production seam (a way to make a save fail while building its data). Ask before adding it.
 - SY (sync, 45 rows): inventory only, last. It needs a seam around `CKContainer` first.
@@ -200,7 +203,6 @@ system dialogs, so what is left is PR-001..003 and SH-002. Sync merge rules (SY-
 - ED-210 on iPad: no cursor after Group Rows from row-selection mode. Could be real iPad behavior or a harness artifact.
   The four steps are in `tasks/plan.md`, "Outstanding".
 - ST-005 on iPad: an animation-timing flake. Not fixed; see the note above.
-- Configurable Open Quickly shortcut (`tasks/todo.md`). A separate app patch to submit later, not part of the test work.
 - The blocked L3 rows (LK-003, BL-003, ST-021, HS-006, OQ-004, and the system dialogs). Don't try them without a seam.
 
 **Rules**
