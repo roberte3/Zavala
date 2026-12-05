@@ -533,78 +533,79 @@ Persistence format, record field names, and CloudKit record shape are out of sco
 
 ## SY: Account and setup
 
-| ID | Behavior | Status |
-|---|---|---|
-| SY-001 | The iCloud account is optional: the Accounts settings have an "enable iCloud" switch, and turning it on creates the iCloud account (a section in the sidebar) and syncs for the first time | uncovered |
-| SY-002 | Turning the iCloud switch off asks for confirmation ("remove iCloud account"); cancelling leaves it on, confirming removes the account and its documents from this device | uncovered |
-| SY-003 | The iCloud switch is disabled in developer builds | uncovered |
-| SY-004 | First-time setup creates the iCloud zone if it doesn't exist and subscribes to private and shared changes, so other devices' edits arrive by notification | uncovered |
-| SY-005 | A document created, duplicated, or imported in the iCloud account is queued for upload as soon as it exists (create, import OPML/Markdown, duplicate) | uncovered |
-| SY-006 | Removing the iCloud account clears the stored shared-database change token, so a later re-enable fetches everything again | uncovered |
-| SY-007 | If the iCloud zone was written by an app with a different zone version, syncing stops with an "incompatible version" error instead of changing the data **(rework)** | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| SY-001 | The iCloud account is optional: the Accounts settings have an "enable iCloud" switch, and turning it on creates the iCloud account (a section in the sidebar) and syncs for the first time | L1 **(?)** | — | uncovered |
+| SY-002 | Turning the iCloud switch off asks for confirmation ("remove iCloud account"); cancelling leaves it on, confirming removes the account and its documents from this device | L1 **(?)** | — | uncovered |
+| SY-003 | The iCloud switch is disabled in developer builds | L1 **(?)** | — | uncovered |
+| SY-004 | First-time setup creates the iCloud zone if it doesn't exist and subscribes to private and shared changes, so other devices' edits arrive by notification | L1 **(?)** | — | uncovered |
+| SY-005 | A document created, duplicated, or imported in the iCloud account is queued for upload as soon as it exists (create, import OPML/Markdown, duplicate) | L1 **(?)** | — | uncovered |
+| SY-006 | Removing the iCloud account clears the stored shared-database change token, so a later re-enable fetches everything again | L1 **(?)** | — | uncovered |
+| SY-007 | If the iCloud zone was written by an app with a different zone version, syncing stops with an "incompatible version" error instead of changing the data **(rework)** | L1 **(?)** | — | uncovered |
 
 ## SY: When a sync happens
 
-| ID | Behavior | Status |
-|---|---|---|
-| SY-010 | Sync runs when the app becomes active, when it enters the background (it finishes before the app suspends), and on the Sync menu command | uncovered |
-| SY-011 | Edits are queued, then sent about 5 seconds after the last queued change (debounced), without the user asking | uncovered |
-| SY-012 | A remote-change notification sends pending changes first, then fetches only what the notification names (the private zone, a shared zone, or all changes) | uncovered |
-| SY-013 | With no network, a sync call returns without doing anything and queued edits wait; when the network comes back the next debounce tick sends them | uncovered |
-| SY-014 | A network failure never shows an error: the sync is retried on the next tick. Any other sync error shows an "iCloud Syncing Error" alert | uncovered |
-| SY-015 | While a sync runs, a spinner next to the iCloud account in the sidebar animates; it stops when the sync completes (including when it failed) | uncovered |
-| SY-016 | A sync that is already sending or fetching doesn't overlap another: the second waits its turn | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| SY-010 | Sync runs when the app becomes active, when it enters the background (it finishes before the app suspends), and on the Sync menu command | L1 **(?)** | — | uncovered |
+| SY-011 | Edits are queued, then sent about 5 seconds after the last queued change (debounced), without the user asking | L1 **(?)** | — | uncovered |
+| SY-012 | A remote-change notification sends pending changes first, then fetches only what the notification names (the private zone, a shared zone, or all changes) | L1 **(?)** | — | uncovered |
+| SY-013 | With no network, a sync call returns without doing anything and queued edits wait; when the network comes back the next debounce tick sends them | L1 **(?)** | — | uncovered |
+| SY-014 | A network failure never shows an error: the sync is retried on the next tick. Any other sync error shows an "iCloud Syncing Error" alert | L1 **(?)** | — | uncovered |
+| SY-015 | While a sync runs, a spinner next to the iCloud account in the sidebar animates; it stops when the sync completes (including when it failed) | L1 **(?)** | — | uncovered |
+| SY-016 | A sync that is already sending or fetching doesn't overlap another: the second waits its turn | L1 **(?)** | — | uncovered |
 
 ## SY: Sending local edits
 
-| ID | Behavior | Status |
-|---|---|---|
-| SY-020 | Every local change to an outline (title, tags, numbering, link settings, lock, rows, images) queues an update for just the pieces that changed | uncovered |
-| SY-021 | A multi-row edit queues all its updates together (a batch), not one send per row | uncovered |
-| SY-022 | Queued updates survive quitting the app: they're stored on disk and sent on the next sync | uncovered |
-| SY-023 | Several queued updates for the same row are sent as one save of the row's current state | uncovered |
-| SY-024 | A queued update for a row, image, or document that no longer exists is sent as a delete; deleting a document deletes its rows and images with it | uncovered |
-| SY-025 | A save is accepted only if the server's copy hasn't changed since this device last saw it; otherwise the device merges (see SY-040s) and sends again | uncovered |
-| SY-026 | If the send fails, all requests that were taken for it are put back in the queue; if it partly succeeds, only the unsent ones are | uncovered |
-| SY-027 | A locked outline's row text and notes are encrypted before they're sent | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| SY-020 | Every local change to an outline (title, tags, numbering, link settings, lock, rows, images) queues an update for just the pieces that changed | L1 **(?)** | — | uncovered |
+| SY-021 | A multi-row edit queues all its updates together (a batch), not one send per row | L1 **(?)** | — | uncovered |
+| SY-022 | Queued updates survive quitting the app: they're stored on disk and sent on the next sync | L1 **(?)** | — | uncovered |
+| SY-023 | Several queued updates for the same row are sent as one save of the row's current state | L1 **(?)** | — | uncovered |
+| SY-024 | A queued update for a row, image, or document that no longer exists is sent as a delete; deleting a document deletes its rows and images with it | L1 **(?)** | — | uncovered |
+| SY-025 | A save is accepted only if the server's copy hasn't changed since this device last saw it; otherwise the device merges (see SY-040s) and sends again | L1 **(?)** | — | uncovered |
+| SY-026 | If the send fails, all requests that were taken for it are put back in the queue; if it partly succeeds, only the unsent ones are | L1 **(?)** | — | uncovered |
+| SY-027 | A locked outline's row text and notes are encrypted before they're sent | L1 **(?)** | — | uncovered |
 
 ## SY: Receiving remote edits
 
-| ID | Behavior | Status |
-|---|---|---|
-| SY-030 | A remote edit to a row's text, note, completion, position, or parent shows up in the outline, and in the open editor if that outline is on screen | uncovered |
-| SY-031 | A row added elsewhere appears at the position its order value says, under the parent it names | uncovered |
-| SY-032 | A row deleted elsewhere disappears here, with its children | uncovered |
-| SY-033 | A remote image added, moved, or deleted shows up on the right row | uncovered |
-| SY-034 | A remote change to the title, tags, numbering style, link settings, lock state, or backlinks updates the document; removed tags are deleted from the account if nothing else uses them | uncovered |
-| SY-035 | A document created or deleted on another device appears in or disappears from the document list | uncovered |
-| SY-036 | A remote record that matches the one this device already holds (same change tag) is ignored | uncovered |
-| SY-037 | A remote change to a record that has a pending local update is ignored until the local update has been sent (it then merges, SY-040s) | uncovered |
-| SY-038 | A document changed by sync posts a "changed by sync" notification so the list and search index refresh | uncovered |
-| SY-039 | If the remote zone is deleted by the user in iCloud settings, the device removes its documents for that zone and shows an error; if the zone is simply missing, it removes the documents without an error | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| SY-030 | A remote edit to a row's text, note, completion, position, or parent changes that row here (that the open editor then redraws it is SY-060) | L1 | SyncReceiveBehaviors/sy030() | covered · verified 2026-12-04 |
+| SY-031 | A row added elsewhere appears under the parent it names, at the place its order value gives | L1 | SyncReceiveBehaviors/sy031() | covered · verified 2026-12-04 |
+| SY-032 | A row deleted elsewhere disappears here, and its children go with it, even if their own deletions haven't arrived | L1 | SyncReceiveBehaviors/sy032() | covered · verified 2026-12-04 |
+| SY-033 | A picture added, moved, or deleted elsewhere shows up on the right row | L1 | SyncReceiveBehaviors/sy033() | covered · verified 2026-12-04 |
+| SY-034 | A remote change to the title, numbering style, link settings, lock state, or tags updates the document; tags removed there are deleted from the account if nothing else uses them (backlinks are not tested) | L1 | SyncReceiveBehaviors/sy034() | covered · verified 2026-12-04 |
+| SY-035 | A document created elsewhere appears in the account, and one deleted elsewhere is removed from it | L1 | SyncReceiveBehaviors/sy035() | covered · verified 2026-12-04 |
+| SY-036 | A remote record that matches the one this device already holds (same change tag) is ignored | L1 **(?)** | — blocked: only a server gives a record a change tag, and a test can't forge one (CKRecord reserves the key) | uncovered |
+| SY-037 | A remote change to a record that has a pending local update is ignored until the local update has been sent (it then merges, SY-040s) | L1 **(?)** | — blocked: pending local edits are read from the CloudKitManager's request queue, and a manager can't be built without a CKContainer (needs the container seam) | uncovered |
+| SY-038 | A document changed by sync posts a "changed by sync" notification, once for a delivery; a record that changes nothing posts none | L1 | SyncReceiveBehaviors/sy038() | covered · verified 2026-12-04 |
+| SY-039 | If the remote zone is deleted by the user in iCloud settings, the device removes its documents for that zone and shows an error; if the zone is simply missing, it removes the documents without an error | L1 **(?)** | — blocked: the zone-deleted handling lives in the manager (needs the container seam) | uncovered |
+| SY-060 | A remote edit to a row that is on screen shows in the open editor at once | L2 | — | uncovered |
 
 ## SY: Merging concurrent edits **(rework)**
 
-| ID | Behavior | Status |
-|---|---|---|
-| SY-040 | When two devices change different fields of the same record, both changes survive | uncovered |
-| SY-041 | When two devices change the same field, the local change wins for text fields, and the server value wins when only the server changed it (three-way merge against the last synced value) | uncovered |
-| SY-042 | A row's text and its note are merged as attributed strings, not as whole values | uncovered |
-| SY-043 | Rows keep a fractional-index order, so rows inserted at different places on two devices both appear in a consistent order | uncovered |
-| SY-044 | A document from the older "row order list" format is migrated to fractional ordering the first time it's received, and the result is sent back | uncovered |
-| SY-045 | The lock state merges like other fields; if the encryption key isn't on this device yet, the device retries up to 5 times, 2 seconds apart, before giving up (rows stay unreadable) | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| SY-040 | When two devices change different fields of the same record, both changes survive | L1 | SyncMergeBehaviors/sy040() | covered · verified 2026-12-04 |
+| SY-041 | When both devices changed the same field, this device's value is kept; a field only the server changed, or one this device cleared while the server changed it, takes the server's | L1 | SyncMergeBehaviors/sy041() | covered · verified 2026-12-04 |
+| SY-042 | A row's text and its note are merged character by character, not replaced whole (ZB-028: when this device inserted several characters, or deleted some, and the server edited later in the text, the merged text is scrambled) | L1 | SyncMergeBehaviors/sy042() | covered · verified 2026-12-04 · known bug ZB-028 |
+| SY-043 | Rows inserted at the same place on two devices both appear between their neighbours, and both devices end up with the same order (ZB-029: they don't always) | L1 | SyncMergeBehaviors/sy043() | covered · verified 2026-12-04 · known bug ZB-029 |
+| SY-044 | A document from the older "row order list" format is migrated to fractional ordering the first time it's received, and the result is sent back | L1 **(?)** | — blocked: the migration queues the migrated rows for sending, which traps without a CloudKitManager (needs the container seam) | uncovered |
+| SY-045 | The lock state merges like other fields; if the encryption key isn't on this device yet, the rows wait for it (2 seconds between tries) and are read once it arrives (giving up after 5 tries is not tested) | L1 | SyncMergeBehaviors/sy045() | covered · verified 2026-12-04 |
 
 ## SY: Sharing
 
-| ID | Behavior | Status |
-|---|---|---|
-| SY-050 | Share is unavailable when sync isn't available (no iCloud account, or the iCloud account is off) | uncovered |
-| SY-051 | Choosing Share on a document in the iCloud account creates (or reuses) a share named after the document, shows the system sharing sheet, and syncs afterwards | uncovered |
-| SY-052 | Stopping sharing from the sheet triggers a sync | uncovered |
-| SY-053 | Opening a share link accepts the share, fetches the shared zone, and opens the shared document | uncovered |
-| SY-054 | Shared documents sit in the same iCloud list as the user's own documents, in their owner's zone; edits sync both ways through the shared database | uncovered |
-| SY-055 | If a document knows it's shared but lost the share record locally, the share record is fetched again the next time the account loads | uncovered |
-| SY-056 | The owner sees changes to the share (participants, stop sharing) because share records arriving or being deleted update the document | uncovered |
+| ID | Behavior | Layer | Test | Status |
+|---|---|---|---|---|
+| SY-050 | Share is unavailable when sync isn't available (no iCloud account, or the iCloud account is off) | L1 **(?)** | — | uncovered |
+| SY-051 | Choosing Share on a document in the iCloud account creates (or reuses) a share named after the document, shows the system sharing sheet, and syncs afterwards | L1 **(?)** | — | uncovered |
+| SY-052 | Stopping sharing from the sheet triggers a sync | L1 **(?)** | — | uncovered |
+| SY-053 | Opening a share link accepts the share, fetches the shared zone, and opens the shared document | L1 **(?)** | — | uncovered |
+| SY-054 | Shared documents sit in the same iCloud list as the user's own documents, in their owner's zone; edits sync both ways through the shared database | L1 **(?)** | — | uncovered |
+| SY-055 | If a document knows it's shared but lost the share record locally, the share record is fetched again the next time the account loads | L1 **(?)** | — | uncovered |
+| SY-056 | The owner sees changes to the share (participants, stop sharing) because share records arriving or being deleted update the document | L1 **(?)** | — | uncovered |
 
 ## Notes for the fork
 
@@ -676,7 +677,7 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-011 | Undo of Cut puts a row back at the end of its level when the row shown above it was another row's child. `CutRowCommand` remembers the visible row above, not that row's ancestor among the cut row's siblings (`DeleteRowCommand` uses `ancestorSibling` for this). | ED-171 | fixed upstream: #340 closed 2026-10-13/14, fdd66fb9 (the test now asserts the correct behavior and passes on Mac, 2026-10-14) |
 | ZB-012 | Typing in a row and then pressing Tab or Return doesn't give the typing its own undo step. After Tab, one Undo reverts the indent and the typing together. After Return, Undo removes the new row and keeps the typing, but the typing is never undone: the next Undo reverts the edit before it, so undo runs out of order. Happens with or without a pause before the key. Found with real keystrokes (L3, `SmokeFlows`). The L2 test for ED-252 used to hide it by saving the typing as its own undo step first (`commitTyping()`), which real typing never does; it now types without saving and shows it too. | ED-252 | fixed upstream: #341 closed 2026-10-13/14, 7d787d2f (the test now asserts the correct behavior and passes on Mac, 2026-10-14) |
 | ZB-013 | A rows file that can't be read (garbage, or cut short as after a crash) is not reported: the outline loads empty and the user is told nothing. The next save then replaces the damaged file, so nothing is kept that could be recovered. `Outline.loadRowFileData` only logs a decode failure and returns. A locked outline hits the same path when its key can't be fetched: a save then writes an empty, unencrypted outline over the encrypted file. | PS-040, PS-041, PS-032 | open |
-| ZB-014 | After a save fails (for example the write is refused), the edit is never written. `ManagedResourceFile.saveIfNecessary` clears its changed flag before it saves, and a write error is only logged, so a later save or closing the outline finds nothing to write. (The code is in the VinUtility package, not in this repo.) | PS-042 | PS-042, PS-043 |
+| ZB-014 | After a save fails (for example the write is refused), the edit is never written. `ManagedResourceFile.saveIfNecessary` clears its changed flag before it saves, and a write error is only logged, so a later save or closing the outline finds nothing to write. (The code is in the VinUtility package, not in this repo.) | PS-042, PS-043 | open |
 | ZB-015 | On a fresh install the saved fonts already differ from the built-in defaults, so Restore Defaults is enabled with nothing to restore. The first-launch colour upgrade (`addSecondaryColorFields`) sets the numbering colour to primary, because `OutlineFontField.isSecondary` doesn't list `rowNumbering`, while the built-in default is secondary. | ST-012 | open |
 | ZB-016 | Two font fields share a display order: `rowNumbering(n+1)` and `rowNote(n)` both sort as `n*10+5`. `sortedFields` sorts a dictionary's keys, so their order in the Fonts list isn't fixed. | ST-013 | open |
 | ZB-017 | The title is written into the Markdown and HTML exports without escaping, so a title containing `<` or `>` is read as a tag: `Fish & <Chips>` gives `<h1>Fish &amp; <Chips></h1>` and the page shows only "Fish &". Row text is escaped, and so is the HTML `<title>`. | EX-007 | open |
@@ -688,6 +689,8 @@ Places where Zavala behaves wrongly. The test asserts the correct behavior and w
 | ZB-025 | Find, Find and Replace, Find Next, Find Previous, and Use Selection for Find stay available while a locked outline shows its locked screen: `EditorViewController.canPerformAction` gates them only on `outline == nil`, not on `isShowingLockedView`. A search then runs over the rows behind the locked screen, so the find bar's match count reveals whether locked text contains a word. | SR-011 | open |
 | ZB-026 | The match highlights stay on screen after the search ends. `Outline.endSearching()` never calls `clearSearchResults()` (only the next `search` does), so each row keeps its match list, and the highlight layout fragment draws any text carrying the search attributes whether or not a search is active; a reload of the rows draws them again. | SR-015 | open |
 | ZB-027 | Scrolling to a search result ignores "Disable animations": `scrollSearchResultIntoView` and the cursor scrolls in `EditorViewController` pass `animated: true` instead of `!AppDefaults.shared.disableEditorAnimations`, which the title and tag-field scrolls use. | ST-025 | open |
+| ZB-028 | The three-way text merge puts a remote insertion in the wrong place when this device's edit inserted several characters or deleted some. `buildClientOffsetChanges` builds its table in the client text's own offsets, but `computeClientOffset` looks it up with offsets from the server's diff, so a longer insertion that spans the lookup offset is under-counted, and a deletion with no earlier insert is clamped to zero. The code is in the VinCloudKit package. | SY-042 | open |
+| ZB-029 | Rows whose order values are equal are put in the order they come out of `rowIndex.values`, a dictionary, so two devices can show the same two rows in different orders (`rebuildRowsHierarchy`, then `rebalanceIfDuplicateOrders` writes that order back and queues it for sending). Two devices that insert at the same place both choose the same order value. | SY-043 | open |
 
 ---
 
