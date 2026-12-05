@@ -2,11 +2,12 @@
 //  PersistenceDamageBehaviors.swift
 //  VinOutlineKitTests
 //
-//  PS-040 … PS-042, PS-044: what happens when the saved data is damaged, or a save fails.
+//  PS-040 … PS-044: what happens when the saved data is damaged, or a save fails.
 //  Damage is done from outside (garbage bytes, a cut-short copy, a read-only file, a missing file), so
 //  nothing here depends on the file's format. Sentences live in planning/behaviors/BEHAVIORS.md.
 //
 
+import CryptoKit
 import Foundation
 import Testing
 @testable import VinOutlineKit
@@ -105,6 +106,37 @@ final class PersistenceDamageBehaviors: VOKTestCase {
 		// Closing the outline writes nothing more if the app already believes it saved, so this reads what is on disk.
 		try await reopen(outline)
 		withKnownIssue("ZB-014 After a failed save the app believes the edit is saved, so it is never written") {
+			expectOutline(outline, """
+				- Alpha!
+				- Bravo
+				- Charlie
+				""")
+		}
+	}
+
+	@Test("PS-043 A save that can't build its data writes nothing, not even the unencrypted rows, and the edit is written once the outline can be saved again (ZB-014: it never is)")
+	func ps043() async throws {
+		let (outline, accountManager) = try await makeOutline(start)
+		defer { deleteAccountManager(accountManager) }
+		await outline.forceSave()
+		await lock(outline)
+		let workingService = try #require(outline.encryptionService)
+
+		// A key of the wrong size makes encrypting throw, as a damaged key would; no write is even attempted.
+		let url = try rowsFileURL(for: outline)
+		let previous = try Data(contentsOf: url)
+		outline.encryptionService = OutlineEncryptionService(key: SymmetricKey(data: Data([1, 2, 3])))
+		try typeIntoRow("Alpha", text: "Alpha!", in: outline)
+		await outline.save()
+		// Control: the save really failed, and the previous copy is as it was.
+		#expect(try Data(contentsOf: url) == previous)
+
+		// The problem goes away, and the app saves again, as it does when the user keeps working or closes the outline.
+		outline.encryptionService = workingService
+		await outline.save()
+
+		try await reopen(outline)
+		withKnownIssue("ZB-014 After a save that couldn't build its data the app believes the edit is saved, so it is never written") {
 			expectOutline(outline, """
 				- Alpha!
 				- Bravo
