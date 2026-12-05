@@ -10,8 +10,9 @@ old `next-steps-plan.md` (Nov 11), are under "Next steps" below.
   on the user's explicit go-ahead.
 - **Dec 1 report** (`tools/behavior-report.sh`, L1 and L2, Mac and iPad, on the merge's content): **Mac all green.**
   **iPad: 10 failing tests**, all already recorded as open: ED-252, the six upstream `TypingUndoTests` ("Typing then …"),
-  PS-050, PS-051 and PS-052. ST-004 and ST-012 pass on iPad. The merge added no new failures.
+  PS-050, PS-051 and PS-052 (all ten fixed 2026-12-04, below). ST-004 and ST-012 pass on iPad. The merge added no new failures.
   (The commit message says "11". That is a miscount: the report lists 10 failing tests.)
+- **Resolved 2026-12-04: PS-050, PS-051 and PS-052 on iPad.** They failed only in the full run, never alone, because earlier tests left their file presenters registered: 368 at the moment PS-050 started (124 `RowsFile`, 124 `ImagesFile`, 120 `AccountFile`), and the iPad simulator stops delivering "this file changed" notices to a new presenter somewhere between about 120 and 450 (the Mac coped with 614). Not parallelism: a serial run failed too. `deleteLocalAccount()` removes the account's folder but never suspends its account file or its outlines' files, so every test leaked about three. `VOKTestCase.deleteAccountManager` now removes the presenters under that test's own folder first. iPad L1 passes in full, in about 25 seconds instead of 65, and the three mutations are still killed. **The iPad baseline is now zero failures: the full report is all green on Mac and iPad.** Possible production leak, not touched: `AccountManager.deleteLocalAccount()` and `deleteCloudKitAccount()` have the same gap in the app, which only matters when an account is deleted.
 - **Resolved 2026-12-04: the iPad typing-undo failures were a harness artifact, not an app regression.** ED-252 and the six `TypingUndoTests` pass on iPad now, and the iPad baseline is **PS-050, PS-051 and PS-052 only**. Cause: the editor's undo manager was still grouping by event during the harness's simulated key presses (the setting `open` turns off does not stay off), so the harness's own group sat on top of an implicit one. That implicit group appeared on every press on iPad and only on some on the Mac, leaving the editor one level deeper than upstream's fix (`saveTextAsSeparateUndoStep`, which closes one level) expects. `EditorHarness.event` now turns it off for each press and restores it afterwards (turning it off for good crashed LK-004: "must begin a group before registering undo"). With the upstream fix removed, all seven tests fail on both platforms, so they still test it. Not checked: a real iPad or a real event loop (L3 is Mac-only); the simulated press is the only evidence the app behaves on iPad.
 - **Pushed to the fork on 2026-12-01:** `main` (fast-forward to `8573d2ad`; the fork had been 19 commits behind upstream),
   `behavior-suite` (`003fa5a9..9c245c0b`), and new branches `behavior-suite-export` and `first-attempt`. No PRs opened.
@@ -191,7 +192,7 @@ system dialogs, so what is left is PR-001..003 and SH-002. Sync merge rules (SY-
 **Now, in order**
 1. ~~Decide the iPad typing-undo failures~~ Resolved 2026-12-04: a harness artifact (see "Where things stand"). Optional: confirm on a real event loop with a UI test on the iPad simulator.
 2. **Run OQ-001 and OQ-002 on the laptop** (see above).
-3. **Fix PS-050, PS-051, PS-052** on iPad. Run each alone, then find the earlier test that interferes.
+3. ~~Fix PS-050, PS-051, PS-052 on iPad~~ Resolved 2026-12-04: leaked file presenters (see "Where things stand").
 4. **Decide on filing ZB-013 to ZB-027.** Unfiled. ZB-018 (Replace All corrupts a row with two matches; a shorter
    replacement ends the app) is the most serious. Ask before filing.
 5. **Commit or drop `Zavala/tasks/todo.md`** on `behavior-suite`.
