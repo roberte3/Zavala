@@ -15,6 +15,7 @@ old `next-steps-plan.md` (Nov 11), are under "Next steps" below.
 - **Pushed to the fork on 2026-12-01:** `main` (fast-forward to `8573d2ad`; the fork had been 19 commits behind upstream),
   `behavior-suite` (`003fa5a9..9c245c0b`), and new branches `behavior-suite-export` and `first-attempt`. No PRs opened.
 - **Uncommitted (2026-12-04, group A):** `PrintBehaviors.swift`, `OutputAvailabilityBehaviors.swift`, five mutation patches (PR-001..003, SH-002, EX-010), their BEHAVIORS rows, and a fix to `tools/behavior-common.sh` (`run_tests` maps the SF Symbol status marks Xcode 27.2 prints for Mac Catalyst back to ✔ ✘ ━ ◇ ↳; before it, `mutate.sh` and the report's parsing could not read Mac logs). New tests pass on Mac and iPad and all five mutations are KILLED; the full report was **not** re-run.
+- **2026-12-04, group D** (settings; uncommitted until asked): ST-019, ST-020, ST-025, three mutation patches (KILLED), new row ST-026 (uncovered), **ZB-027** (scrolling to a search result ignores Disable Animations; known bug, write-up in `planning/bug-reports/zb-writeups/`, unfiled). ST-020 uses `RecordingMenuBuilder`, a fake `UIMenuBuilder` in `SettingsWindowBehaviors.swift` that must list every requirement of the SDK's protocol (the iOS 26 ones included), so an SDK update that adds one breaks the build of `ZavalaTests` until it gets a stub.
 - **2026-12-04, groups B and C** (numbering, then search and lock): NM-002/003/005 (`NumberingEditorBehaviors.swift`) and SR-011/015 (`SearchEditorBehaviors.swift`), five mutation patches, all KILLED. SR-011 and SR-015 each found a real bug, asserted correctly inside `withKnownIssue`: **ZB-025** (Find is offered, and counts matches, while a locked outline shows its locked screen) and **ZB-026** (match highlights stay after the search ends). Both are in the Known bugs table and written up in `planning/bug-reports/zb-writeups/`, unfiled.
 - **Uncommitted:** `Zavala/tasks/todo.md` (now including the closed Open Quickly shortcut item).
   It was stashed for the merge and restored.
@@ -41,7 +42,7 @@ The upstream maintainer asked the user to fork and send pull requests.
 ## Standing rules (from the user)
 - **Push to GitHub only when asked.** The user asked on 2026-12-01 for the pushes listed under "Where things stand".
   `behavior-suite` has no upstream tracking branch; its fork copy is `roberte3/Zavala`.
-- **Do not file issues or open PRs** unless asked. Bugs ZB-013..026 are written up but unfiled.
+- **Do not file issues or open PRs** unless asked. Bugs ZB-013..027 are written up but unfiled.
 - Other sessions may edit the tree: use a worktree for anything long, commit only your own paths, never commit on a red report.
 - L3 (`ZavalaUITests`) types real keys: ask the user to leave the Mac alone first. It is not in the default report.
 - Suite rules are in `SPEC.md`: every covered row needs a mutation patch (`planning/behaviors/mutations/<ID>.patch`)
@@ -54,7 +55,7 @@ The upstream maintainer asked the user to fork and send pull requests.
 |---|---|
 | ED (editing core, P1) | 116 of 116 covered |
 | PS (persistence, P1b) | 29 of 30 covered. PS-043 needs a production seam (a way to make a save fail to build its data) |
-| ST (settings, P2) | 20 of 24 covered (ST-010 and ST-023 are L3 flows). Open: ST-019 appearance, ST-020 Shortcuts menu, ST-021 (L3, blocked: needs a seam), ST-025 animations for scroll-to-row |
+| ST (settings, P2) | 23 of 26 covered (ST-010 and ST-023 are L3 flows; ST-019, ST-020 L2 in `SettingsWindowBehaviors.swift`; ST-025 in `SettingsEditorEffectBehaviors.swift`, known bug ZB-027). Open: ST-021 (L3, blocked: needs a seam) and ST-026 (new: title and row-note resizing, and row insert/delete/move, are not animated with Disable Animations on; not yet observable) |
 | EX (export) | 11 of 14 covered (EX-001..007, 010..013; EX-010 L2 in `OutputAvailabilityBehaviors.swift`). Open: EX-008, EX-009, EX-014 (all blocked on system dialogs) |
 | SR (search/replace) | **17 of 17 covered** (SR-016, SR-017 are L3 flows; SR-011, SR-015 L2 in `SearchEditorBehaviors.swift`, both with a known bug: ZB-025, ZB-026) |
 | TG (tags) | 14 of 14 covered (TG-011, TG-014 are L3 flows) |
@@ -68,7 +69,7 @@ The upstream maintainer asked the user to fork and send pull requests.
 | LC (lock) | **10 of 10 covered**, all L2 in `LockBehaviors.swift` |
 | PR (print) | 3 of 4 covered (PR-001, 002 L1 in `PrintBehaviors.swift`; PR-003 L2). PR-004 blocked (print panel) |
 | SH (share) | 1 of 4 covered (SH-002 L2). SH-001, 003, 004 blocked (system share sheet) |
-| Still uncovered | ST-019/020/025, PS-043. Print, share, EX-010, numbering and search are done (2026-12-04) |
+| Still uncovered | ST-026, PS-043. Print, share, EX-010, numbering, search and settings (group D) are done (2026-12-04) |
 | SY (sync, P3) | 45 rows, inventory only; low priority |
 
 Runs from 2026-10-15 (after OQ-003, on `behavior-suite-export` @ fa7057e3; the Dec 1 run is under "Where things stand"). L3 was **not** re-run (it needs the Mac to itself); the last L3 run was green. The iPad numbers below are from the private simulator, which measured the same as the shared one.
@@ -190,13 +191,13 @@ system dialogs, so what is left is PR-001..003 and SH-002. Sync merge rules (SY-
    in the commit message. If not, they are real regressions and need a bug write-up. See `ipad-typing-undo-failures.md`.
 2. **Run OQ-001 and OQ-002 on the laptop** (see above).
 3. **Fix PS-050, PS-051, PS-052** on iPad. Run each alone, then find the earlier test that interferes.
-4. **Decide on filing ZB-013 to ZB-026.** Unfiled. ZB-018 (Replace All corrupts a row with two matches; a shorter
+4. **Decide on filing ZB-013 to ZB-027.** Unfiled. ZB-018 (Replace All corrupts a row with two matches; a shorter
    replacement ends the app) is the most serious. Ask before filing.
 5. **Commit or drop `Zavala/tasks/todo.md`** on `behavior-suite`.
 
 **Next coverage**
-- (PR-001..003, SH-002 and EX-010 done 2026-12-04; the rest of print, share and export are blocked on system dialogs.) NM-002/003/005 and SR-011/015 done 2026-12-04. Next:
-  ST-019/020/025.
+- (PR-001..003, SH-002 and EX-010 done 2026-12-04; the rest of print, share and export are blocked on system dialogs.) NM-002/003/005, SR-011/015 and ST-019/020/025 done 2026-12-04. Next:
+  ST-026 (needs a way to observe the non-animation first).
 - PS-043 needs a production seam (a way to make a save fail while building its data). Ask before adding it.
 - SY (sync, 45 rows): inventory only, last. It needs a seam around `CKContainer` first.
 

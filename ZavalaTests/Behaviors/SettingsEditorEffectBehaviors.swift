@@ -306,4 +306,53 @@ struct SettingsEditorEffectBehaviors {
 		await harness.close()
 	}
 
+	@Test("ST-025 With animations disabled, moving the cursor to the tag field and to a search result scrolls instantly; with them on, both animate (ZB-027: the search result scroll animates either way)")
+	func st025() async throws {
+		SettingsFixture.freshInstall()
+		defer { SettingsFixture.freshInstall() }
+		let harness = try await EditorHarness.open(longOutline)
+		let collectionView = try #require(harness.editor.collectionView)
+
+		/// Scrolls the editor down, runs `action`, and reports the offset right afterwards: an instant scroll has
+		/// already arrived by then, an animated one has not started to move.
+		func offsetAfter(_ action: () -> Void) async -> (before: CGFloat, right: CGFloat) {
+			collectionView.setContentOffset(CGPoint(x: 0, y: 400), animated: false)
+			await harness.settle()
+			let before = collectionView.contentOffset.y
+			action()
+			let right = collectionView.contentOffset.y
+			await harness.settle()
+			await harness.settle()
+			return (before, right)
+		}
+
+		for disabled in [true, false] {
+			AppDefaults.shared.disableEditorAnimations = disabled
+
+			// Down arrow's counterpart: the title's Return moves to the tag field at the top of the editor.
+			let tag = await offsetAfter { harness.editor.editorTitleMoveToTagInput() }
+			if disabled {
+				#expect(tag.right < tag.before, "animations disabled: the tag field scroll should jump (\(tag))")
+			} else {
+				#expect(tag.right == tag.before, "animations on: the tag field scroll should animate (\(tag))")
+			}
+
+			// Every row matches, so the results list is as long as the outline and the current result can be
+			// scrolled to.
+			EditorFindSession(delegate: harness.editor).performSearch(query: "Row", options: nil)
+			await harness.settle()
+			let search = await offsetAfter { harness.outline.nextSearchResult() }
+			if disabled {
+				withKnownIssue("ZB-027 Scrolling to a search result animates even when animations are disabled") {
+					#expect(search.right < search.before, "animations disabled: the search result scroll should jump (\(search))")
+				}
+			} else {
+				#expect(search.right == search.before, "animations on: the search result scroll should animate (\(search))")
+			}
+			harness.outline.endSearching()
+			await harness.settle()
+		}
+		await harness.close()
+	}
+
 }
