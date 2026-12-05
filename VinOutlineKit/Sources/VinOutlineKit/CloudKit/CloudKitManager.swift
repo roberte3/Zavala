@@ -528,7 +528,8 @@ private extension CloudKitManager {
 		}
 	}
 	
-	func loadDocumentsAndStageModifications(requests: OrderedSet<CloudKitActionRequest>) -> ([Document], [CKRecordZone.ID: ([VCKModel], [CKRecord.ID])]) {
+	/// Internal, not private, so a test can read what the queue would send without sending it.
+	internal func loadDocumentsAndStageModifications(requests: OrderedSet<CloudKitActionRequest>) -> ([Document], [CKRecordZone.ID: ([VCKModel], [CKRecord.ID])]) {
 		var loadedDocuments = [Document]()
 		var modifications = [CKRecordZone.ID: ([VCKModel], [CKRecord.ID])]()
 
