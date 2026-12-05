@@ -159,6 +159,54 @@ final class SyncMergeBehaviors: VOKTestCase {
 		}
 	}
 
+	@Test("SY-044 A document from the older row-order-list format is given fractional order values the first time it arrives, keeping its order and nesting, and is sent back")
+	func sy044() async throws {
+		let (existing, account, manager, accountManager) = try await makeManagedCloudKitOutline("- Existing")
+		defer { deleteAccountManager(accountManager) }
+
+		let documentID = EntityID.document(account.id.accountID, UUID().uuidString)
+		let zone = CloudKitOutlineZone.defaultZoneID
+		func rowID(_ uuid: String) -> EntityID { .row(documentID.accountID, documentID.documentUUID, uuid) }
+
+		// The old format: no order values; the document lists its top-level rows, and each row its children.
+		let outlineRecord = CKRecord(recordType: Outline.CloudKitRecord.recordType, recordID: CKRecord.ID(recordName: documentID.description, zoneID: zone))
+		outlineRecord[Outline.CloudKitRecord.Fields.title] = "Old format"
+		outlineRecord[Outline.CloudKitRecord.Fields.created] = Date()
+		outlineRecord[Outline.CloudKitRecord.Fields.updated] = Date()
+		outlineRecord[Outline.CloudKitRecord.Fields.rowOrder] = ["bravo", "alpha"]
+
+		func legacyRow(_ uuid: String, _ text: String, children: [String] = []) -> CKRecord {
+			let record = CKRecord(recordType: Row.CloudKitRecord.recordType, recordID: CKRecord.ID(recordName: rowID(uuid).description, zoneID: zone))
+			record[Row.CloudKitRecord.Fields.subtype] = "text"
+			record[Row.CloudKitRecord.Fields.isComplete] = "0"
+			record[Row.CloudKitRecord.Fields.topicData] = topicData(text, in: existing)
+			record[Row.CloudKitRecord.Fields.rowOrder] = children
+			return record
+		}
+
+		await clearQueue(manager, accountManager)
+		try await deliver([outlineRecord,
+						   legacyRow("alpha", "Alpha", children: ["alpha-two", "alpha-one"]),
+						   legacyRow("bravo", "Bravo"),
+						   legacyRow("alpha-one", "Alpha one"),
+						   legacyRow("alpha-two", "Alpha two")], to: account)
+
+		let arrived = try #require(account.findDocument(documentID)?.outline, "the document should be in the account")
+		arrived.load()
+		arrived.prepareForViewing()
+		expectOutline(arrived, """
+			- Bravo
+			- Alpha
+			  - Alpha two
+			  - Alpha one
+			""")
+		#expect(arrived.rows.allSatisfy { !$0.order.isEmpty } && arrived.rows.flatMap(\.rows).allSatisfy { !$0.order.isEmpty }, "every row now has an order value")
+		let alpha = try arrived.row(titled: "Alpha")
+		#expect(alpha.rows.allSatisfy { $0.parentID == alpha.id }, "and its children name it as their parent")
+		let sent = describe(await settledQueue(manager), in: arrived)
+		#expect(sent == ["row: Alpha", "row: Alpha one", "row: Alpha two", "row: Bravo"], "every migrated row is queued to be sent with its new order: \(sent)")
+	}
+
 	@Test("SY-045 The lock state merges like other fields; if the encryption key isn't on this device yet, the rows wait for it and are read once it arrives")
 	func sy045() async throws {
 		let (outline, _, accountManager) = try await makeCloudKitOutline(start)

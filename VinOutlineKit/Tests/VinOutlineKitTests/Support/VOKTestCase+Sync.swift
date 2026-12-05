@@ -71,9 +71,8 @@ extension VOKTestCase {
 	/// The stored form of a row's text, as it travels in a record.
 	@MainActor
 	func topicData(_ text: String, in outline: Outline) -> Data? {
-		let scratch = Row(outline: outline, id: UUID().uuidString)
-		scratch.topic = NSAttributedString(string: text, attributes: [.font: UIFont.preferredFont(forTextStyle: .body)])
-		return scratch.topicData
+		// The same encoding `Row.topic`'s setter uses, without making a row (which, in an account with a manager, would queue a send).
+		NSAttributedString(string: text, attributes: [.font: UIFont.preferredFont(forTextStyle: .body)]).toData()
 	}
 
 	/// A record for a row that exists only on the server, under `parent` (nil for the top level).
@@ -100,6 +99,80 @@ extension VOKTestCase {
 	/// What a failed save of `record` tells the device: the copy the server holds instead.
 	func conflict(serverRecord record: CKRecord) -> CKError {
 		CKError(.serverRecordChanged, userInfo: [CKRecordChangedErrorServerRecordKey: record])
+	}
+
+}
+
+extension VOKTestCase {
+
+	/// An outline in an iCloud account that has a `CloudKitManager`, built without a CKContainer (see
+	/// `CloudKitManager.containerProvider`): requests queue to disk as in the app, and nothing is ever sent.
+	/// The queue starts empty unless `clearQueue` is false.
+	@MainActor
+	func makeManagedCloudKitOutline(_ dsl: String, clearQueue: Bool = true, sourceLocation: SourceLocation = #_sourceLocation) async throws -> (outline: Outline, account: Account, manager: CloudKitManager, accountManager: AccountManager) {
+		CloudKitManager.containerProvider = { nil }
+		let nodes = try OutlineSnapshot.parse(dsl)
+		let accountManager = buildAccountManager()
+		try FileManager.default.createDirectory(at: accountManager.cloudKitAccountFolder, withIntermediateDirectories: true)
+		let account = Account(accountManager: accountManager, accountType: .cloudKit)
+		accountManager.accountsDictionary[AccountType.cloudKit.rawValue] = account
+		account.initializeCloudKit(errorHandler: self)
+		let manager = try #require(account.cloudKitManager, sourceLocation: sourceLocation)
+
+		let document = try await account.importOPML(Data(OutlineSnapshot.opml(nodes).utf8), tags: nil)
+		let outline = try #require(document.outline, sourceLocation: sourceLocation)
+		outline.load()
+		OutlineSnapshot.clearEmptyTopics(outline.rows)
+		outline.visitAllRows { $0.clearSyncData() }
+		outline.clearSyncData()
+		outline.prepareForViewing()
+		if undoManager == nil {
+			undoManager = UndoManager()
+		}
+		if clearQueue {
+			_ = await settledQueue(manager)
+			CloudKitActionRequest.clear(cloudKitAccountFolder: accountManager.cloudKitAccountFolder)
+		}
+		return (outline, account, manager, accountManager)
+	}
+
+	/// The requests waiting to be sent, once the manager has finished writing the ones just asked for (it writes
+	/// them from a task of its own).
+	@MainActor
+	func settledQueue(_ manager: CloudKitManager) async -> [CloudKitActionRequest] {
+		var last = -1
+		for _ in 0..<30 {
+			let count = await manager.loadRequests().count
+			if count == last { break }
+			last = count
+			try? await Task.sleep(for: .milliseconds(60))
+		}
+		return Array(await manager.loadRequests())
+	}
+
+	/// Empties the queue, as a successful send does.
+	@MainActor
+	func clearQueue(_ manager: CloudKitManager, _ accountManager: AccountManager) async {
+		_ = await settledQueue(manager)
+		CloudKitActionRequest.clear(cloudKitAccountFolder: accountManager.cloudKitAccountFolder)
+	}
+
+	/// What each queued request is for, sorted: "document", "row: <text>", "image: <row text>", or "gone" for a
+	/// row that no longer exists.
+	@MainActor
+	func describe(_ requests: [CloudKitActionRequest], in outline: Outline) -> [String] {
+		requests.map { request -> String in
+			switch request.id {
+			case .document:
+				return "document"
+			case .row(_, _, let rowID):
+				return "row: " + (outline.findRow(id: rowID).map { $0.topic?.string ?? "" } ?? "(gone)")
+			case .image(_, _, let rowID, _):
+				return "image: " + (outline.findRow(id: rowID).map { $0.topic?.string ?? "" } ?? "(gone)")
+			default:
+				return "other"
+			}
+		}.sorted()
 	}
 
 }

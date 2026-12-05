@@ -266,4 +266,40 @@ final class SyncReceiveBehaviors: VOKTestCase {
 		try await deliver([matching], to: account)
 		#expect(posted.count == before, "a record that matches what the device already has posts nothing")
 	}
+
+	@Test("SY-037 A remote change to a row with a pending local update is ignored until that update has been sent; other rows take the change at once")
+	func sy037() async throws {
+		let (outline, account, manager, accountManager) = try await makeManagedCloudKitOutline(start)
+		defer { deleteAccountManager(accountManager) }
+
+		// An edit made here and not yet sent.
+		try typeIntoRow("Alpha", text: "Alpha local", in: outline)
+		#expect(describe(await settledQueue(manager), in: outline).contains("row: Alpha local"), "the edit is waiting to be sent")
+
+		let alpha = try outline.row(titled: "Alpha local")
+		let bravo = try outline.row(titled: "Bravo")
+		let alphaRemote = try serverRecord(for: alpha) { $0[Row.CloudKitRecord.Fields.topicData] = self.topicData("Alpha remote", in: outline) }
+		let bravoRemote = try serverRecord(for: bravo) { $0[Row.CloudKitRecord.Fields.topicData] = self.topicData("Bravo remote", in: outline) }
+		try await deliver([alphaRemote, bravoRemote], to: account)
+		try await reopen(outline)
+		expectOutline(outline, """
+			- Alpha local
+			  > A note on Alpha
+			- Bravo remote
+			- Charlie
+			  - Charlie child
+			""")
+
+		// Once the update has been sent, the queue is empty and the same change is taken.
+		await clearQueue(manager, accountManager)
+		try await deliver([alphaRemote], to: account)
+		try await reopen(outline)
+		expectOutline(outline, """
+			- Alpha remote
+			  > A note on Alpha
+			- Bravo remote
+			- Charlie
+			  - Charlie child
+			""")
+	}
 }

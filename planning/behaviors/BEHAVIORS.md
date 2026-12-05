@@ -539,8 +539,8 @@ Persistence format, record field names, and CloudKit record shape are out of sco
 | SY-002 | Turning the iCloud switch off asks for confirmation ("remove iCloud account"); cancelling leaves it on, confirming removes the account and its documents from this device | L1 **(?)** | — | uncovered |
 | SY-003 | The iCloud switch is disabled in developer builds | L1 **(?)** | — | uncovered |
 | SY-004 | First-time setup creates the iCloud zone if it doesn't exist and subscribes to private and shared changes, so other devices' edits arrive by notification | L1 **(?)** | — | uncovered |
-| SY-005 | A document created, duplicated, or imported in the iCloud account is queued for upload as soon as it exists (create, import OPML/Markdown, duplicate) | L1 **(?)** | — | uncovered |
-| SY-006 | Removing the iCloud account clears the stored shared-database change token, so a later re-enable fetches everything again | L1 **(?)** | — | uncovered |
+| SY-005 | A document created, imported, or duplicated in the iCloud account is queued for upload at once, with its rows | L1 | SyncSendBehaviors/sy005() | covered · verified 2026-12-04 |
+| SY-006 | Removing the iCloud account removes everything it kept, so turning it on again starts from nothing: no queued updates and no change token (the call that clears the token does nothing, see the quirks: the token goes with the account's own file) | L1 | SyncSendBehaviors/sy006() | covered · verified 2026-12-04 |
 | SY-007 | If the iCloud zone was written by an app with a different zone version, syncing stops with an "incompatible version" error instead of changing the data **(rework)** | L1 **(?)** | — | uncovered |
 
 ## SY: When a sync happens
@@ -559,14 +559,14 @@ Persistence format, record field names, and CloudKit record shape are out of sco
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| SY-020 | Every local change to an outline (title, tags, numbering, link settings, lock, rows, images) queues an update for just the pieces that changed | L1 **(?)** | — | uncovered |
-| SY-021 | A multi-row edit queues all its updates together (a batch), not one send per row | L1 **(?)** | — | uncovered |
-| SY-022 | Queued updates survive quitting the app: they're stored on disk and sent on the next sync | L1 **(?)** | — | uncovered |
-| SY-023 | Several queued updates for the same row are sent as one save of the row's current state | L1 **(?)** | — | uncovered |
-| SY-024 | A queued update for a row, image, or document that no longer exists is sent as a delete; deleting a document deletes its rows and images with it | L1 **(?)** | — | uncovered |
+| SY-020 | A local change to an outline queues an update for just the pieces that changed: the title, tags, numbering and link settings queue the document; a row edit or a new row, that row and the document; a picture, its row and the picture; locking, the document and every row | L1 | SyncSendBehaviors/sy020() | covered · verified 2026-12-04 |
+| SY-021 | A multi-row edit queues all its updates together (a batch), not one send per row | L1 **(?)** | — not observable: a batch is one call that writes the same requests to the same file as separate calls would; it needs a hook on `addRequests` | uncovered |
+| SY-022 | Queued updates are kept on disk, so a device that is quit and started again still sends them | L1 | SyncSendBehaviors/sy022() | covered · verified 2026-12-04 |
+| SY-023 | Several queued updates for the same row are sent as one save of the row as it is now | L1 | SyncSendBehaviors/sy023() | covered · verified 2026-12-04 |
+| SY-024 | A queued update for a row, picture, or document that no longer exists is sent as a delete; a row's children and a document's rows and pictures aren't deleted one by one, since the server deletes them with their parent | L1 | SyncSendBehaviors/sy024() | covered · verified 2026-12-04 |
 | SY-025 | A save is accepted only if the server's copy hasn't changed since this device last saw it; otherwise the device merges (see SY-040s) and sends again | L1 **(?)** | — | uncovered |
 | SY-026 | If the send fails, all requests that were taken for it are put back in the queue; if it partly succeeds, only the unsent ones are | L1 **(?)** | — | uncovered |
-| SY-027 | A locked outline's row text and notes are encrypted before they're sent | L1 **(?)** | — | uncovered |
+| SY-027 | The text and notes of a locked outline's rows are encrypted in what is sent | L1 | SyncSendBehaviors/sy027() | covered · verified 2026-12-04 |
 
 ## SY: Receiving remote edits
 
@@ -579,7 +579,7 @@ Persistence format, record field names, and CloudKit record shape are out of sco
 | SY-034 | A remote change to the title, numbering style, link settings, lock state, or tags updates the document; tags removed there are deleted from the account if nothing else uses them (backlinks are not tested) | L1 | SyncReceiveBehaviors/sy034() | covered · verified 2026-12-04 |
 | SY-035 | A document created elsewhere appears in the account, and one deleted elsewhere is removed from it | L1 | SyncReceiveBehaviors/sy035() | covered · verified 2026-12-04 |
 | SY-036 | A remote record that matches the one this device already holds (same change tag) is ignored | L1 **(?)** | — blocked: only a server gives a record a change tag, and a test can't forge one (CKRecord reserves the key) | uncovered |
-| SY-037 | A remote change to a record that has a pending local update is ignored until the local update has been sent (it then merges, SY-040s) | L1 **(?)** | — blocked: pending local edits are read from the CloudKitManager's request queue, and a manager can't be built without a CKContainer (needs the container seam) | uncovered |
+| SY-037 | A remote change to a row with a pending local update is ignored until that update has been sent; other rows take the change at once, and the ignored change is taken once the queue is empty | L1 | SyncReceiveBehaviors/sy037() | covered · verified 2026-12-04 |
 | SY-038 | A document changed by sync posts a "changed by sync" notification, once for a delivery; a record that changes nothing posts none | L1 | SyncReceiveBehaviors/sy038() | covered · verified 2026-12-04 |
 | SY-039 | If the remote zone is deleted by the user in iCloud settings, the device removes its documents for that zone and shows an error; if the zone is simply missing, it removes the documents without an error | L1 **(?)** | — blocked: the zone-deleted handling lives in the manager (needs the container seam) | uncovered |
 | SY-060 | A remote edit to a row that is on screen shows in the open editor at once | L2 | — | uncovered |
@@ -592,7 +592,7 @@ Persistence format, record field names, and CloudKit record shape are out of sco
 | SY-041 | When both devices changed the same field, this device's value is kept; a field only the server changed, or one this device cleared while the server changed it, takes the server's | L1 | SyncMergeBehaviors/sy041() | covered · verified 2026-12-04 |
 | SY-042 | A row's text and its note are merged character by character, not replaced whole (ZB-028: when this device inserted several characters, or deleted some, and the server edited later in the text, the merged text is scrambled) | L1 | SyncMergeBehaviors/sy042() | covered · verified 2026-12-04 · known bug ZB-028 |
 | SY-043 | Rows inserted at the same place on two devices both appear between their neighbours, and both devices end up with the same order (ZB-029: they don't always) | L1 | SyncMergeBehaviors/sy043() | covered · verified 2026-12-04 · known bug ZB-029 |
-| SY-044 | A document from the older "row order list" format is migrated to fractional ordering the first time it's received, and the result is sent back | L1 **(?)** | — blocked: the migration queues the migrated rows for sending, which traps without a CloudKitManager (needs the container seam) | uncovered |
+| SY-044 | A document from the older row-order-list format is given fractional order values the first time it arrives, keeping its order and nesting, and every migrated row is queued to be sent back | L1 | SyncMergeBehaviors/sy044() | covered · verified 2026-12-04 |
 | SY-045 | The lock state merges like other fields; if the encryption key isn't on this device yet, the rows wait for it (2 seconds between tries) and are read once it arrives (giving up after 5 tries is not tested) | L1 | SyncMergeBehaviors/sy045() | covered · verified 2026-12-04 |
 
 ## SY: Sharing
@@ -703,6 +703,7 @@ Current behaviors that look unintended. They're recorded so the fork can decide 
 - Forward Delete at the end of a row joins the next visible row onto it, without the sibling check that Delete uses (`EditorViewController.pressesBegan`). Not in the inventory yet: the harness can't send hardware key presses.
 - Pasting copied rows while editing a row's text inserts them as Markdown text in that row ("Alpha * Bravo / * B1") instead of as rows: the text view handles Paste before the editor does. Checked with a throwaway test, not covered by one.
 - Pasting text into a row adds a space on each side of it (the system's smart paste, ED-173).
+- `CloudKitManager.updateSharedDatabaseChangeToken(nil)` does nothing: the guard at its top returns for a nil token, so `accountDidDelete` doesn't clear the shared-database change token as it looks meant to (SY-006). Harmless today, because the token is kept in the `Account`, whose file and folder are deleted with the account, so a re-enabled account starts with none.
 - When something else replaces an outline's file while the outline has unsaved edits, the incoming change is ignored and the user's version ends up on disk over it, so the other writer's change is lost without a message (PS-051). This is last-writer-wins and may be intended. Zavala's own files live in the app group container (`Accounts/local`), shared with its extensions, and sync goes through CloudKit, so which real writers can hit this is a question for the maintainer; the test replaces the file under file coordination as any other process would. A partly written incoming file is ignored, but it stays on disk until the next edit, so quitting right then leaves an unreadable file (see ZB-013).
 - Lock Now acts on the outlines selected in the documents list, not on every outline whose lock session is open (`MainCoordinator.lockNow` passes `selectedOutlines`), although the menu name reads as "lock everything now". The automatic paths (device lock, background timeout) do lock all of them (LC-004, LC-010).
 - Share is validated on the editor alone (`!isOutlineFunctionsUnavailable`, which is only "no outline, or the locked screen is up"), not on the lock, so an outline that was just locked is still offered for sharing — Add Lock leaves the session open — although Add Lock refuses an outline that is already shared. The share sheet does leave the CloudKit share out for a locked outline (`DocumentsActivityItemsConfiguration`), so the sharing itself is stopped at the content, but the plain-text item provider is still registered. That half needs a CloudKit account, so it isn't covered at L2 (LC-006).
