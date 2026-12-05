@@ -480,9 +480,9 @@ Measured on the text drawn in open editors (title, numbering, topic, note); the 
 
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
-| PR-001 | Print Doc prints the outline as a document: the title, then rows as headings, paragraphs, and lists (the same structure as the Markdown Doc export) | L1 | — | uncovered |
-| PR-002 | Print List prints the outline as an indented list that follows the outline's numbering style | L1 | — | uncovered |
-| PR-003 | Print Doc, Print List, and Print Screen are unavailable when no outline is open | L2 | — | uncovered |
+| PR-001 | Print Doc prints the title, then rows with a note as headings (deeper rows in smaller type, the note under each) and rows without a note as list items | L1 | PrintBehaviors/pr001() | covered · verified 2026-12-04 |
+| PR-002 | Print List prints the outline as an indented list that follows the outline's numbering style | L1 | PrintBehaviors/pr002() | covered · verified 2026-12-04 |
+| PR-003 | Print Doc, Print List, and Print Screen are unavailable when no outline is open | L2 | OutputAvailabilityBehaviors/pr003() | covered · verified 2026-12-04 |
 | PR-004 | Printing several selected documents prints each one in turn | L2 / L3 **(?)** | — blocked: the print panel is a system dialog | uncovered |
 
 ## EX: Export
@@ -500,7 +500,7 @@ Output only; the saved-file format is out of scope (SPEC). The exports tested he
 | EX-007 | Special characters (&, <, >, quotes) in row text, notes, and the title are escaped in OPML; in HTML they are escaped in the page title and the rows (straight quotes become curly quotes). The page's heading doesn't escape the title: a title containing `<` or `>` loses text (ZB-017) | L1 | ExportFormatBehaviors/ex007() | covered · verified 2026-10-14 · known bug ZB-017 |
 | EX-008 | PDF export (Doc and List) saves the same content as Print Doc / Print List **(?)** | L1 / L3 | — blocked: the PDF is saved through the system file dialog | uncovered |
 | EX-009 | Exporting several documents saves one file per document, named after the document | L3 | — blocked: files are saved through the system file dialog | uncovered |
-| EX-010 | Exporting a locked outline is unavailable | L2 | — | uncovered |
+| EX-010 | Every Export command is unavailable for a locked outline that is showing its locked screen | L2 | OutputAvailabilityBehaviors/ex010() | covered · verified 2026-12-04 |
 | EX-011 | An image is exported as a link to its PNG: `![](<id>.png)` in Markdown and `<img src>` in HTML, with the sidecar folder name (`<Title>_files/`) in front when the sidecar is used (the app always uses it) | L1 | ExportFormatBehaviors/ex011() | covered · verified 2026-10-14 |
 | EX-012 | OPML import is the fixture loader; a round trip of export then import gives back the same rows, completion, and notes, including text with special characters | L1 | ExportFormatBehaviors/ex012() | covered · verified 2026-10-14 |
 | EX-013 | With alternate links (a Shortcuts option), a link to another Zavala outline becomes a link to that outline's exported file name: `.md` for Markdown, `.html` for HTML, `.opml` for OPML. Without it the link stays a Zavala link | L1 | ExportFormatBehaviors/ex013() | covered · verified 2026-10-14 |
@@ -511,7 +511,7 @@ Output only; the saved-file format is out of scope (SPEC). The exports tested he
 | ID | Behavior | Layer | Test | Status |
 |---|---|---|---|---|
 | SH-001 | Share offers the document as OPML, Markdown, or PDF **(?)** through the system share sheet, named after the document | L3 **(?)** | — blocked: the system share sheet | uncovered |
-| SH-002 | Share is unavailable when no outline is open | L2 | — | uncovered |
+| SH-002 | Share is unavailable when no outline is open | L2 | OutputAvailabilityBehaviors/sh002() | covered · verified 2026-12-04 |
 | SH-003 | Sharing several documents offers all of them at once | L3 **(?)** | — blocked: the system share sheet | uncovered |
 | SH-004 | Sharing an image from the image viewer offers that image | L3 **(?)** | — blocked: the system share sheet | uncovered |
 

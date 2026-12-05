@@ -47,7 +47,10 @@ run_tests() { # scheme destination [extra xcodebuild args...]
 		-destination "$destination" \
 		-derivedDataPath "$derived_data" \
 		"${signing[@]}" \
-		"$@" 2>&1
+		"$@" 2>&1 |
+		# Mac Catalyst runs under Xcode 27.2 print Swift Testing's status marks as SF Symbols (private-use
+		# characters) instead of ✔ ✘ ━ ◇ ↳, which every grep in these scripts looks for. Map them back.
+		perl -CSD -Mutf8 -pe 's/\x{10105B}/✔/g; s/\x{100884}/✘/g; s/\x{100882}/━/g; s/\x{1007C8}/◇/g; s/\x{100135}/↳/g'
 }
 
 # Prints compile errors and Swift Testing results from an xcodebuild log, without build or system noise.
