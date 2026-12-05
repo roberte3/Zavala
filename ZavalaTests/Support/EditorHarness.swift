@@ -432,11 +432,21 @@ final class EditorHarness {
 		// A test never ends an event, so that manager gets the same one-group-per-key-press treatment.
 		let textUndoManager = focusedUndoManager
 		textUndoManager?.groupsByEvent = false
-		editor.undoManager?.beginUndoGrouping()
+		// The editor's manager must not group by event while the press runs either, or it opens a group of its own
+		// on top of this one whenever the run loop has turned since the last press. That depends on the platform's
+		// timing (every press on iPad, only some on the Mac) and left the editor one level deeper than the app's
+		// own steps expect (ZavalaTests TypingUndoTests, ED-252). `open` turns it off too, but it doesn't stay off.
+		// It goes back on afterwards: an undo registered outside a press (a dialog finishing, say) needs the
+		// implicit group, and without one UIKit raises "must begin a group before registering undo".
+		let editorUndoManager = editor.undoManager
+		let editorGroupsByEvent = editorUndoManager?.groupsByEvent
+		editorUndoManager?.groupsByEvent = false
+		editorUndoManager?.beginUndoGrouping()
 		textUndoManager?.beginUndoGrouping()
 		defer {
 			endUndoGroups(textUndoManager)
-			endUndoGroups(editor.undoManager)
+			endUndoGroups(editorUndoManager)
+			if let editorGroupsByEvent { editorUndoManager?.groupsByEvent = editorGroupsByEvent }
 		}
 		try body()
 		await settle()

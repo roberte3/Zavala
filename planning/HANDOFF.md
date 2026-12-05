@@ -12,6 +12,7 @@ old `next-steps-plan.md` (Nov 11), are under "Next steps" below.
   **iPad: 10 failing tests**, all already recorded as open: ED-252, the six upstream `TypingUndoTests` ("Typing then …"),
   PS-050, PS-051 and PS-052. ST-004 and ST-012 pass on iPad. The merge added no new failures.
   (The commit message says "11". That is a miscount: the report lists 10 failing tests.)
+- **Resolved 2026-12-04: the iPad typing-undo failures were a harness artifact, not an app regression.** ED-252 and the six `TypingUndoTests` pass on iPad now, and the iPad baseline is **PS-050, PS-051 and PS-052 only**. Cause: the editor's undo manager was still grouping by event during the harness's simulated key presses (the setting `open` turns off does not stay off), so the harness's own group sat on top of an implicit one. That implicit group appeared on every press on iPad and only on some on the Mac, leaving the editor one level deeper than upstream's fix (`saveTextAsSeparateUndoStep`, which closes one level) expects. `EditorHarness.event` now turns it off for each press and restores it afterwards (turning it off for good crashed LK-004: "must begin a group before registering undo"). With the upstream fix removed, all seven tests fail on both platforms, so they still test it. Not checked: a real iPad or a real event loop (L3 is Mac-only); the simulated press is the only evidence the app behaves on iPad.
 - **Pushed to the fork on 2026-12-01:** `main` (fast-forward to `8573d2ad`; the fork had been 19 commits behind upstream),
   `behavior-suite` (`003fa5a9..9c245c0b`), and new branches `behavior-suite-export` and `first-attempt`. No PRs opened.
 - **Uncommitted (2026-12-04, group A):** `PrintBehaviors.swift`, `OutputAvailabilityBehaviors.swift`, five mutation patches (PR-001..003, SH-002, EX-010), their BEHAVIORS rows, and a fix to `tools/behavior-common.sh` (`run_tests` maps the SF Symbol status marks Xcode 27.2 prints for Mac Catalyst back to ✔ ✘ ━ ◇ ↳; before it, `mutate.sh` and the report's parsing could not read Mac logs). New tests pass on Mac and iPad and all five mutations are KILLED; the full report was **not** re-run.
@@ -188,9 +189,7 @@ system dialogs, so what is left is PR-001..003 and SH-002. Sync merge rules (SY-
 - LC (lock) is complete.
 
 **Now, in order**
-1. **Decide the iPad typing-undo failures** (ED-252 and the six "Typing then …" tests). Still open. Upstream #341 says text
-   typed right before a row move is now its own undo step. If that is the intended behavior, update the tests and say so
-   in the commit message. If not, they are real regressions and need a bug write-up. See `ipad-typing-undo-failures.md`.
+1. ~~Decide the iPad typing-undo failures~~ Resolved 2026-12-04: a harness artifact (see "Where things stand"). Optional: confirm on a real event loop with a UI test on the iPad simulator.
 2. **Run OQ-001 and OQ-002 on the laptop** (see above).
 3. **Fix PS-050, PS-051, PS-052** on iPad. Run each alone, then find the earlier test that interferes.
 4. **Decide on filing ZB-013 to ZB-027.** Unfiled. ZB-018 (Replace All corrupts a row with two matches; a shorter
@@ -251,7 +250,7 @@ Of these, 1813cb1d, 68ad74f1 and 3b6c8ecb changed production code; everything el
 **Status 2026-10-14: ZB-001..012 are all fixed upstream** (issues #329–#335, #337–#341 closed 2026-10-13/14; fixing commits are in the Known bugs table in BEHAVIORS.md).
 `origin/main` was merged into `behavior-suite` (d8b74c37) and `behavior-suite-export`. The `withKnownIssue` wrappers for ZB-001..012 were then removed
 (including ED-074/ZB-007 and the two L3 smoke-flow steps for ZB-012), so those tests assert the correct behavior. Full run afterwards (2026-10-14): **Mac L1, L2 and L3 all green.**
-iPad is not: ED-252 and six of upstream's new `ZavalaTests/Editor/TypingUndoTests.swift` tests fail on iPad only (after Undo the typed text is missing, e.g. expected "Bravo!" got "Bravo";
+(Resolved 2026-12-04, see "Where things stand".) iPad was not: ED-252 and six of upstream's new `ZavalaTests/Editor/TypingUndoTests.swift` tests failed on iPad only (after Undo the typed text is missing, e.g. expected "Bravo!" got "Bravo";
 upstream's fix for #341 is not platform-specific, so either the iPad text view's undo manager behaves differently from `saveTextAsSeparateUndoStep`'s assumption or the harness's simulated typing differs; not investigated).
 Also failing on iPad: PS-050/051/052 (time out in the full run, pass alone). ST-004 and ST-012 (Mac-only expectations) were fixed 2026-10-14 and now pass on both platforms. ED-074 was green in one run only; it was intermittent before the fix.
 Merge notes: SPEC.md, EditorHarness.swift and Package.resolved conflicted with the older copies upstream merged in PR #336; ours were kept. Upstream's new
