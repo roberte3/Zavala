@@ -1,8 +1,8 @@
 # Bugs found by the behavior suite
 
-One file per bug, with its status on the first line. **Closed** means fixed upstream: the issue is closed and the suite's test now asserts the correct behavior. **Open** means the bug is still in Zavala and has not been filed; its test asserts the correct behavior inside `withKnownIssue`, except ZB-023 and ZB-024, which were found while prototyping and have no suite test yet.
+One file per bug, with its status on the first line. **Closed** means fixed upstream: the issue is closed and the suite's test now asserts the correct behavior. **Closed (fork)** means fixed in this fork only. **Open** means the bug is still in Zavala and has not been filed; its test asserts the correct behavior inside `withKnownIssue`, except ZB-023 and ZB-024, which were found while prototyping and have no suite test yet, and ZB-030, which is harmless and has no test of its own.
 
-17 open, 12 closed.
+18 open, 12 closed upstream, 1 closed in the fork only (31 in all).
 
 | Bug | Title | Status | Issue / commit | Behaviors |
 |---|---|---|---|---|
@@ -28,10 +28,12 @@ One file per bug, with its status on the first line. **Closed** means fixed upst
 | [ZB-020](ZB-020.md) | Search match positions are off by the row's leading spaces | **Open** | not filed | SR-014 |
 | [ZB-021](ZB-021.md) | Without Ignore Case, searching for an accented word finds nothing | **Open** | not filed | SR-010 |
 | [ZB-022](ZB-022.md) | A tag name that is empty after trimming creates a tag with an empty name | **Open** | not filed | TG-013 |
-| [ZB-023](ZB-023.md) | A cell configuration update while a row is being edited blanks the row's text and drops the cursor to the end | **Open** | not filed | none (found while prototyping) |
-| [ZB-024](ZB-024.md) | restoreCursor sends the caret to the end of the row when the saved offset no longer fits | **Open** | not filed | none (found while prototyping) |
+| [ZB-023](ZB-023.md) | A cell configuration update while a row is being edited blanks the row's text and drops the cursor to the end | **Open** | not filed | none yet |
+| [ZB-024](ZB-024.md) | restoreCursor sends the caret to the end of the row when the saved offset no longer fits | **Open** | not filed | none yet |
 | [ZB-025](ZB-025.md) | Find stays available, and counts matches, while a locked outline shows its locked screen | **Open** | not filed | SR-011 |
 | [ZB-026](ZB-026.md) | Search match highlights stay on screen after the search ends | **Open** | not filed | SR-015 |
 | [ZB-027](ZB-027.md) | Scrolling to a search result ignores "Disable animations" | **Open** | not filed | ST-025 |
 | [ZB-028](ZB-028.md) | The three-way text merge scrambles the text when one device inserted several characters and the other edited later in it | **Open** | not filed | SY-042 |
 | [ZB-029](ZB-029.md) | Rows with the same order value can be shown in a different order on two devices | **Open** | not filed | SY-043 |
+| [ZB-030](ZB-030.md) | Removing the iCloud account doesn't clear the stored shared-database change token | **Open** | not filed | SY-006 |
+| [ZB-031](ZB-031.md) | Deleting an account leaves its file presenters registered | **Closed (fork)** | `24114e59`, fork only | PS-060 |
