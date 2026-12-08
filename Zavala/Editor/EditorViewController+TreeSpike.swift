@@ -8,6 +8,20 @@
 import UIKit
 import VinOutlineKit
 
+// SPIKE: true when this view sits in a collection view that is using the tree layout
+extension UIView {
+	var spikeIsInTreeLayout: Bool {
+		var view = superview
+		while let current = view {
+			if let collectionView = current as? UICollectionView {
+				return collectionView.collectionViewLayout is EditorTreeLayout
+			}
+			view = current.superview
+		}
+		return false
+	}
+}
+
 extension EditorViewController {
 
 	// SPIKE: the tree layout is used when the toggle is on and we are not searching (see prototype-plan 6.5)
@@ -33,9 +47,17 @@ extension EditorViewController {
 
 	// SPIKE: lets the tree layout learn each cell's real height once it is displayed (see the layout's notes)
 	func measureForTreeLayout(_ cell: UICollectionViewCell, at indexPath: IndexPath) {
-		guard usesTreeLayout, let layout = collectionView.collectionViewLayout as? EditorTreeLayout,
+		// SPIKE: only rows are measured. Measuring the title cell asserts in UIKit (EditorTitleContentView returns
+		// an unbounded width), so title, tags and backlinks keep their estimated heights.
+		guard usesTreeLayout, indexPath.section == Outline.Section.rows.rawValue,
+			  let layout = collectionView.collectionViewLayout as? EditorTreeLayout,
 			  let attributes = layout.layoutAttributesForItem(at: indexPath) else { return }
-		let fitted = cell.preferredLayoutAttributesFitting(attributes)
-		layout.noteMeasuredHeight(fitted.size.height, for: indexPath)
+		// Measure at the layout's fixed width. Calling the cell's preferredLayoutAttributesFitting with an
+		// unbounded width asserts in UIKit for the title cell (EditorTitleContentView), so don't do that.
+		let width = attributes.size.width
+		let size = cell.contentView.systemLayoutSizeFitting(CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+															withHorizontalFittingPriority: .required,
+															verticalFittingPriority: .fittingSizeLevel)
+		layout.noteMeasuredHeight(size.height, for: indexPath)
 	}
 }

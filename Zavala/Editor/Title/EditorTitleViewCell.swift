@@ -36,6 +36,14 @@ class EditorTitleViewCell: UICollectionViewListCell {
 		}
 	}
 	
+	// SPIKE: in tree mode keep the layout's size. UIKit's default fitting asserts for this cell with an unbounded width.
+	override func preferredLayoutAttributesFitting(_ layoutAttributes: UICollectionViewLayoutAttributes) -> UICollectionViewLayoutAttributes {
+		if spikeIsInTreeLayout {
+			return layoutAttributes.copy() as? UICollectionViewLayoutAttributes ?? layoutAttributes
+		}
+		return super.preferredLayoutAttributesFitting(layoutAttributes)
+	}
+
 	override func updateConfiguration(using state: UICellConfigurationState) {
 		super.updateConfiguration(using: state)
 		
