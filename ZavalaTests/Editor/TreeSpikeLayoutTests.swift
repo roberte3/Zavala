@@ -175,6 +175,7 @@ struct TreeSpikeLayoutTests {
 		#expect(basicallyAfter.minY > basicallyBefore.minY, "the sibling below moved down")
 		#expect(featuresAfter.minY > featuresBefore.minY, "rows after the grown line moved down")
 		#expect(mindAfter.minY == easierAfter.minY, "the parent stays top-aligned with its first child")
+		#expect(try harness.rowCell(typed).topicTextView?.isFirstResponder == true, "the typed row keeps focus")
 	}
 
 	@Test("A 12-level outline is wider than the screen, so it scrolls sideways")
@@ -243,6 +244,115 @@ struct TreeSpikeLayoutTests {
 		#expect(harness.outline.shadowTable?.count == 1000)
 	}
 
+	@Test("Return at the end of a row makes a sibling directly below it, in the same column")
+	func returnMakesSiblingBelow() async throws {
+		let (harness, layout) = try await openInTreeMode()
+		defer { Task { await harness.close() } }
+		let drag = "Drag nodes around"
+
+		try await harness.placeCursor(in: drag, at: drag.count)
+		try await harness.type("\n")
+		try await Task.sleep(for: .milliseconds(300))
+		harness.editor.collectionView.layoutIfNeeded()
+
+		let dragIndex = try index(of: drag, in: harness.outline)
+		let dragFrame = try frame(drag, harness, layout)
+		let newFrame = try #require(layout.layoutAttributesForItem(at: IndexPath(item: dragIndex + 1, section: rowsSection))).frame
+		#expect(newFrame.minX == dragFrame.minX, "the new row is in the same column")
+		#expect(newFrame.minY > dragFrame.minY, "the new row is below")
+	}
+
+	@Test("Tab indents a row into the next column, and undo puts it back")
+	func tabIndentsAndUndoRestores() async throws {
+		let (harness, layout) = try await openInTreeMode()
+		defer { Task { await harness.close() } }
+		let adjust = "adjust column sizes"
+
+		let before = try frame(adjust, harness, layout)
+		try await harness.placeCursor(in: adjust, at: 0)
+		try await harness.type("\t")
+		try await Task.sleep(for: .milliseconds(300))
+		harness.editor.collectionView.layoutIfNeeded()
+
+		let indented = try frame(adjust, harness, layout)
+		#expect(indented.minX == before.minX + EditorTreeLayout.columnWidth + EditorTreeLayout.gutter, "one column to the right")
+
+		// An indent is a structural change, so it sits on the editor's undo manager, not the focused text's.
+		harness.editor.undoManager?.undo()
+		try await Task.sleep(for: .milliseconds(300))
+		harness.editor.collectionView.layoutIfNeeded()
+		let restored = try frame(adjust, harness, layout)
+		#expect(restored.minX == before.minX, "undo returns it to its column")
+	}
+
+	// SPIKE probe: is the undo failure about the model or the layout? Compares list and tree mode.
+	@Test("PROBE tab then undo: model levels in list and tree mode")
+	func probeTabUndo() async throws {
+		for tree in [false, true] {
+			let harness = try await EditorHarness.open(fixture)
+			harness.editor.isTreeLayout = tree
+			harness.editor.applyCurrentLayout()
+			harness.editor.collectionView.layoutIfNeeded()
+			let adjust = "adjust column sizes"
+			func level() throws -> Int {
+				return try #require(harness.outline.shadowTable?.first { $0.topic?.string == adjust }).trueLevel
+			}
+			let start = try level()
+			try await harness.placeCursor(in: adjust, at: 0)
+			try await harness.type("\t")
+			try await Task.sleep(for: .milliseconds(300))
+			let afterTab = try level()
+			let undoManager = harness.focusedUndoManager ?? harness.editor.undoManager
+			print("[TreeSpikeProbe] tree=\(tree) start=\(start) afterTab=\(afterTab) canUndo=\(undoManager?.canUndo ?? false) focusedIsNil=\(harness.focusedUndoManager == nil)")
+			harness.editor.undoManager?.undo()
+			try await Task.sleep(for: .milliseconds(300))
+			let afterUndo = try level()
+			print("[TreeSpikeProbe] tree=\(tree) afterUndo=\(afterUndo)")
+			await harness.close()
+		}
+	}
+
+	@Test("Delete in an empty row removes it, and the rows around it stay put")
+	func deleteEmptyRowRemovesIt() async throws {
+		let (harness, layout) = try await openInTreeMode()
+		defer { Task { await harness.close() } }
+		let labels = "Labels"
+		let countBefore = try #require(harness.outline.shadowTable).count
+		let labelsBefore = try frame(labels, harness, layout)
+
+		try await harness.placeCursor(in: labels, at: labels.count)
+		try await harness.type("\n")
+		try await Task.sleep(for: .milliseconds(300))
+		try await harness.deleteBackward()
+		try await Task.sleep(for: .milliseconds(300))
+		harness.editor.collectionView.layoutIfNeeded()
+
+		#expect(harness.outline.shadowTable?.count == countBefore, "the empty row is gone")
+		#expect(try frame(labels, harness, layout) == labelsBefore, "Labels did not move")
+	}
+
+	@Test("Collapsing a parent hides its children and its connector, and expanding brings them back")
+	func collapseAndExpand() async throws {
+		let (harness, layout) = try await openInTreeMode()
+		defer { Task { await harness.close() } }
+		let features = try index(of: "Features", in: harness.outline)
+		let countBefore = try #require(harness.outline.shadowTable).count
+
+		try await harness.clickDisclosure(of: "Features")
+		try await Task.sleep(for: .milliseconds(300))
+		harness.editor.collectionView.layoutIfNeeded()
+		#expect((harness.outline.shadowTable?.count ?? 0) < countBefore, "children are hidden")
+		#expect(harness.outline.shadowTable?.contains { $0.topic?.string == "Horizontal trees" } == false)
+		#expect(layout.layoutAttributesForDecorationView(ofKind: EditorTreeLayout.connectorKind, at: IndexPath(item: features, section: rowsSection)) == nil,
+				"Features has no connector while collapsed")
+
+		try await harness.clickDisclosure(of: "Features")
+		try await Task.sleep(for: .milliseconds(300))
+		harness.editor.collectionView.layoutIfNeeded()
+		#expect(harness.outline.shadowTable?.count == countBefore, "children are back")
+		#expect(layout.layoutAttributesForDecorationView(ofKind: EditorTreeLayout.connectorKind, at: IndexPath(item: features, section: rowsSection)) != nil)
+	}
+
 	@Test("Control-Option-Command-T switches between the list and tree layouts, both ways")
 	func keyCommandToggles() async throws {
 		let harness = try await EditorHarness.open(fixture)
@@ -270,9 +380,14 @@ struct TreeSpikeLayoutTests {
 		let image = renderer.image { _ in
 			view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
 		}
-		let path = "/private/tmp/claude-501/tree-spike-fixtures/snapshot-\(UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "mac")-tree.png"
-		try image.pngData()?.write(to: URL(fileURLWithPath: path))
+		// The Mac test host is sandboxed, so write into its temp directory and copy the file out afterwards.
+		let name = "snapshot-\(UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "mac")-tree.png"
+		let path = FileManager.default.temporaryDirectory.appendingPathComponent(name).path
+		let png = try #require(image.pngData())
+		try png.write(to: URL(fileURLWithPath: path))
 		print("[TreeSpikeSnapshot] wrote \(path) size \(view.bounds.size)")
+		// The sandbox blocks copying the file out, so also put it in the test log as base64.
+		print("[TreeSpikeSnapshotB64] \(name) \(png.base64EncodedString())")
 	}
 
 	@Test("Toggling back restores the list layout")

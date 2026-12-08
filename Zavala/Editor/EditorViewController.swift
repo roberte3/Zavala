@@ -3067,6 +3067,13 @@ private extension EditorViewController {
 	}
 	
 	func applyChanges(_ changes: OutlineElementChanges) {
+		// SPIKE: the tree layout caches frames, and moves don't always invalidate it (undo of an indent showed this)
+		defer {
+			if usesTreeLayout {
+				collectionView.collectionViewLayout.invalidateLayout()
+			}
+		}
+
 		func performBatchUpdates() {
 			collectionView.performBatchUpdates {
 				if let deletes = changes.deleteIndexPaths, !deletes.isEmpty {
