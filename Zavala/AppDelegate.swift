@@ -425,10 +425,23 @@ class AppDelegate: UIResponder, UIApplicationDelegate, FileActionResponder {
 		
 		let appGroup = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as! String
 		let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
-		let documentAccountsFolderPath = containerURL!.appendingPathComponent("Accounts").path
-		
+
+		// SPIKE (option 1): without the app-group entitlement the group folder can't be read. With -SpikeLocalAccounts YES,
+		// use a separate folder in the app's own container instead. Your real group folder is not touched, and the
+		// migration below is skipped so old outlines in ~/Documents are not moved in. Not for merge.
+		let spikeLocalAccounts = UserDefaults.standard.bool(forKey: "SpikeLocalAccounts")
+		let documentAccountsFolderPath: String
+		if spikeLocalAccounts {
+			let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+			let folder = support.appendingPathComponent("SpikeAccounts")
+			try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+			documentAccountsFolderPath = folder.path
+		} else {
+			documentAccountsFolderPath = containerURL!.appendingPathComponent("Accounts").path
+		}
+
 		// Migrate test users to the Mac App Store version
-		if FileManager.default.fileExists(atPath: oldDocumentAccountsFolderPath) && !FileManager.default.fileExists(atPath: documentAccountsFolderPath) {
+		if !spikeLocalAccounts && FileManager.default.fileExists(atPath: oldDocumentAccountsFolderPath) && !FileManager.default.fileExists(atPath: documentAccountsFolderPath) {
 			try? FileManager.default.moveItem(atPath: oldDocumentAccountsFolderPath, toPath: documentAccountsFolderPath)
 		}
 		
@@ -781,6 +794,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate, FileActionResponder {
 
 		let focusMenu = UIMenu(title: "", options: .displayInline, children: [focusInCommand, focusOutCommand])
 		builder.insertChild(focusMenu, atStartOfMenu: .view)
+
+		// SPIKE: ⌃⌥⌘T in the View menu. The key command on the editor wasn't reaching the app, so the menu is the reliable path.
+		let toggleTreeLayoutCommand = UIKeyCommand(title: "Toggle Tree Layout (Spike)",
+												   action: #selector(EditorViewController.toggleTreeLayout),
+												   input: "t",
+												   modifierFlags: [.control, .alternate, .command])
+		builder.insertChild(UIMenu(title: "", options: .displayInline, children: [toggleTreeLayoutCommand]), atStartOfMenu: .view)
 
 		let sortDocumentsField = UIMenu(title: "", options: .displayInline, children: [sortByTitleCommand, sortByCreatedCommand, sortByUpdatedCommand])
 		let sortDocumentsOrdered = UIMenu(title: "", options: .displayInline, children: [sortAscendingCommand, sortDescendingCommand])
