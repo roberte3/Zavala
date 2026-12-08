@@ -923,12 +923,12 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 		guard note.object as? Outline == outline else { return }
 		
 		isSearching = true
-		// SPIKE: searching always uses the list layout, so swap instead of deleting sections
-		if isTreeLayout {
-			applyCurrentLayout()
-			return
-		}
+		// Same batch as the list layout: delete the header and footer sections, so the search's element changes line up.
 		collectionView.deleteSections(headerFooterSections)
+		// SPIKE: searching uses the list layout. Swap without reloading, or the search's changes no longer match the counts.
+		if collectionView.collectionViewLayout is EditorTreeLayout {
+			swapLayoutKeepingRows(createLayout())
+		}
 	}
 	
 	@objc func outlineSearchResultDidChange(_ note: Notification) {
@@ -944,12 +944,11 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 		guard isSearching else { return	}
 		
 		isSearching = false
+		collectionView.insertSections(headerFooterSections)
 		// SPIKE: back from search, return to the tree layout if it is on
 		if isTreeLayout {
-			applyCurrentLayout()
-			return
+			swapLayoutKeepingRows(makeTreeLayout())
 		}
-		collectionView.insertSections(headerFooterSections)
 	}
 
 	@objc func outlineSearchDidEnd(_ note: Notification) {

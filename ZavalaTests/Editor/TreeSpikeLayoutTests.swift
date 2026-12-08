@@ -390,6 +390,29 @@ struct TreeSpikeLayoutTests {
 		print("[TreeSpikeSnapshotB64] \(name) \(png.base64EncodedString())")
 	}
 
+	@Test("Starting and ending a search in tree mode keeps the rows on screen and restores the tree")
+	func searchInTreeMode() async throws {
+		let (harness, _) = try await openInTreeMode()
+		defer { Task { await harness.close() } }
+		let collectionView = harness.editor.collectionView!
+
+		harness.outline.search(for: "Features", options: [])
+		try await Task.sleep(for: .milliseconds(300))
+		collectionView.layoutIfNeeded()
+		print("[TreeSpikeSearch] searching \(harness.editor.isSearching) layout \(type(of: collectionView.collectionViewLayout)) sections \(collectionView.numberOfSections) items0 \(collectionView.numberOfItems(inSection: 0)) cell0 \(collectionView.cellForItem(at: IndexPath(item: 0, section: 0)) != nil)")
+		#expect(harness.editor.isSearching)
+		#expect(collectionView.collectionViewLayout is EditorCollectionViewCompositionalLayout, "search uses the list layout")
+		#expect(collectionView.numberOfItems(inSection: 0) > 0, "search results are shown")
+		#expect(collectionView.cellForItem(at: IndexPath(item: 0, section: 0)) != nil, "a result has a cell")
+
+		harness.outline.endSearching()
+		try await Task.sleep(for: .milliseconds(300))
+		collectionView.layoutIfNeeded()
+		print("[TreeSpikeSearch] ended \(harness.editor.isSearching) layout \(type(of: collectionView.collectionViewLayout))")
+		#expect(!harness.editor.isSearching)
+		#expect(collectionView.collectionViewLayout is EditorTreeLayout, "back to the tree layout")
+	}
+
 	@Test("Toggling back restores the list layout")
 	func toggleBackToList() async throws {
 		let (harness, _) = try await openInTreeMode()

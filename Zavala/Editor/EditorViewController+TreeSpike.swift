@@ -31,6 +31,18 @@ extension EditorViewController {
 		return layout
 	}
 
+	// SPIKE: swaps the layout without reloading the data, so the search's batch updates still line up.
+	// Visible rows are told the new mode and reconfigured, so their indentation and notes update.
+	func swapLayoutKeepingRows(_ layout: UICollectionViewLayout) {
+		collectionView.setCollectionViewLayout(layout, animated: false)
+		for cell in collectionView.visibleCells {
+			if let rowCell = cell as? EditorRowViewCell {
+				rowCell.isTreeLayout = usesTreeLayout
+				rowCell.setNeedsUpdateConfiguration()
+			}
+		}
+	}
+
 	// SPIKE: ⌃⌥⌘T
 	@objc func toggleTreeLayout() {
 		isTreeLayout.toggle()
