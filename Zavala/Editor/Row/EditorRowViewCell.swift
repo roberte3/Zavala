@@ -52,18 +52,6 @@ class EditorRowViewCell: UICollectionViewListCell {
 		return (contentView as? EditorRowContentView)?.noteTextView
 	}
 	
-	// SPIKE (prototype-plan 6.3): in tree mode, measure at the layout's fixed column width and keep only the height.
-	override func preferredLayoutAttributesFitting(_ layoutAttributes: UICollectionViewLayoutAttributes) -> UICollectionViewLayoutAttributes {
-		guard isTreeLayout, let attributes = layoutAttributes.copy() as? UICollectionViewLayoutAttributes else {
-			return super.preferredLayoutAttributesFitting(layoutAttributes)
-		}
-		let size = contentView.systemLayoutSizeFitting(CGSize(width: attributes.size.width, height: UIView.layoutFittingCompressedSize.height),
-													   withHorizontalFittingPriority: .required,
-													   verticalFittingPriority: .fittingSizeLevel)
-		attributes.size.height = size.height
-		return attributes
-	}
-
 	override func updateConfiguration(using state: UICellConfigurationState) {
 		super.updateConfiguration(using: state)
 		
