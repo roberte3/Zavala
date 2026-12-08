@@ -40,6 +40,8 @@ class EditorRowViewCell: UICollectionViewListCell {
 	var rowIndentSize: DefaultsSize?
 	var rowSpacingSize: DefaultsSize?
 	var isSearching: Bool = false
+	// SPIKE: when true, rows are shown without indentation (the layout draws the columns)
+	var isTreeLayout: Bool = false
 	weak var delegate: EditorRowViewCellDelegate?
 	
 	var topicTextView: EditorRowTopicTextView? {
@@ -57,7 +59,9 @@ class EditorRowViewCell: UICollectionViewListCell {
 
 		guard let row else { return }
 
-		indentationLevel = row.currentLevel
+		// SPIKE: tree layout shows no indentation and hides notes (prototype-plan 6.4)
+		let currentLevel = isTreeLayout ? 0 : row.currentLevel
+		indentationLevel = currentLevel
 
 		switch rowIndentSize {
 		case .small:
@@ -67,9 +71,12 @@ class EditorRowViewCell: UICollectionViewListCell {
 		default:
 			indentationWidth = 16
 		}
-		
+		if isTreeLayout {
+			indentationWidth = 0
+		}
+
 		let isDisclosureVisible = row.rows.count != 0
-		let isNotesVisible = !(row.outline?.isNotesFilterOn ?? false) && !row.isNoteEmpty
+		let isNotesVisible = !isTreeLayout && !(row.outline?.isNotesFilterOn ?? false) && !row.isNoteEmpty
 		let isSelected = state.isSelected
 		let hasChildren = row.rows.count > 0
 		
@@ -91,7 +98,7 @@ class EditorRowViewCell: UICollectionViewListCell {
 													rowHasChildren: hasChildren,
 													rowIsExpanded: row.isExpanded,
 													rowOutlineNumbering: row.outlineNumbering,
-													rowCurrentLevel: row.currentLevel,
+													rowCurrentLevel: currentLevel,
 													rowIsComplete: row.isComplete ?? false,
 													rowIsAnyParentComplete: row.isAnyParentComplete,
 													rowSearchResultCoordinates: searchResultCoordinates,

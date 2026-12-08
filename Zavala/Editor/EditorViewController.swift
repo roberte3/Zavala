@@ -96,7 +96,11 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 	private static let searchBarHeight: CGFloat = 44
 	
 	var collectionView: EditorCollectionView!
-	
+
+	// SPIKE: tree layout toggle. Read from the defaults at launch (-SpikeTreeLayout YES) and flipped with ⌃⌥⌘T.
+	var isTreeLayout = UserDefaults.standard.bool(forKey: "SpikeTreeLayout")
+	var usesTreeLayout: Bool { isTreeLayout && !isSearching }
+
 	override var keyCommands: [UIKeyCommand]? {
 		var keyCommands = [UIKeyCommand]()
 		
@@ -116,6 +120,9 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 			commandReturn.wantsPriorityOverSystemBehavior = true
 			keyCommands.append(commandReturn)
 		}
+
+		// SPIKE: ⌃⌥⌘T toggles the tree layout
+		keyCommands.append(UIKeyCommand(action: #selector(toggleTreeLayout), input: "t", modifierFlags: [.control, .alternate, .command]))
 
 		keyCommands.append(UIKeyCommand(action: #selector(toggleMode), input: UIKeyCommand.inputEscape))
 
@@ -382,7 +389,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 	override func viewDidLoad() {
         super.viewDidLoad()
 		
-		collectionView = EditorCollectionView(frame: .zero, collectionViewLayout: createLayout())
+		collectionView = EditorCollectionView(frame: .zero, collectionViewLayout: usesTreeLayout ? makeTreeLayout() : createLayout())
 		collectionView.translatesAutoresizingMaskIntoConstraints = false
 
 		view.addSubview(collectionView)
@@ -457,6 +464,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 			cell.rowIndentSize = self?.rowIndentSize
 			cell.rowSpacingSize = self?.rowSpacingSize
 			cell.isSearching = self?.isSearching ?? false
+			cell.isTreeLayout = self?.usesTreeLayout ?? false // SPIKE
 			cell.delegate = self
 			cell.setNeedsUpdateConfiguration()
 		}
@@ -915,6 +923,11 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 		guard note.object as? Outline == outline else { return }
 		
 		isSearching = true
+		// SPIKE: searching always uses the list layout, so swap instead of deleting sections
+		if isTreeLayout {
+			applyCurrentLayout()
+			return
+		}
 		collectionView.deleteSections(headerFooterSections)
 	}
 	
@@ -931,6 +944,11 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 		guard isSearching else { return	}
 		
 		isSearching = false
+		// SPIKE: back from search, return to the tree layout if it is on
+		if isTreeLayout {
+			applyCurrentLayout()
+			return
+		}
 		collectionView.insertSections(headerFooterSections)
 	}
 
@@ -1789,7 +1807,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 
 extension EditorViewController: UICollectionViewDelegate, UICollectionViewDataSource {
 	
-	private func createLayout() -> UICollectionViewLayout {
+	func createLayout() -> UICollectionViewLayout {
 		let layout = EditorCollectionViewCompositionalLayout() { [weak self] (sectionIndex, layoutEnvironment) -> NSCollectionLayoutSection? in
 			
 			if sectionIndex == Outline.Section.tags.rawValue {
@@ -1856,6 +1874,11 @@ extension EditorViewController: UICollectionViewDelegate, UICollectionViewDataSo
 		return layout
 	}
 	
+	// SPIKE: measure cells for the tree layout as they appear
+	func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+		measureForTreeLayout(cell, at: indexPath)
+	}
+
 	func scrollViewDidScroll(_ scrollView: UIScrollView) {
 		self.outline?.verticleScrollState = firstVisibleShadowTableIndex
 
