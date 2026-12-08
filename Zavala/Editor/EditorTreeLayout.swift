@@ -31,6 +31,19 @@ final class EditorTreeConnectorView: UICollectionReusableView {
 	private var segments: [CGPoint] = []
 	private var origin: CGPoint = .zero
 
+	override init(frame: CGRect) {
+		super.init(frame: frame)
+		// Without this the decoration view's background renders black in snapshots.
+		backgroundColor = .clear
+		isOpaque = false
+	}
+
+	required init?(coder: NSCoder) {
+		super.init(coder: coder)
+		backgroundColor = .clear
+		isOpaque = false
+	}
+
 	override func apply(_ layoutAttributes: UICollectionViewLayoutAttributes) {
 		super.apply(layoutAttributes)
 		guard let attributes = layoutAttributes as? EditorTreeConnectorAttributes else { return }

@@ -43,6 +43,8 @@ extension EditorViewController {
 		let layout: UICollectionViewLayout = usesTreeLayout ? makeTreeLayout() : createLayout()
 		collectionView.setCollectionViewLayout(layout, animated: false)
 		collectionView.reloadData()
+		// The old offset would carry over from the other layout, so start the new one at the leading edge.
+		collectionView.setContentOffset(CGPoint(x: -collectionView.adjustedContentInset.left, y: collectionView.contentOffset.y), animated: false)
 	}
 
 	// SPIKE: lets the tree layout learn each cell's real height once it is displayed (see the layout's notes)

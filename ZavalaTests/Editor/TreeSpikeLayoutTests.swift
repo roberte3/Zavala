@@ -243,6 +243,38 @@ struct TreeSpikeLayoutTests {
 		#expect(harness.outline.shadowTable?.count == 1000)
 	}
 
+	@Test("Control-Option-Command-T switches between the list and tree layouts, both ways")
+	func keyCommandToggles() async throws {
+		let harness = try await EditorHarness.open(fixture)
+		defer { Task { await harness.close() } }
+		let toggle: UIKeyModifierFlags = [.control, .alternate, .command]
+
+		#expect(!harness.editor.isTreeLayout)
+		try await harness.press("t", toggle)
+		#expect(harness.editor.collectionView.collectionViewLayout is EditorTreeLayout, "on: tree")
+		try await harness.press("t", toggle)
+		#expect(harness.editor.collectionView.collectionViewLayout is EditorCollectionViewCompositionalLayout, "off: list")
+	}
+
+	@Test("Writes a PNG of the tree layout for the design note (spike screenshot)")
+	func snapshotTreeLayout() async throws {
+		let harness = try await EditorHarness.open(fixture)
+		defer { Task { await harness.close() } }
+		harness.editor.isTreeLayout = true
+		harness.editor.applyCurrentLayout()
+		harness.editor.collectionView.layoutIfNeeded()
+		try await Task.sleep(for: .milliseconds(300))
+
+		let view = harness.editor.view!
+		let renderer = UIGraphicsImageRenderer(bounds: view.bounds)
+		let image = renderer.image { _ in
+			view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
+		}
+		let path = "/private/tmp/claude-501/tree-spike-fixtures/snapshot-\(UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "mac")-tree.png"
+		try image.pngData()?.write(to: URL(fileURLWithPath: path))
+		print("[TreeSpikeSnapshot] wrote \(path) size \(view.bounds.size)")
+	}
+
 	@Test("Toggling back restores the list layout")
 	func toggleBackToList() async throws {
 		let (harness, _) = try await openInTreeMode()
