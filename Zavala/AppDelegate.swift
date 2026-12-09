@@ -426,10 +426,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate, FileActionResponder {
 		let appGroup = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as! String
 		let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
 
-		// SPIKE (option 1): without the app-group entitlement the group folder can't be read. With -SpikeLocalAccounts YES,
-		// use a separate folder in the app's own container instead. Your real group folder is not touched, and the
-		// migration below is skipped so old outlines in ~/Documents are not moved in. Not for merge.
-		let spikeLocalAccounts = UserDefaults.standard.bool(forKey: "SpikeLocalAccounts")
+		// SPIKE (option 1): without the app-group entitlement the group folder can't be read. Local accounts are the default
+		// here, so a plain launch uses a separate folder in the app's own container. Pass -SpikeLocalAccounts NO to use the
+		// group folder. Your real group folder is not touched, and the migration below is skipped so old outlines in
+		// ~/Documents are not moved in. Not for merge.
+		let spikeLocalAccounts = UserDefaults.standard.object(forKey: "SpikeLocalAccounts") as? Bool ?? true
 		let documentAccountsFolderPath: String
 		if spikeLocalAccounts {
 			let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
