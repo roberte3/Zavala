@@ -86,7 +86,7 @@ final class SyncMergeBehaviors: VOKTestCase {
 		#expect(text(try #require(bravo.buildRecord()), Row.CloudKitRecord.Fields.noteData) == "Server's note", "a deletion doesn't override a newer value")
 	}
 
-	@Test("SY-042 A row's text and its note are merged character by character, not replaced whole (#348 (ZB-028): a longer local insertion, or a local deletion, scrambles the merge)")
+	@Test("SY-042 A row's text and its note are merged character by character, not replaced whole")
 	func sy042() async throws {
 		let (outline, _, accountManager) = try await makeCloudKitOutline(start)
 		defer { deleteAccountManager(accountManager) }
@@ -113,9 +113,7 @@ final class SyncMergeBehaviors: VOKTestCase {
 		try typeIntoRow("Charlie", text: "Charlie and LOCAL friends", in: outline)
 		charlie.apply(conflict(serverRecord: serverCharlie))
 		let merged = text(try #require(charlie.buildRecord()), Row.CloudKitRecord.Fields.topicData)
-		withKnownIssue("#348 (ZB-028) The text merge puts a remote insertion in the wrong place when the local edit inserted several characters or deleted some") {
-			#expect(merged == "Charlie and LOCAL friends SERVER")
-		}
+		#expect(merged == "Charlie and LOCAL friends SERVER")
 	}
 
 	@Test("SY-043 Rows inserted at the same place on two devices both appear between their neighbours, and both devices end up with the same order (ZB-029: they don't always)")
@@ -247,5 +245,29 @@ final class SyncMergeBehaviors: VOKTestCase {
 		#expect(Date().timeIntervalSince(started) >= 1.5, "the device waited (2 seconds between tries) for the key")
 		try await reopen(outline)
 		#expect(try outline.row(titled: "Alpha beta, from the other device").id == alpha.id, "once the key came, the other device's text was read")
+	}
+
+	@Test("SY-046 Text typed into a row that had none is merged with the server's text, not replaced by it, even when typed over several saves")
+	func sy046() async throws {
+		let (outline, _, accountManager) = try await makeCloudKitOutline(start)
+		defer { deleteAccountManager(accountManager) }
+
+		// A row with no text, as last synced.
+		let bravo = try outline.row(titled: "Bravo")
+		bravo.topic = nil
+		bravo.clearSyncData()
+
+		// Another device typed into it; this device typed too, saved after a pause and again at the end.
+		let server = try serverRecord(for: bravo) { $0[Row.CloudKitRecord.Fields.topicData] = self.topicData("Server", in: outline) }
+		bravo.topic = NSAttributedString(string: "Hel")
+		bravo.topic = NSAttributedString(string: "Hello")
+
+		// Saved and reloaded before the send, as when the app is quit.
+		let reloaded = Row(coder: bravo.toCoder())
+		#expect(reloaded.hasAncestorTopicData, "that this device changed the text is kept with the row")
+		#expect(reloaded.ancestorTopicData == nil, "and so is the text it changed from: none")
+
+		bravo.apply(conflict(serverRecord: server))
+		#expect(text(try #require(bravo.buildRecord()), Row.CloudKitRecord.Fields.topicData) == "HelloServer", "both devices' text is kept")
 	}
 }

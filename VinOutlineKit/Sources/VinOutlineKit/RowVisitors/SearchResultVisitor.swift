@@ -17,7 +17,10 @@ final class SearchResultVisitor {
 	var firstMatch = true
 	
 	init(searchText: String, options: Outline.SearchOptions, isCompletedFilterOn: Bool, isNotesFilterOn: Bool) {
-		let search = options.contains(.wholeWords) ? "\\b\(searchText)\\b" : searchText
+		// The search text is literal, so escape any regular expression syntax it contains
+		let escapedSearchText = NSRegularExpression.escapedPattern(for: searchText)
+		// Whole words uses lookarounds instead of \b, because \b never matches next to punctuation such as the ++ in c++
+		let search = options.contains(.wholeWords) ? "(?<!\\w)\(escapedSearchText)(?!\\w)" : escapedSearchText
 		
 		if options.contains(.caseInsensitive) {
 			searchRegEx = search.searchRegEx(caseInsensitive: true)
@@ -34,7 +37,7 @@ final class SearchResultVisitor {
 			return
 		}
 		
-		if let topicText = visited.topic?.string.makeSearchable() {
+		if let topicText = visited.topic.map({ searchableText($0.string) }) {
 			for match in searchRegEx.allMatches(in: topicText) {
 				let coordinates = SearchResultCoordinates(isCurrentResult: firstMatch, row: visited, isInNotes: false, range: match.range)
 				searchResultCoordinates.append(coordinates)
@@ -46,7 +49,7 @@ final class SearchResultVisitor {
 			}
 		}
 		
-		if !isNotesFilterOn, let noteText = visited.note?.string.makeSearchable() {
+		if !isNotesFilterOn, let noteText = visited.note.map({ searchableText($0.string) }) {
 			for match in searchRegEx.allMatches(in: noteText) {
 				let coordinates = SearchResultCoordinates(isCurrentResult: firstMatch, row: visited, isInNotes: true, range: match.range)
 				searchResultCoordinates.append(coordinates)
@@ -61,6 +64,11 @@ final class SearchResultVisitor {
 		visited.rows.forEach { row in
 			row.visit(visitor: visitor)
 		}
+	}
+	
+	// Don't use makeSearchable here, because it trims whitespace and the match ranges must line up with the original text
+	private func searchableText(_ text: String) -> String {
+		return text.folding(options: .diacriticInsensitive, locale: .current)
 	}
 	
 }

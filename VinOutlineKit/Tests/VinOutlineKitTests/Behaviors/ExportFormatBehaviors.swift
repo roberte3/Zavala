@@ -109,7 +109,7 @@ final class ExportFormatBehaviors: VOKTestCase {
 			</head>
 			<body>
 			<h1>Behavior Fixture</h1>
-			<h2>Chapter</h2>
+			<h2><a id="chapter"></a>Chapter</h2>
 			<p>Chapter text</p>
 			<ul>
 			<li><p>Point</p>
@@ -198,10 +198,8 @@ final class ExportFormatBehaviors: VOKTestCase {
 			</html>
 
 			""")
-		// The heading at the top of the page isn't escaped: "<Chips>" is read as a tag and disappears from the page.
-		withKnownIssue("ZB-017 The title is written into Markdown and HTML without escaping, so a title containing < or > loses text") {
-			#expect(lines.contains(titleHeading))
-		}
+		// The heading at the top of the page is escaped too, so "<Chips>" isn't read as a tag.
+		#expect(lines.contains(titleHeading))
 	}
 
 	@Test("EX-006 OPML has the title, owner, tags, settings, and each row nested by level, with its note and completion")
@@ -218,7 +216,7 @@ final class ExportFormatBehaviors: VOKTestCase {
 		outline.update(ownerEmail: "pat@example.com")
 		outline.update(ownerURL: "https://example.com/pat")
 		outline.numberingStyle = .decimal
-		outline.createTag(account.createTag(name: "work"))
+		outline.createTag(try #require(account.createTag(name: "work")))
 		outline.automaticallyCreateLinks = true
 		outline.automaticallyChangeLinkTitles = false
 		outline.checkSpellingWhileTyping = true

@@ -270,7 +270,7 @@ final class SearchBehaviors: VOKTestCase {
 			""")
 	}
 
-	@Test("SR-010 A search finds text that differs only by accents: \"cafe\" finds \"caf\u{E9}\", and \"caf\u{E9}\" finds it with Ignore Case on")
+	@Test("SR-010 A search finds text that differs only by accents: \"cafe\" finds \"caf\u{E9}\", and \"caf\u{E9}\" finds \"cafe\", with or without Ignore Case")
 	func sr010() async throws {
 		let (outline, accountManager) = try await makeOutline("""
 			- A caf\u{E9} stop
@@ -291,13 +291,10 @@ final class SearchBehaviors: VOKTestCase {
 		outline.search(for: "caf\u{E9}", options: [.caseInsensitive])
 		#expect(matches(outline) == both)
 
-		// Without Ignore Case the accent in the query is kept, but the rows are searched without accents,
-		// so the row that has the accented word isn't found.
+		// Accents in the query are ignored whether or not Ignore Case is on.
 		outline.endSearching()
 		outline.search(for: "caf\u{E9}", options: [])
-		withKnownIssue("ZB-021 Without Ignore Case, the rows are searched without accents but the query keeps them, so an accented word finds nothing") {
-			#expect(matches(outline).contains("A caf\u{E9} stop"))
-		}
+		#expect(matches(outline) == both)
 	}
 
 	@Test("SR-012 Replace All changes every match in a row that has more than one, whatever the replacement's length")
@@ -374,21 +371,23 @@ final class SearchBehaviors: VOKTestCase {
 
 		outline.endSearching()
 		outline.search(for: "1+1", options: [])
-		withKnownIssue("ZB-019 The search text is used as a regular expression") {
-			#expect(matches(outline) == ["1+1=2"])
-		}
+		#expect(matches(outline) == ["1+1=2"])
 
 		outline.endSearching()
 		outline.search(for: "a.c", options: [])
-		withKnownIssue("ZB-019 The search text is used as a regular expression") {
-			#expect(matches(outline) == ["a.c"])
-		}
+		#expect(matches(outline) == ["a.c"])
 
 		outline.endSearching()
 		outline.search(for: "c++", options: [])
-		withKnownIssue("ZB-019 The search text is used as a regular expression") {
-			#expect(matches(outline) == ["c++ code"])
-		}
+		#expect(matches(outline) == ["c++ code"])
+
+		outline.endSearching()
+		outline.search(for: "c++", options: [.wholeWords])
+		#expect(matches(outline) == ["c++ code"], "Whole words works when the search text ends with punctuation.")
+
+		outline.endSearching()
+		outline.search(for: "a.c", options: [.wholeWords])
+		#expect(matches(outline) == ["a.c"])
 	}
 
 	@Test("SR-014 Matches are found at their real position in the text, even when the text starts with spaces")
@@ -403,9 +402,7 @@ final class SearchBehaviors: VOKTestCase {
 		outline.search(for: "apple", options: [])
 
 		#expect(matches(outline) == ["  apple pie"], "Control: the row is found.")
-		withKnownIssue("ZB-020 Matches are found in the trimmed text, so their positions are off by the leading spaces") {
-			#expect(outline.searchResultCoordinates.map(\.range) == [NSRange(location: 2, length: 5)])
-		}
+		#expect(outline.searchResultCoordinates.map(\.range) == [NSRange(location: 2, length: 5)])
 	}
 
 }
