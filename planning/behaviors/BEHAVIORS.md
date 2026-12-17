@@ -335,6 +335,7 @@ Defaults and what each setting changes. "Default" means a fresh install.
 | ST-024 | An open outline's text is drawn in a new font setting without reopening it: topic size, note size, and deeper levels (colour and family aren't checked) | L2 | SettingsEditorEffectBehaviors/st024() | covered · verified 2026-10-14 |
 | ST-025 | "Disable animations" makes moving the cursor to the tag field, and to a search result, scroll instantly instead of animating (ZB-027: the search result scroll animates either way; the row-note and title transitions are ST-026) | L2 | SettingsEditorEffectBehaviors/st025() | covered · verified 2026-12-04 · known bug ZB-027 |
 | ST-026 | "Disable animations" makes the title and row-note resizing, and the insert, delete, and move of rows, happen without animation **(?)** | L2 **(?)** | — | uncovered |
+| ST-027 | When the cursor is put back on a row that is centered (after a search ends or focus leaves the outline), the row is centered horizontally as well as vertically if the editor scrolls horizontally (the tree layout); in a list it is centered vertically only | L2 | — | uncovered |
 
 ST-017 to ST-022 are the on-screen effects split off ST-002, ST-003, ST-006, ST-007, ST-008, and ST-016, which now say only what their tests check: the default value and that the setting can be changed.
 
