@@ -191,6 +191,93 @@ struct TreeLayoutTests {
 		await editor.close()
 	}
 
+	@Test("The tree layout is saved for the outline, and reopening the outline shows the saved layout")
+	func savedLayoutIsRestoredWhenTheOutlineIsOpened() async throws {
+		let editor = try await EditorHarness.open(outline)
+		let collection = editor.editor.collectionView!
+
+		editor.editor.toggleTreeLayout(nil)
+		#expect(AppDefaults.shared.isTreeLayout(forOutline: editor.outline.id))
+
+		editor.editor.open(nil)
+		editor.editor.open(editor.outline)
+		try await editor.waitUntil("reopening the outline shows the tree layout") {
+			collection.collectionViewLayout is EditorTreeLayout
+		}
+
+		editor.editor.toggleTreeLayout(nil)
+		#expect(!AppDefaults.shared.isTreeLayout(forOutline: editor.outline.id))
+
+		editor.editor.open(nil)
+		editor.editor.open(editor.outline)
+		try await editor.waitUntil("reopening the outline shows the list layout") {
+			collection.collectionViewLayout is EditorCollectionViewCompositionalLayout
+		}
+
+		await editor.close()
+	}
+
+	@Test("The cursor stays on its row when switching to the tree layout and back")
+	func cursorSurvivesSwitching() async throws {
+		let editor = try await EditorHarness.open(outline)
+		try await editor.placeCursor(in: "Alpha-2", at: 0)
+		let before = editor.cursorDescription
+		#expect(before.contains("Alpha-2"))
+
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the cursor is still on Alpha-2 in the tree layout") {
+			editor.cursorDescription == before
+		}
+
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the cursor is still on Alpha-2 in the list layout") {
+			editor.cursorDescription == before
+		}
+
+		await editor.close()
+	}
+
+	@Test("A cursor on a row below the screen is brought back into view after switching layouts")
+	func offScreenCursorSurvivesSwitching() async throws {
+		let rows = (1...60).map { "- Row \($0)" }.joined(separator: "\n")
+		let editor = try await EditorHarness.open(rows)
+		try await editor.placeCursor(in: "Row 1", at: 0)
+		// placeCursor can only reach a row that is on screen, so walk down to Row 60 with Ctrl-N, as ED-240 does.
+		for row in 2...60 {
+			try await editor.press("n", .control)
+			try await editor.waitUntil("the cursor has moved to Row \(row)") {
+				editor.cursorDescription.contains("\"Row \(row)\"")
+			}
+		}
+		let before = editor.cursorDescription
+
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the cursor is still on Row 60 in the tree layout") {
+			editor.cursorDescription == before
+		}
+
+		await editor.close()
+	}
+
+	@Test("Deleting an outline removes its saved tree layout")
+	func deletingTheOutlineRemovesItsSavedLayout() async throws {
+		let editor = try await EditorHarness.open(outline)
+		let account = try #require(appDelegate.accountManager.localAccount)
+		let id = editor.outline.id
+
+		editor.editor.toggleTreeLayout(nil)
+		#expect(AppDefaults.shared.isTreeLayout(forOutline: id))
+
+		let document = try #require(account.findDocument(id))
+		await editor.close()
+		account.deleteDocument(document)
+
+		// The observer runs on the main queue, so wait for it rather than checking straight away.
+		try await editor.waitUntil("the deleted outline's saved layout is removed") {
+			!AppDefaults.shared.isTreeLayout(forOutline: id)
+		}
+	}
+
 	// MARK: Helpers
 
 	/// The number of connector segments the layout is drawing, or nil if it has no connector decoration.

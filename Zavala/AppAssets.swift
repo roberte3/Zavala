@@ -92,6 +92,8 @@ extension UIImage {
 
 	static let newline = UIImage(systemName: "return")!
 	static let newOutline = UIImage(systemName: "square.and.pencil")!
+	static let listLayout = UIImage(systemName: "list.bullet")!
+	static let treeLayoutIcon = UIImage(systemName: "list.bullet.indent")!
 	static let newWindow = UIImage(systemName: "plus.app")!
 	static let noteAdd = UIImage(systemName: "doc.text")!
 	static let noteDelete = UIImage(systemName: "doc.text.fill")!
@@ -277,6 +279,8 @@ extension String {
 	static let filterCompletedControlLabel = String(localized: "label.text.filter-completed", comment: "Label: Filter Completed")
 	static let filterNotesControlLabel = String(localized: "button.text.filter-notes", comment: "Action: Filter Notes")
 	static let treeLayoutControlLabel = String(localized: "button.text.tree-layout", comment: "View Action: Tree Layout")
+	static let listLayoutControlLabel = String(localized: "button.text.list-layout", comment: "View Action: List Layout")
+	static let viewLayoutControlLabel = String(localized: "button.text.view-layout", comment: "Toolbar: the list and tree layout control")
 	static let findControlLabel = String(localized: "button.text.find", comment: "Action: Find")
 	static let findEllipsisControlLabel = String(localized: "button.text.find-with-ellipsis", comment: "Action: Find…")
 	static let findNextControlLabel = String(localized: "button.text.find-next", comment: "Action: Find Next")

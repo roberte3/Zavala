@@ -388,7 +388,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 	override func viewDidLoad() {
         super.viewDidLoad()
 		
-		collectionView = EditorCollectionView(frame: .zero, collectionViewLayout: createLayout())
+		collectionView = EditorCollectionView(frame: .zero, collectionViewLayout: layoutForCurrentMode())
 		collectionView.translatesAutoresizingMaskIntoConstraints = false
 
 		view.addSubview(collectionView)
@@ -1073,8 +1073,12 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 		outline.incrementBeingViewedCount()
 		outline.prepareForViewing()
 
+		// Show the outline in the layout it was last shown in on this device.
+		isTreeLayout = AppDefaults.shared.isTreeLayout(forOutline: outline.id)
+
 		guard isViewLoaded else { return }
 
+		syncLayoutToMode()
 		updateNavigationMenus()
 		collectionView.reloadData()
 

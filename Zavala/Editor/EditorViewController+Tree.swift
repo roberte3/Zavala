@@ -17,13 +17,35 @@ extension EditorViewController {
 	}
 
 	@objc func toggleTreeLayout(_ sender: Any?) {
-		isTreeLayout.toggle()
+		applyTreeLayout(!isTreeLayout)
+	}
+
+	/// Switches the outline between the list and tree layouts. The choice is saved for this outline on this device,
+	/// and the cursor stays on its row.
+	func applyTreeLayout(_ on: Bool) {
+		guard on != isTreeLayout else { return }
+		let cursor = currentCoordinates
+
+		isTreeLayout = on
+		if let outline {
+			AppDefaults.shared.setTreeLayout(on, forOutline: outline.id)
+		}
 
 		collectionView.setCollectionViewLayout(layoutForCurrentMode(), animated: false)
 		collectionView.reloadData()
 
 		// The offset from the other layout doesn't apply here, so start at the leading edge and keep the vertical position.
 		collectionView.setContentOffset(CGPoint(x: -collectionView.adjustedContentInset.left, y: collectionView.contentOffset.y), animated: false)
+
+		// Reloading makes new cells, so lay them out, bring the cursor's row into view if it is off screen, and
+		// then put the cursor back on it. Scrolling here, rather than through restoreCursorPosition(scroll:),
+		// avoids its retry on a cell that isn't built yet.
+		collectionView.layoutIfNeeded()
+		if let cursor, let row = outline?.findRow(id: cursor.rowID), let index = row.shadowTableIndex {
+			collectionView.scrollToItem(at: IndexPath(row: index, section: row.outline?.adjustedRowsSection.rawValue ?? Outline.Section.rows.rawValue), at: [], animated: false)
+			collectionView.layoutIfNeeded()
+			restoreCursorPosition(cursor)
+		}
 	}
 
 	/// Swaps the layout to match the mode without reloading the rows. Search uses this because a reload
@@ -65,7 +87,7 @@ extension EditorViewController {
 		layout.noteMeasuredHeight(height, for: indexPath)
 	}
 
-	private func layoutForCurrentMode() -> UICollectionViewLayout {
+	func layoutForCurrentMode() -> UICollectionViewLayout {
 		usesTreeLayout ? makeTreeLayout() : createLayout()
 	}
 

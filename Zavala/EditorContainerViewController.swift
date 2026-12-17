@@ -376,6 +376,22 @@ extension EditorContainerViewController: UICloudSharingControllerDelegate {
 #if targetEnvironment(macCatalyst)
 
 extension EditorContainerViewController: NSToolbarDelegate {
+
+	/// The layout control's segments: the list layout, then the tree layout.
+	fileprivate enum ViewLayoutSegment {
+		static let list = 0
+		static let tree = 1
+	}
+
+	/// Shows the layout control's selected segment as the current layout, and says whether the layout can be changed now.
+	fileprivate func updateViewLayoutSegment(_ group: NSToolbarItemGroup?) -> Bool {
+		group?.selectedIndex = (editorViewController?.isTreeLayout ?? false) ? ViewLayoutSegment.tree : ViewLayoutSegment.list
+		return !UIResponder.valid(action: .toggleTreeLayout)
+	}
+
+	@objc func viewLayoutSegmentChanged(_ sender: NSToolbarItemGroup) {
+		editorViewController?.applyTreeLayout(sender.selectedIndex == ViewLayoutSegment.tree)
+	}
 	
 	func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
 		return [
@@ -390,6 +406,7 @@ extension EditorContainerViewController: NSToolbarDelegate {
 			.highlight,
 			.space,
 			.more,
+			.viewLayout,
 			.focus,
 			.filter,
 		]
@@ -406,6 +423,7 @@ extension EditorContainerViewController: NSToolbarDelegate {
 			.italic,
 			.codeInline,
 			.highlight,
+			.viewLayout,
 			.focus,
 			.filter,
 			.more,
@@ -608,6 +626,33 @@ extension EditorContainerViewController: NSToolbarDelegate {
 			item.isBordered = true
 			item.action = .moveCurrentRowsDown
 			toolbarItem = item
+		case .viewLayout:
+			// A two-segment control: the list layout, or the tree layout. It shows the same state as the View menu item.
+			let groupItem = NSToolbarItemGroup(itemIdentifier: .viewLayout)
+			groupItem.label = .viewLayoutControlLabel
+			groupItem.controlRepresentation = .expanded
+			groupItem.selectionMode = .selectOne
+			groupItem.target = self
+			groupItem.action = #selector(viewLayoutSegmentChanged(_:))
+
+			let listItem = ValidatingToolbarItem(itemIdentifier: .viewListLayout)
+			listItem.checkForUnavailable = { [weak self, weak groupItem] _ in
+				self?.updateViewLayoutSegment(groupItem) ?? true
+			}
+			listItem.image = .listLayout
+			listItem.label = .listLayoutControlLabel
+			listItem.toolTip = .listLayoutControlLabel
+
+			let treeItem = ValidatingToolbarItem(itemIdentifier: .viewTreeLayout)
+			treeItem.checkForUnavailable = { [weak self, weak groupItem] _ in
+				self?.updateViewLayoutSegment(groupItem) ?? true
+			}
+			treeItem.image = .treeLayoutIcon
+			treeItem.label = .treeLayoutControlLabel
+			treeItem.toolTip = .treeLayoutControlLabel
+
+			groupItem.subitems = [listItem, treeItem]
+			toolbarItem = groupItem
 		case .focus:
 			let item = ValidatingToolbarItem(itemIdentifier: itemIdentifier)
 			item.checkForUnavailable = { _ in

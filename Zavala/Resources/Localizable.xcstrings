@@ -6500,6 +6500,28 @@
         }
       }
     },
+    "button.text.list-layout" : {
+      "comment" : "View Action: List Layout",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List Layout"
+          }
+        }
+      }
+    },
+    "button.text.view-layout" : {
+      "comment" : "Toolbar: the list and tree layout control",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout"
+          }
+        }
+      }
+    },
     "button.text.turn-filter-off" : {
       "comment" : "Action: Turn Filter Off",
       "localizations" : {
