@@ -278,6 +278,26 @@ struct TreeLayoutTests {
 		}
 	}
 
+	#if targetEnvironment(macCatalyst)
+	@Test("Clicking a segment of the layout control switches the editor to that layout")
+	func layoutControlSegmentsSwitchTheLayout() async throws {
+		let editor = try await EditorHarness.open(outline)
+		let control = EditorViewController.makeViewLayoutToolbarItem { editor.editor.isTreeLayout }
+		let treeSegment = try #require(control.subitems.first { $0.itemIdentifier == .viewTreeLayout })
+		let listSegment = try #require(control.subitems.first { $0.itemIdentifier == .viewListLayout })
+		let action = try #require(treeSegment.action)
+
+		// A click sends the segment's action up the responder chain, which ends at the editor.
+		UIApplication.shared.sendAction(action, to: editor.editor, from: treeSegment, for: nil)
+		#expect(editor.editor.isTreeLayout)
+
+		UIApplication.shared.sendAction(try #require(listSegment.action), to: editor.editor, from: listSegment, for: nil)
+		#expect(!editor.editor.isTreeLayout)
+
+		await editor.close()
+	}
+	#endif
+
 	// MARK: Helpers
 
 	/// The number of connector segments the layout is drawing, or nil if it has no connector decoration.

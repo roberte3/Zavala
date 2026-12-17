@@ -8,6 +8,15 @@
 
 import UIKit
 import VinOutlineKit
+import VinUtility
+
+#if targetEnvironment(macCatalyst)
+/// The segments of the list and tree layout control: the list layout, then the tree layout.
+enum ViewLayoutSegment {
+	static let list = 0
+	static let tree = 1
+}
+#endif
 
 extension EditorViewController {
 
@@ -90,5 +99,47 @@ extension EditorViewController {
 	func layoutForCurrentMode() -> UICollectionViewLayout {
 		usesTreeLayout ? makeTreeLayout() : createLayout()
 	}
+
+
+	#if targetEnvironment(macCatalyst)
+	/// The list and tree layout control for a Mac toolbar. Its action goes up the responder chain to the editor, so the
+	/// same control works in any toolbar that shows the editor. `isTreeLayout` says which segment is selected.
+	static func makeViewLayoutToolbarItem(isTreeLayout: @escaping () -> Bool) -> NSToolbarItemGroup {
+		let group = NSToolbarItemGroup(itemIdentifier: .viewLayout)
+		group.label = .viewLayoutControlLabel
+		group.controlRepresentation = .expanded
+		group.selectionMode = .selectOne
+		group.action = #selector(viewLayoutSegmentChanged(_:))
+
+		func makeSegment(_ identifier: NSToolbarItem.Identifier, image: UIImage, label: String) -> ValidatingToolbarItem {
+			let item = ValidatingToolbarItem(itemIdentifier: identifier)
+			item.checkForUnavailable = { [weak group] _ in
+				group?.selectedIndex = isTreeLayout() ? ViewLayoutSegment.tree : ViewLayoutSegment.list
+				return !UIResponder.valid(action: .toggleTreeLayout)
+			}
+			// Each segment sends its own action, so the click chooses the layout directly.
+			item.action = #selector(viewLayoutSegmentChanged(_:))
+			item.image = image
+			item.label = label
+			item.toolTip = label
+			return item
+		}
+
+		group.subitems = [
+			makeSegment(.viewListLayout, image: .listLayout, label: .listLayoutControlLabel),
+			makeSegment(.viewTreeLayout, image: .treeLayoutIcon, label: .treeLayoutControlLabel),
+		]
+		return group
+	}
+
+	/// The layout control's action. A segment chooses its own layout, and the group's selection is used if the group sends it.
+	@objc func viewLayoutSegmentChanged(_ sender: Any?) {
+		if let item = sender as? NSToolbarItem {
+			applyTreeLayout(item.itemIdentifier == .viewTreeLayout)
+		} else if let group = sender as? NSToolbarItemGroup {
+			applyTreeLayout(group.selectedIndex == ViewLayoutSegment.tree)
+		}
+	}
+	#endif
 
 }

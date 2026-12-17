@@ -1019,6 +1019,7 @@ extension MainSplitViewController: NSToolbarDelegate {
 			.codeInline,
 			.highlight,
 			.flexibleSpace,
+			.viewLayout,
 			.more,
 			.focus,
 			.filter,
@@ -1041,6 +1042,7 @@ extension MainSplitViewController: NSToolbarDelegate {
 			.italic,
 			.codeInline,
 			.highlight,
+			.viewLayout,
 			.focus,
 			.filter,
 			.more,
@@ -1367,6 +1369,10 @@ extension MainSplitViewController: NSToolbarDelegate {
 			item.isBordered = true
 			item.action = .moveCurrentRowsDown
 			toolbarItem = item
+		case .viewLayout:
+			toolbarItem = EditorViewController.makeViewLayoutToolbarItem { [weak self] in
+				self?.editorViewController?.isTreeLayout ?? false
+			}
 		case .focus:
 			let item = ValidatingToolbarItem(itemIdentifier: itemIdentifier)
 			item.checkForUnavailable = { _ in
