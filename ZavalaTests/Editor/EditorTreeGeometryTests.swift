@@ -111,4 +111,31 @@ struct EditorTreeGeometryTests {
 		#expect(placement.bottom == 30)
 	}
 
+	@Test("A parent connects to its children with a stub, a spine, and a tick to each child")
+	func connectorsForChildren() {
+		let geometry = EditorTreeGeometry(items: twoLevels)
+		let placement = geometry.place(heights: [30, 40, 20, 25], metrics: metrics)
+		let segments = geometry.connectors(frames: placement.frames, metrics: metrics, rowCenterOffset: 10)
+
+		// Alpha's stub runs from its right edge to the spine, which sits half a gutter left of its children.
+		// Bravo has no children, so it gets no connector.
+		#expect(segments == [
+			EditorTreeGeometry.Segment(from: CGPoint(x: 210, y: 10), to: CGPoint(x: 220, y: 10)),
+			EditorTreeGeometry.Segment(from: CGPoint(x: 220, y: 10), to: CGPoint(x: 220, y: 50)),
+			EditorTreeGeometry.Segment(from: CGPoint(x: 220, y: 10), to: CGPoint(x: 230, y: 10)),
+			EditorTreeGeometry.Segment(from: CGPoint(x: 220, y: 50), to: CGPoint(x: 230, y: 50)),
+		])
+	}
+
+	@Test("A collapsed row, with no visible children, has no connectors")
+	func collapsedRowHasNoConnectors() {
+		let geometry = EditorTreeGeometry(items: [
+			EditorTreeGeometry.Item(column: 0, parentIndex: nil),
+			EditorTreeGeometry.Item(column: 0, parentIndex: nil),
+		])
+		let placement = geometry.place(heights: [30, 30], metrics: metrics)
+
+		#expect(geometry.connectors(frames: placement.frames, metrics: metrics, rowCenterOffset: 10).isEmpty)
+	}
+
 }

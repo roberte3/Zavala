@@ -33,6 +33,12 @@ struct EditorTreeGeometry {
 		var trailing: CGFloat
 	}
 
+	/// A straight piece of a connector: horizontal or vertical.
+	struct Segment: Equatable {
+		var from: CGPoint
+		var to: CGPoint
+	}
+
 	let items: [Item]
 
 	/// The line of each item. A parent shares its first child's line, and every other item starts a new line.
@@ -96,5 +102,36 @@ struct EditorTreeGeometry {
 		}
 
 		return Placement(frames: frames, bottom: runningTop, trailing: trailing)
+	}
+
+	/// The connectors from each parent to its visible children. A parent gets a stub from its right edge to a spine,
+	/// the spine runs down to its last child, and each child gets a tick. The spine sits half a gutter left of the children.
+	/// `rowCenterOffset` is where the connector meets a row, measured down from the row's top.
+	func connectors(frames: [CGRect], metrics: Metrics, rowCenterOffset: CGFloat) -> [Segment] {
+		var childrenByParent = [Int: [Int]]()
+		for index in items.indices {
+			if let parentIndex = items[index].parentIndex {
+				childrenByParent[parentIndex, default: []].append(index)
+			}
+		}
+
+		var segments = [Segment]()
+		for parentIndex in items.indices {
+			guard let children = childrenByParent[parentIndex], let first = children.first, let last = children.last,
+				  frames.indices.contains(parentIndex), frames.indices.contains(last) else { continue }
+
+			let parentY = frames[parentIndex].minY + rowCenterOffset
+			let spineX = frames[first].minX - metrics.gutter / 2
+			let firstY = frames[first].minY + rowCenterOffset
+			let lastY = frames[last].minY + rowCenterOffset
+
+			segments.append(Segment(from: CGPoint(x: frames[parentIndex].maxX, y: parentY), to: CGPoint(x: spineX, y: parentY)))
+			segments.append(Segment(from: CGPoint(x: spineX, y: firstY), to: CGPoint(x: spineX, y: lastY)))
+			for child in children {
+				let childY = frames[child].minY + rowCenterOffset
+				segments.append(Segment(from: CGPoint(x: spineX, y: childY), to: CGPoint(x: frames[child].minX, y: childY)))
+			}
+		}
+		return segments
 	}
 }

@@ -68,7 +68,7 @@ struct TreeLayoutTests {
 		await editor.close()
 	}
 
-	@Test("Focus counts columns from the focused row, so the focused row is in column 0")
+	@Test("Focus counts columns from the focused row, so the focused row is in the first column after the title node")
 	func focusCountsColumnsFromTheFocusedRow() async throws {
 		let editor = try await EditorHarness.open(outline)
 		editor.editor.toggleTreeLayout(nil)
@@ -86,13 +86,120 @@ struct TreeLayoutTests {
 		let focused = try frame(of: 0, in: collectionView)
 		let child = try frame(of: 1, in: collectionView)
 
-		#expect(focused.minX == EditorTreeLayout.leadingInset)
+		// The title node takes column 0, so the focused row is in column 1.
+		#expect(focused.minX == EditorTreeLayout.leadingInset + EditorTreeLayout.columnWidth + EditorTreeLayout.gutter)
 		#expect(child.minX == focused.minX + EditorTreeLayout.columnWidth + EditorTreeLayout.gutter)
 
 		await editor.close()
 	}
 
+	@Test("The title node sits in column 0 on line 0, the first root shares its line, and every row shifts one column right")
+	func titleNodeSitsInColumnZero() async throws {
+		let editor = try await EditorHarness.open(outline)
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+
+		let collectionView = editor.editor.collectionView!
+		let title = try #require(collectionView.layoutAttributesForItem(at: IndexPath(item: 0, section: Outline.Section.title.rawValue))?.frame)
+		let alpha = try frame(of: 0, in: collectionView)
+		let bravo = try frame(of: 3, in: collectionView)
+
+		#expect(title.minX == EditorTreeLayout.leadingInset)
+		#expect(title.width == EditorTreeLayout.columnWidth)
+		#expect(title.minY == 0)
+		#expect(alpha.minY == title.minY)
+		#expect(alpha.minX == title.minX + EditorTreeLayout.columnWidth + EditorTreeLayout.gutter)
+		#expect(bravo.minX == alpha.minX)
+
+		await editor.close()
+	}
+
+	@Test("Connectors run from the title node and from each parent to its children, and follow collapse and expand")
+	func connectorsFollowCollapseAndExpand() async throws {
+		let editor = try await EditorHarness.open(outline)
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+
+		// The title node has two roots, and Alpha has two children: a stub, a spine and a tick each, so 4 + 4.
+		try await editor.waitUntil("the connectors join the title node to Alpha and Bravo, and Alpha to its children") {
+			self.connectorCount(in: editor.editor.collectionView) == 8
+		}
+
+		try await editor.placeCursor(in: "Alpha", at: 0)
+		editor.editor.collapse(nil)
+		try await editor.waitUntil("collapsing Alpha leaves only the title node's connectors") {
+			self.connectorCount(in: editor.editor.collectionView) == 4
+		}
+
+		editor.editor.expand(nil)
+		try await editor.waitUntil("expanding Alpha restores its connectors") {
+			self.connectorCount(in: editor.editor.collectionView) == 8
+		}
+
+		await editor.close()
+	}
+
+	@Test("A backlink that appears while the tree layout is on sits below the grid, stacked full width")
+	func backlinkAppearingInTreeLayoutSitsBelowTheGrid() async throws {
+		let editor = try await EditorHarness.open(outline)
+		let account = try #require(appDelegate.accountManager.localAccount)
+		let nodes = try OutlineSnapshot.parse("- Linking row")
+		let linker = try #require(try await account.importOPML(Data(OutlineSnapshot.opml(nodes).utf8), tags: nil).outline)
+		let collection = editor.editor.collectionView!
+		let backlinks = Outline.Section.backlinks.rawValue
+
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: collection, count: 4)
+		}
+
+		linker.load()
+		let linkingRow = try #require(linker.rows.first)
+		linkingRow.topic = NSAttributedString(string: "Linking row", attributes: [.link: try #require(editor.outline.id.url)])
+		linker.updateAllLinkRelationships()
+		try await editor.waitUntil("the backlinks section appears") { collection.numberOfSections > backlinks }
+		try await editor.waitUntil("the backlinks are placed") {
+			collection.layoutIfNeeded()
+			return collection.layoutAttributesForItem(at: IndexPath(item: 0, section: backlinks)) != nil
+		}
+
+		let bottomOfRows = try (0..<4).map { try frame(of: $0, in: collection).maxY }.max() ?? 0
+		let backlinkFrame = try #require(collection.layoutAttributesForItem(at: IndexPath(item: 0, section: backlinks))?.frame)
+		#expect(backlinkFrame.minY >= bottomOfRows)
+		#expect(backlinkFrame.minX == 0)
+
+		linkingRow.topic = NSAttributedString(string: "Linking row")
+		linker.updateAllLinkRelationships()
+		account.deleteDocument(try #require(account.findDocument(linker.id)))
+		await editor.close()
+	}
+
+	@Test("In list mode the title is stacked full width at the top, as before")
+	func titleIsUnchangedInListMode() async throws {
+		let editor = try await EditorHarness.open(outline)
+		let collection = editor.editor.collectionView!
+		collection.layoutIfNeeded()
+
+		let title = try #require(collection.layoutAttributesForItem(at: IndexPath(item: 0, section: Outline.Section.title.rawValue))?.frame)
+		#expect(title.width > EditorTreeLayout.columnWidth)
+		#expect(title.minY == 0)
+
+		await editor.close()
+	}
+
 	// MARK: Helpers
+
+	/// The number of connector segments the layout is drawing, or nil if it has no connector decoration.
+	private func connectorCount(in collectionView: UICollectionView) -> Int? {
+		collectionView.layoutIfNeeded()
+		let attributes = (collectionView.collectionViewLayout as? EditorTreeLayout)?
+			.layoutAttributesForDecorationView(ofKind: EditorTreeLayout.connectorsKind, at: IndexPath(item: 0, section: 0))
+		return (attributes as? EditorTreeConnectorAttributes)?.segments.count
+	}
 
 	private func hasFrames(in collectionView: UICollectionView, count: Int) -> Bool {
 		collectionView.layoutIfNeeded()

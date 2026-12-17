@@ -3,8 +3,9 @@
 //  Zavala
 //
 //  The tree layout for the editor. It uses the same data source, cells and shadow table as the list
-//  layout. Only the placement changes, and EditorTreeGeometry decides that. The title, tags and
-//  backlinks are stacked full width above and below the grid.
+//  layout. Only the placement changes, and EditorTreeGeometry decides that. The title and tags form a
+//  title node in column 0 on line 0, the rows are a grid to its right, and the backlinks are stacked
+//  full width below the grid.
 //
 
 import UIKit
@@ -36,8 +37,29 @@ final class EditorTreeLayout: UICollectionViewLayout {
 	private var contentSize: CGSize = .zero
 	private var preparedBounds: CGSize = .zero
 
+	/// The kind of the connector decoration view.
+	static let connectorsKind = "EditorTreeConnectors"
+
+	/// The connectors between parents and children in the last placement.
+	private(set) var connectorSegments: [EditorTreeGeometry.Segment] = []
+	private var connectorAttributes: EditorTreeConnectorAttributes?
+
 	private var metrics: EditorTreeGeometry.Metrics {
 		EditorTreeGeometry.Metrics(columnWidth: Self.columnWidth, gutter: Self.gutter, leadingInset: Self.leadingInset)
+	}
+
+	override init() {
+		super.init()
+		registerDecorations()
+	}
+
+	required init?(coder: NSCoder) {
+		super.init(coder: coder)
+		registerDecorations()
+	}
+
+	private func registerDecorations() {
+		register(EditorTreeConnectorsView.self, forDecorationViewOfKind: Self.connectorsKind)
 	}
 
 	/// Records a height measured from a cell. Invalidates the layout if the height changed.
@@ -55,6 +77,8 @@ final class EditorTreeLayout: UICollectionViewLayout {
 		super.prepare()
 
 		attributesByIndexPath = [:]
+		connectorSegments = []
+		connectorAttributes = nil
 		guard let collectionView else {
 			contentSize = .zero
 			return
@@ -65,33 +89,38 @@ final class EditorTreeLayout: UICollectionViewLayout {
 
 		// Measure the visible cells first, so that this pass lays out their real heights.
 		for indexPath in collectionView.indexPathsForVisibleItems {
-			let width = indexPath.section == rowsSection() ? Self.columnWidth : fullWidth
+			let width = isGridSection(indexPath.section) ? Self.columnWidth : fullWidth
 			if let height = measureCell?(indexPath, width), let key = cacheKey(for: indexPath) {
 				measuredHeights[key] = height
 			}
 		}
 
-		var y: CGFloat = 0
-		var trailing = fullWidth
-		for section in 0..<collectionView.numberOfSections {
-			if section == rowsSection() {
-				let placement = placeRows(in: collectionView, top: y)
-				y = placement.bottom
-				trailing = max(trailing, placement.trailing + Self.leadingInset)
-			} else {
-				for item in 0..<collectionView.numberOfItems(inSection: section) {
-					let indexPath = IndexPath(item: item, section: section)
-					let height = measuredHeights[stackedKey(for: indexPath)] ?? Self.defaultStackedHeight
-					let attributes = UICollectionViewLayoutAttributes(forCellWith: indexPath)
-					attributes.frame = CGRect(x: 0, y: y, width: fullWidth, height: height)
-					attributesByIndexPath[indexPath] = attributes
-					y += height
-				}
+		let placement = placeGrid(in: collectionView, top: 0)
+		var y = placement.bottom
+		let trailing = max(fullWidth, placement.trailing + Self.leadingInset)
+
+		// Backlinks sit below the grid, stacked full width.
+		let backlinksSection = Outline.Section.backlinks.rawValue
+		if backlinksSection < collectionView.numberOfSections {
+			for item in 0..<collectionView.numberOfItems(inSection: backlinksSection) {
+				let indexPath = IndexPath(item: item, section: backlinksSection)
+				let height = measuredHeights[stackedKey(for: indexPath)] ?? Self.defaultStackedHeight
+				let attributes = UICollectionViewLayoutAttributes(forCellWith: indexPath)
+				attributes.frame = CGRect(x: 0, y: y, width: fullWidth, height: height)
+				attributesByIndexPath[indexPath] = attributes
+				y += height
 			}
 		}
 
 		// Overscroll by half a screen, as the list layout does.
 		contentSize = CGSize(width: trailing, height: y + collectionView.bounds.height / 2)
+
+		// The connectors cover the whole grid and sit behind the cells.
+		let connectors = EditorTreeConnectorAttributes(forDecorationViewOfKind: Self.connectorsKind, with: IndexPath(item: 0, section: 0))
+		connectors.frame = CGRect(origin: .zero, size: contentSize)
+		connectors.zIndex = -1
+		connectors.segments = connectorSegments
+		connectorAttributes = connectors
 	}
 
 	override var collectionViewContentSize: CGSize {
@@ -99,11 +128,19 @@ final class EditorTreeLayout: UICollectionViewLayout {
 	}
 
 	override func layoutAttributesForElements(in rect: CGRect) -> [UICollectionViewLayoutAttributes] {
-		attributesByIndexPath.values.filter { $0.frame.intersects(rect) }
+		var elements: [UICollectionViewLayoutAttributes] = attributesByIndexPath.values.filter { $0.frame.intersects(rect) }
+		if let connectorAttributes, connectorAttributes.frame.intersects(rect) {
+			elements.append(connectorAttributes)
+		}
+		return elements
 	}
 
 	override func layoutAttributesForItem(at indexPath: IndexPath) -> UICollectionViewLayoutAttributes? {
 		attributesByIndexPath[indexPath]
+	}
+
+	override func layoutAttributesForDecorationView(ofKind elementKind: String, at indexPath: IndexPath) -> UICollectionViewLayoutAttributes? {
+		elementKind == Self.connectorsKind ? connectorAttributes : nil
 	}
 
 	override func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
@@ -117,24 +154,61 @@ final class EditorTreeLayout: UICollectionViewLayout {
 		outlineProvider?()?.adjustedRowsSection.rawValue ?? Outline.Section.rows.rawValue
 	}
 
-	/// Places the rows as a grid starting at `top`. Rows that aren't measured yet get the default height.
-	private func placeRows(in collectionView: UICollectionView, top: CGFloat) -> EditorTreeGeometry.Placement {
+	/// The title, tags and rows are placed in the grid. Backlinks are not.
+	private func isGridSection(_ section: Int) -> Bool {
+		section == Outline.Section.title.rawValue || section == Outline.Section.tags.rawValue || section == rowsSection()
+	}
+
+	/// The index paths of the title node's cells: the title, then the tags and the tag input, in order.
+	private func titleNodeIndexPaths(in collectionView: UICollectionView) -> [IndexPath] {
+		[Outline.Section.title.rawValue, Outline.Section.tags.rawValue].flatMap { section -> [IndexPath] in
+			guard section < collectionView.numberOfSections else { return [] }
+			return (0..<collectionView.numberOfItems(inSection: section)).map { IndexPath(item: $0, section: section) }
+		}
+	}
+
+	/// Places the title node and the rows as one grid starting at `top`. The title node is column 0 on line 0,
+	/// and the first root row shares its line. Its cells are stacked inside the node. Rows that aren't measured
+	/// yet get the default height.
+	private func placeGrid(in collectionView: UICollectionView, top: CGFloat) -> EditorTreeGeometry.Placement {
 		let section = rowsSection()
 		let shadowTable = outlineProvider?()?.shadowTable ?? []
 		// Use the smaller of the two counts: during a batch update they can briefly disagree.
 		let rows = Array(shadowTable.prefix(collectionView.numberOfItems(inSection: section)))
 
-		let geometry = EditorTreeGeometry(items: Self.items(for: rows))
-		let heights = rows.map { measuredHeights[$0.id] ?? Self.defaultRowHeight }
+		let nodeCells = titleNodeIndexPaths(in: collectionView)
+		let hasTitleNode = !nodeCells.isEmpty
+		let nodeCellHeights = nodeCells.map { measuredHeights[stackedKey(for: $0)] ?? Self.defaultStackedHeight }
+
+		var heights = rows.map { measuredHeights[$0.id] ?? Self.defaultRowHeight }
+		if hasTitleNode {
+			heights.insert(nodeCellHeights.reduce(0, +), at: 0)
+		}
+
+		let items = Self.items(for: rows, hasTitleNode: hasTitleNode)
+		let geometry = EditorTreeGeometry(items: items)
 		let placement = geometry.place(heights: heights, metrics: metrics, top: top)
 
-		for (index, frame) in placement.frames.enumerated() {
+		let rowOffset = hasTitleNode ? 1 : 0
+		if hasTitleNode {
+			var nodeY = placement.frames[0].minY
+			for (cellIndex, indexPath) in nodeCells.enumerated() {
+				let height = nodeCellHeights[cellIndex]
+				let attributes = UICollectionViewLayoutAttributes(forCellWith: indexPath)
+				attributes.frame = CGRect(x: placement.frames[0].minX, y: nodeY, width: Self.columnWidth, height: height)
+				attributesByIndexPath[indexPath] = attributes
+				nodeY += height
+			}
+		}
+
+		for index in rows.indices {
 			let indexPath = IndexPath(item: index, section: section)
 			let attributes = UICollectionViewLayoutAttributes(forCellWith: indexPath)
-			attributes.frame = frame
+			attributes.frame = placement.frames[index + rowOffset]
 			attributesByIndexPath[indexPath] = attributes
 		}
 
+		connectorSegments = geometry.connectors(frames: placement.frames, metrics: metrics, rowCenterOffset: Self.defaultRowHeight / 2)
 		return placement
 	}
 
@@ -152,17 +226,23 @@ final class EditorTreeLayout: UICollectionViewLayout {
 		"stacked:\(indexPath.section).\(indexPath.item)"
 	}
 
-	/// The geometry items for visible rows in shadow-table order. A row's column is its depth from the focused row.
-	static func items(for rows: [Row]) -> [EditorTreeGeometry.Item] {
+	/// The geometry items for the title node (when shown) and the visible rows, in order. The title node is item 0.
+	/// A row's column is its depth from the focused row, plus one column when the title node is shown. A root row's
+	/// parent is the title node, so the first root shares its line.
+	static func items(for rows: [Row], hasTitleNode: Bool) -> [EditorTreeGeometry.Item] {
+		let rowOffset = hasTitleNode ? 1 : 0
 		var indexByRow = [ObjectIdentifier: Int]()
 		for (index, row) in rows.enumerated() {
-			indexByRow[ObjectIdentifier(row)] = index
+			indexByRow[ObjectIdentifier(row)] = index + rowOffset
 		}
 
-		return rows.map { row in
-			let parentIndex = (row.parent as? Row).flatMap { indexByRow[ObjectIdentifier($0)] }
-			return EditorTreeGeometry.Item(column: max(0, row.currentLevel), parentIndex: parentIndex)
+		var items = hasTitleNode ? [EditorTreeGeometry.Item(column: 0, parentIndex: nil)] : []
+		for row in rows {
+			let visibleParent = (row.parent as? Row).flatMap { indexByRow[ObjectIdentifier($0)] }
+			let parentIndex = visibleParent ?? (hasTitleNode ? 0 : nil)
+			items.append(EditorTreeGeometry.Item(column: max(0, row.currentLevel) + rowOffset, parentIndex: parentIndex))
 		}
+		return items
 	}
 
 }
