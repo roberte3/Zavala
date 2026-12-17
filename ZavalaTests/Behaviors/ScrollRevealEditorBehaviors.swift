@@ -19,45 +19,46 @@ import UIKit
 @Suite("Scroll reveal")
 struct ScrollRevealEditorBehaviors {
 
-	@Test("ED-240 A row that is off-screen is scrolled just enough to bring it fully into view, on either axis")
-	func ed240() {
-		// Horizontal: the row is 8000 pt to the right of the start, in a 400 pt wide view.
-		let horizontalLayout = UICollectionViewFlowLayout()
-		horizontalLayout.scrollDirection = .horizontal
-		horizontalLayout.itemSize = CGSize(width: 200, height: 100)
-		horizontalLayout.minimumLineSpacing = 0
+	/// The axis the row is off-screen on. Horizontal uses a wide row layout; vertical uses a list.
+	enum RevealAxis: CaseIterable, CustomTestStringConvertible {
+		case horizontal
+		case vertical
 
-		let (horizontalView, horizontalSource) = makeCollectionView(layout: horizontalLayout, itemCount: 50)
-		let rightRow = IndexPath(item: 40, section: 0)
-		horizontalView.layoutIfNeeded()
-		#expect(!horizontalView.isVisible(indexPath: rightRow), "Precondition: the row should start off-screen to the right")
+		var testDescription: String {
+			switch self {
+			case .horizontal: "horizontal"
+			case .vertical: "vertical"
+			}
+		}
+	}
 
-		horizontalView.scrollItemToVisible(at: rightRow, animated: false)
-		horizontalView.layoutIfNeeded()
+	@Test("ED-240 A row that is off-screen is scrolled just enough to bring it fully into view, on either axis",
+		  arguments: RevealAxis.allCases)
+	func ed240(axis: RevealAxis) {
+		let layout = UICollectionViewFlowLayout()
+		switch axis {
+		case .horizontal:
+			layout.scrollDirection = .horizontal
+			layout.itemSize = CGSize(width: 200, height: 100)
+		case .vertical:
+			layout.scrollDirection = .vertical
+			layout.itemSize = CGSize(width: 300, height: 100)
+		}
+		layout.minimumLineSpacing = 0
 
-		#expect(horizontalView.isVisible(indexPath: rightRow), "The row to the right should be brought into view")
-		#expect(wholeRowIsVisible(horizontalView, rightRow), "The whole row should fit on screen, not just part of it")
-		#expect(horizontalView.contentOffset.x > 0, "The reveal should scroll horizontally")
-		withExtendedLifetime(horizontalSource) {} // UICollectionView holds its dataSource weakly.
+		let (collectionView, dataSource) = makeCollectionView(layout: layout, itemCount: 50)
+		let row = IndexPath(item: 40, section: 0)
+		collectionView.layoutIfNeeded()
+		#expect(!collectionView.isVisible(indexPath: row), "Precondition: the row should start off-screen")
 
-		// Vertical: the row is below the bottom edge of a list.
-		let verticalLayout = UICollectionViewFlowLayout()
-		verticalLayout.scrollDirection = .vertical
-		verticalLayout.itemSize = CGSize(width: 300, height: 100)
-		verticalLayout.minimumLineSpacing = 0
+		collectionView.scrollItemToVisible(at: row, animated: false)
+		collectionView.layoutIfNeeded()
 
-		let (verticalView, verticalSource) = makeCollectionView(layout: verticalLayout, itemCount: 50)
-		let belowRow = IndexPath(item: 40, section: 0)
-		verticalView.layoutIfNeeded()
-		#expect(!verticalView.isVisible(indexPath: belowRow), "Precondition: the row should start below the screen")
-
-		verticalView.scrollItemToVisible(at: belowRow, animated: false)
-		verticalView.layoutIfNeeded()
-
-		#expect(verticalView.isVisible(indexPath: belowRow), "The row below should be brought into view")
-		#expect(wholeRowIsVisible(verticalView, belowRow), "The whole row should fit on screen, not just part of it")
-		#expect(verticalView.contentOffset.y > 0, "The reveal should scroll vertically")
-		withExtendedLifetime(verticalSource) {} // UICollectionView holds its dataSource weakly.
+		#expect(collectionView.isVisible(indexPath: row), "The row should be brought into view")
+		#expect(wholeRowIsVisible(collectionView, row), "The whole row should fit on screen, not just part of it")
+		let offset = axis == .horizontal ? collectionView.contentOffset.x : collectionView.contentOffset.y
+		#expect(offset > 0, "The reveal should scroll \(axis.testDescription)")
+		withExtendedLifetime(dataSource) {} // UICollectionView holds its dataSource weakly.
 	}
 
 	// MARK: Helpers
