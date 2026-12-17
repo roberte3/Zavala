@@ -34,6 +34,10 @@ final class EditorTreeLayout: UICollectionViewLayout {
 	private var measuredHeights = [String: CGFloat]()
 
 	private var attributesByIndexPath = [IndexPath: UICollectionViewLayoutAttributes]()
+	/// The last placement of every item this layout has placed. A row that a batch update removes, such as one hidden
+	/// by a collapse, has no place in the new layout, so UIKit asks for its last placement. The layout is prepared more
+	/// than once during an update, so this can't be just the previous layout.
+	private var lastPlacementByIndexPath = [IndexPath: UICollectionViewLayoutAttributes]()
 	private var contentSize: CGSize = .zero
 	private var preparedBounds: CGSize = .zero
 
@@ -121,26 +125,44 @@ final class EditorTreeLayout: UICollectionViewLayout {
 		connectors.zIndex = -1
 		connectors.segments = connectorSegments
 		connectorAttributes = connectors
+
+		lastPlacementByIndexPath.merge(attributesByIndexPath) { _, placed in placed }
 	}
 
 	override var collectionViewContentSize: CGSize {
 		contentSize
 	}
 
+	// UIKit warns "has cached frame mismatch" when the attributes it gets back are the objects the layout caches, so
+	// each call returns copies, as the list layout does.
 	override func layoutAttributesForElements(in rect: CGRect) -> [UICollectionViewLayoutAttributes] {
-		var elements: [UICollectionViewLayoutAttributes] = attributesByIndexPath.values.filter { $0.frame.intersects(rect) }
+		var elements: [UICollectionViewLayoutAttributes] = attributesByIndexPath.values.filter { $0.frame.intersects(rect) }.map(copy)
 		if let connectorAttributes, connectorAttributes.frame.intersects(rect) {
-			elements.append(connectorAttributes)
+			elements.append(copy(connectorAttributes))
 		}
 		return elements
 	}
 
 	override func layoutAttributesForItem(at indexPath: IndexPath) -> UICollectionViewLayoutAttributes? {
-		attributesByIndexPath[indexPath]
+		if let attributes = attributesByIndexPath[indexPath] {
+			return copy(attributes)
+		}
+		// A row that a collapse hid is no longer placed, but UIKit still asks for it while the update runs.
+		return lastPlacementByIndexPath[indexPath].map(copy)
 	}
 
 	override func layoutAttributesForDecorationView(ofKind elementKind: String, at indexPath: IndexPath) -> UICollectionViewLayoutAttributes? {
-		elementKind == Self.connectorsKind ? connectorAttributes : nil
+		elementKind == Self.connectorsKind ? connectorAttributes.map(copy) : nil
+	}
+
+	private func copy(_ attributes: UICollectionViewLayoutAttributes) -> UICollectionViewLayoutAttributes {
+		attributes.copy() as? UICollectionViewLayoutAttributes ?? attributes
+	}
+
+	override func finalLayoutAttributesForDisappearingItem(at indexPath: IndexPath) -> UICollectionViewLayoutAttributes? {
+		// Without this UIKit fails with "missing final attributes" when a collapse removes rows.
+		guard let attributes = lastPlacementByIndexPath[indexPath] else { return nil }
+		return copy(attributes)
 	}
 
 	override func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
