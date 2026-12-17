@@ -3197,7 +3197,7 @@ private extension EditorViewController {
 				}
 			}
 			if indexPath.row < collectionView.numberOfItems(inSection: indexPath.section) {
-				let scrollPosition: UICollectionView.ScrollPosition = centered ? [.centeredVertically, .centeredHorizontally] : []
+				let scrollPosition: UICollectionView.ScrollPosition = centered ? centeredScrollPosition : []
 				collectionView.scrollToItem(at: indexPath, at: scrollPosition, animated: false)
 			}
 			CATransaction.commit()
@@ -3206,19 +3206,33 @@ private extension EditorViewController {
 		}
 	}
 	
+	/// The editor scrolls horizontally only when its content is wider than the screen (the tree layout).
+	/// A list's content is exactly as wide as the screen, so its positions stay vertical.
+	var scrollsHorizontally: Bool {
+		collectionView.contentSize.width > collectionView.bounds.width
+	}
+
+	var centeredScrollPosition: UICollectionView.ScrollPosition {
+		scrollsHorizontally ? [.centeredVertically, .centeredHorizontally] : .centeredVertically
+	}
+
+	var topScrollPosition: UICollectionView.ScrollPosition {
+		scrollsHorizontally ? [.top, .left] : .top
+	}
+
 	func restoreScrollPosition() {
 		let rowCount = collectionView.numberOfItems(inSection: adjustedRowsSection)
 		if let verticleScrollState = outline?.verticleScrollState, verticleScrollState != 0, verticleScrollState < rowCount {
-			collectionView.scrollToItem(at: IndexPath(row: verticleScrollState, section: adjustedRowsSection), at: .top, animated: false)
+			collectionView.scrollToItem(at: IndexPath(row: verticleScrollState, section: adjustedRowsSection), at: topScrollPosition, animated: false)
 			Task { @MainActor in
 				let rowCount = self.collectionView.numberOfItems(inSection: self.adjustedRowsSection)
 				if verticleScrollState < rowCount {
-					self.collectionView.scrollToItem(at: IndexPath(row: verticleScrollState, section: self.adjustedRowsSection), at: .top, animated: false)
+					self.collectionView.scrollToItem(at: IndexPath(row: verticleScrollState, section: self.adjustedRowsSection), at: self.topScrollPosition, animated: false)
 				}
 			}
 		} else {
 			if collectionView.numberOfSections > 0 && collectionView.numberOfItems(inSection: 0) > 0 {
-				collectionView.scrollToItem(at: IndexPath(row: 0, section: 0), at: .top, animated: false)
+				collectionView.scrollToItem(at: IndexPath(row: 0, section: 0), at: topScrollPosition, animated: false)
 			}
 		}
 	}
