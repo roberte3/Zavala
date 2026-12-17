@@ -882,8 +882,9 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 				updateUI()
 			}
 
-			if observedEditorMaxWidth != AppDefaults.shared.editorMaxWidth.points {
-				observedEditorMaxWidth = AppDefaults.shared.editorMaxWidth.points
+			let editorMaxWidth = AppDefaults.shared.editorMaxWidth.points
+			if observedEditorMaxWidth != editorMaxWidth {
+				observedEditorMaxWidth = editorMaxWidth
 				self.collectionView.reloadData()
 			}
 		}
