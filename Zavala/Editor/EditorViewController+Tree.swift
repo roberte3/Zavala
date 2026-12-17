@@ -20,9 +20,21 @@ enum ViewLayoutSegment {
 
 extension EditorViewController {
 
-	/// The tree layout is used when it's turned on, except while searching, which uses the list layout.
+	/// The tree layout is used when it's turned on, except while searching, which uses the list layout, and at compact
+	/// width (iPhone, Slide Over), where the toggle is hidden. The saved choice stays on, so the tree layout returns when
+	/// there is space for it again.
 	var usesTreeLayout: Bool {
-		isTreeLayout && !isSearching
+		isTreeLayout && !isSearching && !isCompactWidth
+	}
+
+	var isCompactWidth: Bool {
+		traitCollection.horizontalSizeClass == .compact
+	}
+
+	/// Shows the layout the width allows when the width changes. This doesn't change the saved choice.
+	func layoutWidthChanged() {
+		guard usesTreeLayout != (collectionView.collectionViewLayout is EditorTreeLayout) else { return }
+		rebuildLayout()
 	}
 
 	@objc func toggleTreeLayout(_ sender: Any?) {
@@ -33,12 +45,17 @@ extension EditorViewController {
 	/// and the cursor stays on its row.
 	func applyTreeLayout(_ on: Bool) {
 		guard on != isTreeLayout else { return }
-		let cursor = currentCoordinates
 
 		isTreeLayout = on
 		if let outline {
 			AppDefaults.shared.setTreeLayout(on, forOutline: outline.id)
 		}
+		rebuildLayout()
+	}
+
+	/// Puts the layout for the current mode and width on the collection view, and keeps the cursor on its row.
+	private func rebuildLayout() {
+		let cursor = currentCoordinates
 
 		collectionView.setCollectionViewLayout(layoutForCurrentMode(), animated: false)
 		collectionView.reloadData()

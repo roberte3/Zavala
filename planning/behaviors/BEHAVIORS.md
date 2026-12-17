@@ -213,6 +213,7 @@ The arrow keys check whether the cursor is on the row's top or bottom line in th
 | ED-294 | Down arrow in the title moves the cursor to the tags field | L2 | TitleTagsEditorBehaviors/ed294() | covered · verified 2026-10-09 |
 | ED-295 | Down arrow in the tags field moves the cursor to the end of the first row; in an empty outline it does nothing | L2 | TitleTagsEditorBehaviors/ed295() | covered · verified 2026-10-09 |
 | ED-296 | While focused in on a row, Return in the empty tags field moves the cursor to the end of the first row shown instead of adding a row | L2 | TitleTagsEditorBehaviors/ed296() | covered · verified 2026-10-09 |
+| ED-297 | At compact width (iPhone, Slide Over) the tree layout toggle is hidden, and an outline in tree layout shows in list layout there; the tree layout comes back when the width is wide enough again | L2 | TreeLayoutTests/compactWidthFallsBackToListAndReturns() | covered · verified 2026-12-17 · the test sets a compact trait collection on the editor, then back to regular; dropping the compact rule from usesTreeLayout fails it |
 
 ---
 

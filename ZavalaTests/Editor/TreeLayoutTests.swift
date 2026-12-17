@@ -298,7 +298,40 @@ struct TreeLayoutTests {
 	}
 	#endif
 
+	@Test("At compact width a tree-mode outline shows the list layout and the toggle is hidden, then the tree layout returns")
+	func compactWidthFallsBackToListAndReturns() async throws {
+		let editor = try await EditorHarness.open(outline)
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+		#expect(editor.editor.canPerformAction(#selector(EditorViewController.toggleTreeLayout(_:)), withSender: nil))
+
+		// Slide Over and iPhone are compact width. The editor is a child of the navigation controller, so the
+		// navigation controller can override its trait collection the same way the system does for a size change.
+		setHorizontalSizeClass(.compact, for: editor.editor)
+		try await editor.waitUntil("the list layout is shown at compact width") {
+			!(editor.editor.collectionView.collectionViewLayout is EditorTreeLayout)
+		}
+		#expect(editor.editor.isTreeLayout, "the saved choice stays on while the width is compact")
+		#expect(!editor.editor.canPerformAction(#selector(EditorViewController.toggleTreeLayout(_:)), withSender: nil))
+
+		setHorizontalSizeClass(.regular, for: editor.editor)
+		try await editor.waitUntil("the tree layout returns when space allows") {
+			editor.editor.collectionView.collectionViewLayout is EditorTreeLayout
+				&& self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+		#expect(editor.editor.canPerformAction(#selector(EditorViewController.toggleTreeLayout(_:)), withSender: nil))
+
+		await editor.close()
+	}
+
 	// MARK: Helpers
+	private func setHorizontalSizeClass(_ sizeClass: UIUserInterfaceSizeClass, for editor: EditorViewController) {
+		let navigation = try! #require(editor.navigationController)
+		navigation.setOverrideTraitCollection(UITraitCollection(horizontalSizeClass: sizeClass), forChild: editor)
+	}
+
 
 	/// The number of connector segments the layout is drawing, or nil if it has no connector decoration.
 	private func connectorCount(in collectionView: UICollectionView) -> Int? {

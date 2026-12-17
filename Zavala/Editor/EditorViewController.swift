@@ -511,6 +511,12 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 		undoManager?.removeAllActions()
 	}
 	
+	override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+		super.traitCollectionDidChange(previousTraitCollection)
+		guard isViewLoaded, previousTraitCollection?.horizontalSizeClass != traitCollection.horizontalSizeClass else { return }
+		layoutWidthChanged()
+	}
+
 	override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
 		super.viewWillTransition(to: size, with: coordinator)
 		
@@ -631,7 +637,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 		case .toggleCompletedFilter, .toggleNotesFilter:
 			return isFilterOn
 		case .toggleTreeLayout:
-			return outline != nil && !isShowingLockedView && !isSearching
+			return outline != nil && !isShowingLockedView && !isSearching && !isCompactWidth
 		case .expandAllInOutline:
 			if let outline, !outline.isExpandAllInOutlineUnavailable {
 				return true
@@ -808,6 +814,12 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 			}
 		case .toggleTreeLayout:
 			command.state = isTreeLayout ? .on : .off
+			// The toggle is not shown at compact width (PLAN D18).
+			if isCompactWidth {
+				command.attributes.insert(.hidden)
+			} else {
+				command.attributes.remove(.hidden)
+			}
 		default:
 			break
 		}
