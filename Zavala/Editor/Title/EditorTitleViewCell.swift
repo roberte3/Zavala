@@ -36,9 +36,17 @@ class EditorTitleViewCell: UICollectionViewListCell {
 		}
 	}
 	
+	// In the tree layout the layout gives this cell its size. UIKit's default fitting asserts for this content at an unbounded width.
+	override func preferredLayoutAttributesFitting(_ layoutAttributes: UICollectionViewLayoutAttributes) -> UICollectionViewLayoutAttributes {
+		if isInEditorTreeLayout {
+			return layoutAttributes.copy() as? UICollectionViewLayoutAttributes ?? layoutAttributes
+		}
+		return super.preferredLayoutAttributesFitting(layoutAttributes)
+	}
+
 	override func updateConfiguration(using state: UICellConfigurationState) {
 		super.updateConfiguration(using: state)
-		
+
 		layoutMargins = UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 10)
 
 		var content = EditorTitleContentConfiguration(outline: outline).updated(for: state)

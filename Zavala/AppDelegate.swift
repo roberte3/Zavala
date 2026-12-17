@@ -297,6 +297,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, FileActionResponder {
 	let toggleCompletedFilterCommand = UICommand(title: .filterCompletedControlLabel, action: .toggleCompletedFilter)
 	
 	let toggleNotesFilterCommand = UICommand(title: .filterNotesControlLabel, action: .toggleNotesFilter)
+
+	let toggleTreeLayoutCommand = UICommand(title: .treeLayoutControlLabel, action: .toggleTreeLayout)
 	
 	let expandAllInOutlineCommand = UIKeyCommand(title: .expandAllInOutlineControlLabel,
 												 image: .expandAll,
@@ -768,6 +770,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, FileActionResponder {
 		builder.insertSibling(formatMenu, afterMenu: .edit)
 
 		// View Menu
+		let treeLayoutMenu = UIMenu(title: "", options: .displayInline, children: [toggleTreeLayoutCommand])
+		builder.insertChild(treeLayoutMenu, atStartOfMenu: .view)
+
 		let zoomMenu = UIMenu(title: "", options: .displayInline, children: [zoomInCommand, zoomOutCommand, actualSizeCommand])
 		builder.insertChild(zoomMenu, atStartOfMenu: .view)
 		

@@ -40,6 +40,8 @@ class EditorRowViewCell: UICollectionViewListCell {
 	var rowIndentSize: DefaultsSize?
 	var rowSpacingSize: DefaultsSize?
 	var isSearching: Bool = false
+	/// In the tree layout the column places the row, so its text doesn't indent.
+	var isTreeLayout: Bool = false
 	weak var delegate: EditorRowViewCellDelegate?
 	
 	var topicTextView: EditorRowTopicTextView? {
@@ -57,7 +59,8 @@ class EditorRowViewCell: UICollectionViewListCell {
 
 		guard let row else { return }
 
-		indentationLevel = row.currentLevel
+		let displayedLevel = isTreeLayout ? 0 : row.currentLevel
+		indentationLevel = displayedLevel
 
 		switch rowIndentSize {
 		case .small:
@@ -91,7 +94,7 @@ class EditorRowViewCell: UICollectionViewListCell {
 													rowHasChildren: hasChildren,
 													rowIsExpanded: row.isExpanded,
 													rowOutlineNumbering: row.outlineNumbering,
-													rowCurrentLevel: row.currentLevel,
+													rowCurrentLevel: displayedLevel,
 													rowIsComplete: row.isComplete ?? false,
 													rowIsAnyParentComplete: row.isAnyParentComplete,
 													rowSearchResultCoordinates: searchResultCoordinates,

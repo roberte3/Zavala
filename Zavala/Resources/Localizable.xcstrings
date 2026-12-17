@@ -6489,6 +6489,17 @@
         }
       }
     },
+    "button.text.tree-layout" : {
+      "comment" : "View Action: Tree Layout",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tree Layout"
+          }
+        }
+      }
+    },
     "button.text.turn-filter-off" : {
       "comment" : "Action: Turn Filter Off",
       "localizations" : {

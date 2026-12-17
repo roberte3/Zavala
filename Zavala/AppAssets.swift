@@ -276,6 +276,7 @@ extension String {
 	static let filterControlLabel = String(localized: "button.text.filter", comment: "Action: Filter")
 	static let filterCompletedControlLabel = String(localized: "label.text.filter-completed", comment: "Label: Filter Completed")
 	static let filterNotesControlLabel = String(localized: "button.text.filter-notes", comment: "Action: Filter Notes")
+	static let treeLayoutControlLabel = String(localized: "button.text.tree-layout", comment: "View Action: Tree Layout")
 	static let findControlLabel = String(localized: "button.text.find", comment: "Action: Find")
 	static let findEllipsisControlLabel = String(localized: "button.text.find-with-ellipsis", comment: "Action: Find…")
 	static let findNextControlLabel = String(localized: "button.text.find-next", comment: "Action: Find Next")

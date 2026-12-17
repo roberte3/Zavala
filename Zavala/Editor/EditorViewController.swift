@@ -25,7 +25,9 @@ extension Selector {
 	static let toggleFilterOn = #selector(EditorViewController.toggleFilterOn(_:))
 	static let toggleCompletedFilter = #selector(EditorViewController.toggleCompletedFilter(_:))
 	static let toggleNotesFilter = #selector(EditorViewController.toggleNotesFilter(_:))
-	
+
+	static let toggleTreeLayout = #selector(EditorViewController.toggleTreeLayout(_:))
+
 	static let expandAllInOutline = #selector(EditorViewController.expandAllInOutline(_:))
 	static let collapseAllInOutline = #selector(EditorViewController.collapseAllInOutline(_:))
 	static let expandAll = #selector(EditorViewController.expandAll(_:))
@@ -225,6 +227,9 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 
 	var isShowingLockedView = false
 	var isSearching = false
+
+	/// Whether the outline is shown in the tree layout. It is kept in memory only, not saved to disk.
+	var isTreeLayout = false
 	var isFocusing: Bool {
 		guard let outline else { return false }
 		return outline.focusRow != nil
@@ -458,6 +463,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 			cell.rowIndentSize = self?.rowIndentSize
 			cell.rowSpacingSize = self?.rowSpacingSize
 			cell.isSearching = self?.isSearching ?? false
+			cell.isTreeLayout = self?.usesTreeLayout ?? false
 			cell.delegate = self
 			cell.setNeedsUpdateConfiguration()
 		}
@@ -624,6 +630,8 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 			return outline != nil && !isShowingLockedView
 		case .toggleCompletedFilter, .toggleNotesFilter:
 			return isFilterOn
+		case .toggleTreeLayout:
+			return outline != nil && !isShowingLockedView && !isSearching
 		case .expandAllInOutline:
 			if let outline, !outline.isExpandAllInOutlineUnavailable {
 				return true
@@ -798,6 +806,8 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 			} else {
 				command.state = .off
 			}
+		case .toggleTreeLayout:
+			command.state = isTreeLayout ? .on : .off
 		default:
 			break
 		}
@@ -915,6 +925,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 		guard note.object as? Outline == outline else { return }
 		
 		isSearching = true
+		syncLayoutToMode()
 		collectionView.deleteSections(headerFooterSections)
 	}
 	
@@ -931,6 +942,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 		guard isSearching else { return	}
 		
 		isSearching = false
+		syncLayoutToMode()
 		collectionView.insertSections(headerFooterSections)
 	}
 
@@ -1789,7 +1801,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 
 extension EditorViewController: UICollectionViewDelegate, UICollectionViewDataSource {
 	
-	private func createLayout() -> UICollectionViewLayout {
+	func createLayout() -> UICollectionViewLayout {
 		let layout = EditorCollectionViewCompositionalLayout() { [weak self] (sectionIndex, layoutEnvironment) -> NSCollectionLayoutSection? in
 			
 			if sectionIndex == Outline.Section.tags.rawValue {
@@ -3044,6 +3056,10 @@ private extension EditorViewController {
 	}
 	
 	func applyChanges(_ changes: OutlineElementChanges) {
+		// Row heights change as text is typed, so the tree layout must measure again.
+		if usesTreeLayout {
+			collectionView.collectionViewLayout.invalidateLayout()
+		}
 		func performBatchUpdates() {
 			collectionView.performBatchUpdates {
 				if let deletes = changes.deleteIndexPaths, !deletes.isEmpty {
