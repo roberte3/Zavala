@@ -180,7 +180,7 @@ The arrow keys check whether the cursor is on the row's top or bottom line in th
 | ED-237 | Tab and Shift-Tab are only offered while editing a row's topic, not its note or the title | L2 | KeyboardNavigationEditorBehaviors/ed237() | covered · verified 2026-10-09 |
 | ED-238 | Focus In (Opt-Cmd-→) shows only the current row and its descendants; Focus Out (Opt-Cmd-←) shows the whole outline again | L2 | KeyboardNavigationEditorBehaviors/ed238() | covered · verified 2026-10-09 |
 | ED-239 | Focus Out is unavailable when not focused | L2 | KeyboardNavigationEditorBehaviors/ed239() | covered · verified 2026-10-09 |
-| ED-240 | A row that is off-screen is scrolled just enough to bring it fully into view, on either axis (the tree layout scrolls horizontally; the list only vertically) | L2 | ScrollRevealEditorBehaviors/ed240(axis:) | covered · verified 2026-12-16 · drives the reveal helper on stub layouts, not an editor action (no editor path reveals a row horizontally yet) |
+| ED-240 | A row that is off-screen is scrolled just enough to bring it fully into view, on either axis (the tree layout scrolls horizontally; the list only vertically) | L2 | ScrollRevealEditorBehaviors/ed240() | covered · verified 2026-12-17 · drives the editor: the tree layout from the View menu, then Ctrl-N down to the bottom of an eight-level outline |
 
 ## ED: Editing — Undo across several edits
 

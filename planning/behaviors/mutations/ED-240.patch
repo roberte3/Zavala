@@ -1,13 +1,13 @@
 diff --git a/Zavala/Editor/EditorCollectionView.swift b/Zavala/Editor/EditorCollectionView.swift
-index 8ad8fca9..9e334e3a 100644
+index 8ad8fca9..294bdf38 100644
 --- a/Zavala/Editor/EditorCollectionView.swift
 +++ b/Zavala/Editor/EditorCollectionView.swift
-@@ -22,7 +22,7 @@ class EditorCollectionView: UICollectionView {
- 	/// The frame comes from the layout, so this doesn't depend on the layout being a vertical list.
- 	func scrollItemToVisible(at indexPath: IndexPath, animated: Bool) {
- 		guard let frame = layoutAttributesForItem(at: indexPath)?.frame else { return }
--		scrollRectToVisibleBypass(frame, animated: animated)
-+		scrollRectToVisibleBypass(CGRect(x: 0, y: frame.minY, width: frame.width, height: frame.height), animated: animated)
+@@ -15,7 +15,7 @@ class EditorCollectionView: UICollectionView {
  	}
  
- }
+ 	func scrollRectToVisibleBypass(_ rect: CGRect, animated: Bool) {
+-		super.scrollRectToVisible(rect, animated: animated)
++		super.scrollRectToVisible(CGRect(x: 0, y: rect.minY, width: rect.width, height: rect.height), animated: animated)
+ 	}
+ 
+ 	/// Scrolls just enough, on whichever axis the layout uses, to bring an item's frame into view.
