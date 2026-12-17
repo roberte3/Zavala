@@ -373,7 +373,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 	private var rowIndentSize = AppDefaults.shared.rowIndentSize
 	private var rowSpacingSize = AppDefaults.shared.rowSpacingSize
 	private var showShortcutsMenu = AppDefaults.shared.showShortcutsMenu
-	private var lastAppliedEditorMaxWidth = AppDefaults.shared.editorMaxWidth.points
+	private var observedEditorMaxWidth = AppDefaults.shared.editorMaxWidth.points
 
 	private lazy var findInteraction = UIFindInteraction(sessionDelegate: self)
 	
@@ -882,8 +882,8 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 				updateUI()
 			}
 
-			if lastAppliedEditorMaxWidth != AppDefaults.shared.editorMaxWidth.points {
-				lastAppliedEditorMaxWidth = AppDefaults.shared.editorMaxWidth.points
+			if observedEditorMaxWidth != AppDefaults.shared.editorMaxWidth.points {
+				observedEditorMaxWidth = AppDefaults.shared.editorMaxWidth.points
 				self.collectionView.reloadData()
 			}
 		}
