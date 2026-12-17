@@ -1866,6 +1866,7 @@ extension EditorViewController: UICollectionViewDelegate, UICollectionViewDataSo
 			
 		}
 		
+		layout.editorMaxWidth = { [weak self] in self?.observedEditorMaxWidth }
 		return layout
 	}
 	

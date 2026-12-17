@@ -10,7 +10,8 @@ import VinOutlineKit
 
 class EditorCollectionViewCompositionalLayout : UICollectionViewCompositionalLayout {
 	
-	var editorMaxWidth: CGFloat? { AppDefaults.shared.editorMaxWidth.points }
+	/// The widest a row may be, supplied by the editor. The layout doesn't read preferences itself.
+	var editorMaxWidth: () -> CGFloat? = { nil }
 	
 	override var collectionViewContentSize: CGSize {
 		guard let visibleSize = super.collectionView?.visibleSize else {
@@ -29,9 +30,9 @@ class EditorCollectionViewCompositionalLayout : UICollectionViewCompositionalLay
 		// Copy each item to prevent "UICollectionViewFlowLayout has cached frame mismatch" warning
 		guard let attributes = superAttributes.copy() as? UICollectionViewLayoutAttributes else { return nil }
 
-		if let editorMaxWidth {
-			if attributes.size.width > editorMaxWidth {
-				attributes.size.width = editorMaxWidth
+		if let maxWidth = editorMaxWidth() {
+			if attributes.size.width > maxWidth {
+				attributes.size.width = maxWidth
 			}
 		}
 		
@@ -48,9 +49,9 @@ class EditorCollectionViewCompositionalLayout : UICollectionViewCompositionalLay
 		var tagAttributes = [UICollectionViewLayoutAttributes]()
 		var otherAttributes = [UICollectionViewLayoutAttributes]()
 		for attr in attributes {
-			if let editorMaxWidth {
-				if attr.size.width > editorMaxWidth {
-					attr.size.width = editorMaxWidth
+			if let maxWidth = editorMaxWidth() {
+				if attr.size.width > maxWidth {
+					attr.size.width = maxWidth
 				}
 			}
 
