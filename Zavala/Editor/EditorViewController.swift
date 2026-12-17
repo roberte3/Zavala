@@ -368,6 +368,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 	private var rowIndentSize = AppDefaults.shared.rowIndentSize
 	private var rowSpacingSize = AppDefaults.shared.rowSpacingSize
 	private var showShortcutsMenu = AppDefaults.shared.showShortcutsMenu
+	private var lastAppliedEditorMaxWidth = AppDefaults.shared.editorMaxWidth.points
 
 	private lazy var findInteraction = UIFindInteraction(sessionDelegate: self)
 	
@@ -871,9 +872,8 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 				updateUI()
 			}
 
-			guard let layout = self.collectionView.collectionViewLayout as? EditorCollectionViewCompositionalLayout else { return }
-			if layout.editorMaxWidth != AppDefaults.shared.editorMaxWidth.points {
-				layout.editorMaxWidth = AppDefaults.shared.editorMaxWidth.points
+			if lastAppliedEditorMaxWidth != AppDefaults.shared.editorMaxWidth.points {
+				lastAppliedEditorMaxWidth = AppDefaults.shared.editorMaxWidth.points
 				self.collectionView.reloadData()
 			}
 		}
@@ -3181,7 +3181,7 @@ private extension EditorViewController {
 				}
 			}
 			if indexPath.row < collectionView.numberOfItems(inSection: indexPath.section) {
-				let scrollPosition = centered ? UICollectionView.ScrollPosition.centeredVertically : []
+				let scrollPosition: UICollectionView.ScrollPosition = centered ? [.centeredVertically, .centeredHorizontally] : []
 				collectionView.scrollToItem(at: indexPath, at: scrollPosition, animated: false)
 			}
 			CATransaction.commit()

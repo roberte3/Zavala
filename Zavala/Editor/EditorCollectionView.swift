@@ -18,4 +18,11 @@ class EditorCollectionView: UICollectionView {
 		super.scrollRectToVisible(rect, animated: animated)
 	}
 
+	/// Scrolls just enough, on whichever axis the layout uses, to bring an item's frame into view.
+	/// The frame comes from the layout, so this doesn't depend on the layout being a vertical list.
+	func scrollItemToVisible(at indexPath: IndexPath, animated: Bool) {
+		guard let frame = layoutAttributesForItem(at: indexPath)?.frame else { return }
+		scrollRectToVisibleBypass(frame, animated: animated)
+	}
+
 }
