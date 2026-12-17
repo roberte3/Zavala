@@ -41,12 +41,17 @@ run_tests() { # scheme destination [extra xcodebuild args...]
 	if [ "$scheme" = "ZavalaUITests" ]; then
 		signing=(-allowProvisioningUpdates) derived_data="$DERIVED_DATA-signed"
 	fi
+	# A test that stops responding, or a crash that leaves the run waiting, used to hang the whole run for an hour or
+	# more. Each test now has a time limit, so a hang fails that test and the run goes on.
 	xcodebuild test \
 		-project "$REPO_ROOT/Zavala.xcodeproj" \
 		-scheme "$scheme" \
 		-destination "$destination" \
 		-derivedDataPath "$derived_data" \
 		"${signing[@]}" \
+		-test-timeouts-enabled YES \
+		-default-test-execution-time-allowance 120 \
+		-maximum-test-execution-time-allowance 300 \
 		"$@" 2>&1 |
 		# Mac Catalyst runs under Xcode 27.2 print Swift Testing's status marks as SF Symbols (private-use
 		# characters) instead of ✔ ✘ ━ ◇ ↳, which every grep in these scripts looks for. Map them back.
