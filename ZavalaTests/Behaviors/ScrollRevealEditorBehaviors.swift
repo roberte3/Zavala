@@ -36,6 +36,7 @@ struct ScrollRevealEditorBehaviors {
 		horizontalView.layoutIfNeeded()
 
 		#expect(horizontalView.isVisible(indexPath: rightRow), "The row to the right should be brought into view")
+		#expect(wholeRowIsVisible(horizontalView, rightRow), "The whole row should fit on screen, not just part of it")
 		#expect(horizontalView.contentOffset.x > 0, "The reveal should scroll horizontally")
 		withExtendedLifetime(horizontalSource) {} // UICollectionView holds its dataSource weakly.
 
@@ -54,11 +55,19 @@ struct ScrollRevealEditorBehaviors {
 		verticalView.layoutIfNeeded()
 
 		#expect(verticalView.isVisible(indexPath: belowRow), "The row below should be brought into view")
+		#expect(wholeRowIsVisible(verticalView, belowRow), "The whole row should fit on screen, not just part of it")
 		#expect(verticalView.contentOffset.y > 0, "The reveal should scroll vertically")
 		withExtendedLifetime(verticalSource) {} // UICollectionView holds its dataSource weakly.
 	}
 
 	// MARK: Helpers
+
+	/// True when the row's whole frame lies inside the visible rectangle, on both axes.
+	private func wholeRowIsVisible(_ collectionView: UICollectionView, _ indexPath: IndexPath) -> Bool {
+		guard let frame = collectionView.layoutAttributesForItem(at: indexPath)?.frame else { return false }
+		let visible = CGRect(origin: collectionView.contentOffset, size: collectionView.bounds.size)
+		return visible.contains(frame)
+	}
 
 	private func makeCollectionView(layout: UICollectionViewLayout, itemCount: Int) -> (EditorCollectionView, StubDataSource) {
 		let collectionView = EditorCollectionView(frame: CGRect(x: 0, y: 0, width: 400, height: 300), collectionViewLayout: layout)
