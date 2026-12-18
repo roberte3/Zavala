@@ -38,6 +38,14 @@ class EditorRowContentView: UIView, UIContentView {
 		}
 	}
 
+	lazy var noteIconButton: UIButton = {
+		let button = UIButton(type: .system)
+		button.setImage(.noteIcon, for: .normal)
+		button.accessibilityLabel = NSLocalizedString("Show Note", comment: "Shows a row's hidden note in the tree layout")
+		button.addTarget(self, action: #selector(toggleNoteReveal(_:)), for: .touchUpInside)
+		return button
+	}()
+
 	private lazy var disclosureIndicator: EditorDisclosureButton = {
 		let indicator = EditorDisclosureButton()
 		indicator.configure()
@@ -294,6 +302,9 @@ extension EditorRowContentView: EditorRowNoteTextViewDelegate {
 	}
 	
 	func didBecomeInactive(_: EditorRowNoteTextView) {
+		if let rowID = appliedConfiguration?.rowID {
+			appliedConfiguration?.delegate?.editorRowNoteDidBecomeInactive(rowID: rowID)
+		}
 		appliedConfiguration?.delegate?.editorRowTextFieldDidBecomeInactive()
 	}
 	
@@ -327,6 +338,11 @@ extension EditorRowContentView: EditorRowNoteTextViewDelegate {
 // MARK: Helpers
 
 private extension EditorRowContentView {
+
+	@objc func toggleNoteReveal(_ sender: Any?) {
+		guard let rowID = appliedConfiguration?.rowID else { return }
+		appliedConfiguration?.delegate?.editorRowToggleNoteReveal(rowID: rowID)
+	}
 
 	@objc func toggleDisclosure(_ sender: Any?, forEvent event: UIEvent) {
 		guard let rowID = appliedConfiguration?.rowID else { return }
@@ -446,6 +462,15 @@ private extension EditorRowContentView {
 
 		bullet.removeFromSuperview()
 		disclosureIndicator.removeFromSuperview()
+		noteIconButton.removeFromSuperview()
+
+		if config.isNoteIconVisible {
+			addSubview(noteIconButton)
+			NSLayoutConstraint.activate([
+				noteIconButton.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -8),
+				noteIconButton.centerYAnchor.constraint(equalTo: topicTextView.topAnchor, constant: topAnchorConstant)
+			])
+		}
 
 		if config.isDisclosureVisible {
 			addSubview(disclosureIndicator)

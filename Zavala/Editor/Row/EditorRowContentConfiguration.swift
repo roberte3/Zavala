@@ -32,6 +32,7 @@ struct EditorRowContentConfiguration: UIContentConfiguration, Equatable {
 	let indentationWidth: CGFloat
 	let isDisclosureVisible: Bool
 	let isNotesVisible: Bool
+	let isNoteIconVisible: Bool
 	let isSelected: Bool
 	let rowIndentSize: DefaultsSize?
 	let rowSpacingSize: DefaultsSize?
@@ -60,6 +61,7 @@ struct EditorRowContentConfiguration: UIContentConfiguration, Equatable {
 		 indentationWidth: CGFloat,
 		 isDisclosureVisible: Bool,
 		 isNotesVisible: Bool,
+		 isNoteIconVisible: Bool,
 		 isSelected: Bool,
 		 rowIndentSize: DefaultsSize?,
 		 rowSpacingSize: DefaultsSize?,
@@ -85,6 +87,7 @@ struct EditorRowContentConfiguration: UIContentConfiguration, Equatable {
 		self.outlineCorrectSpellingAutomatically = outlineCorrectSpellingAutomatically
 		self.indentationWidth = indentationWidth
 		self.isNotesVisible = isNotesVisible
+		self.isNoteIconVisible = isNoteIconVisible
 		self.isSelected = isSelected
 		self.isDisclosureVisible = isDisclosureVisible
 		self.rowIndentSize = rowIndentSize
@@ -110,6 +113,7 @@ struct EditorRowContentConfiguration: UIContentConfiguration, Equatable {
 			&& indentationWidth == other.indentationWidth
 			&& isDisclosureVisible == other.isDisclosureVisible
 			&& isNotesVisible == other.isNotesVisible
+			&& isNoteIconVisible == other.isNoteIconVisible
 			&& isSelected == other.isSelected
 			&& rowIndentSize == other.rowIndentSize
 			&& rowSpacingSize == other.rowSpacingSize

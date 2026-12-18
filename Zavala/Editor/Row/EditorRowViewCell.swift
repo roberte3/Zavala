@@ -17,6 +17,8 @@ protocol EditorRowViewCellDelegate: AnyObject {
 	func editorRowTextFieldDidBecomeActive(_: EditorRowTextView)
 	func editorRowTextFieldDidBecomeInactive()
 	func editorRowToggleDisclosure(rowID: String, applyToAll: Bool)
+	func editorRowToggleNoteReveal(rowID: String)
+	func editorRowNoteDidBecomeInactive(rowID: String)
 	func editorRowMoveCursorTo(rowID: String)
 	func editorRowMoveCursorUp(rowID: String)
 	func editorRowMoveCursorDown(rowID: String)
@@ -42,6 +44,8 @@ class EditorRowViewCell: UICollectionViewListCell {
 	var isSearching: Bool = false
 	/// In the tree layout the column places the row, so its text doesn't indent.
 	var isTreeLayout: Bool = false
+	/// In the tree layout a note is hidden unless the user has revealed it. Revealing is transient, per device.
+	var isNoteRevealed: Bool = false
 	weak var delegate: EditorRowViewCellDelegate?
 	
 	var topicTextView: EditorRowTopicTextView? {
@@ -50,6 +54,10 @@ class EditorRowViewCell: UICollectionViewListCell {
 	
 	var noteTextView: EditorRowNoteTextView? {
 		return (contentView as? EditorRowContentView)?.noteTextView
+	}
+
+	var noteIconButton: UIButton? {
+		return (contentView as? EditorRowContentView)?.noteIconButton
 	}
 	
 	override func updateConfiguration(using state: UICellConfigurationState) {
@@ -72,7 +80,10 @@ class EditorRowViewCell: UICollectionViewListCell {
 		}
 		
 		let isDisclosureVisible = row.rows.count != 0
-		let isNotesVisible = !(row.outline?.isNotesFilterOn ?? false) && !row.isNoteEmpty
+		let isNotesFiltered = row.outline?.isNotesFilterOn ?? false
+		let hasNote = !row.isNoteEmpty
+		let isNotesVisible = !isNotesFiltered && hasNote && (!isTreeLayout || isNoteRevealed)
+		let isNoteIconVisible = isTreeLayout && !isNotesFiltered && hasNote
 		let isSelected = state.isSelected
 		let hasChildren = row.rows.count > 0
 		
@@ -105,6 +116,7 @@ class EditorRowViewCell: UICollectionViewListCell {
 													indentationWidth: indentationWidth,
 													isDisclosureVisible: isDisclosureVisible,
 													isNotesVisible: isNotesVisible,
+													isNoteIconVisible: isNoteIconVisible,
 													isSelected: isSelected,
 													rowIndentSize: rowIndentSize,
 													rowSpacingSize: rowSpacingSize,

@@ -1,0 +1,126 @@
+import Foundation
+import Testing
+import UIKit
+@testable import VinOutlineKit
+@testable import Zavala
+
+@MainActor
+@Suite("Notes behind an icon in the tree layout", .serialized)
+struct TreeLayoutNoteTests {
+	@Test("In the tree layout a note is hidden until its icon is tapped, and the icon reveals it inline")
+	func iconRevealsNote() async throws {
+		let editor = try await openInTreeLayout("""
+			- Alpha
+			  > alpha note
+			- Bravo
+			""")
+		#expect(try editor.isNoteIconShown(for: "Alpha"), "a row with a note offers its icon")
+		#expect(try !editor.isNoteShown(for: "Alpha"), "the note starts hidden")
+
+		try editor.tapNoteIcon(for: "Alpha")
+		try await editor.waitUntil("the note is revealed under its topic") {
+			(try? editor.isNoteShown(for: "Alpha")) == true
+		}
+		await editor.close()
+	}
+
+	@Test("A hidden note takes no space in the tree layout, and revealing it moves the rows below it")
+	func revealingNoteMovesRowsBelow() async throws {
+		let editor = try await openInTreeLayout("""
+			- Alpha
+			- Bravo
+			  > bravo note
+			- Charlie
+			""")
+		let charlieBefore = try frame(of: "Charlie", in: editor).minY
+		#expect(try frame(of: "Bravo", in: editor).height == frame(of: "Charlie", in: editor).height, "a hidden note takes no space")
+
+		try editor.tapNoteIcon(for: "Bravo")
+		try await editor.waitUntil("Charlie has moved down to make room for the note") {
+			(try? self.frame(of: "Charlie", in: editor).minY) ?? 0 > charlieBefore
+		}
+		await editor.close()
+	}
+
+	@Test("Revealing a note leaves the saved notes filter unchanged")
+	func revealingNoteKeepsFilter() async throws {
+		let editor = try await openInTreeLayout("""
+			- Alpha
+			  > alpha note
+			""")
+		let filterBefore = editor.outline.isNotesFilterOn
+
+		try editor.tapNoteIcon(for: "Alpha")
+		try await editor.waitUntil("the note is revealed") {
+			(try? editor.isNoteShown(for: "Alpha")) == true
+		}
+		#expect(editor.outline.isNotesFilterOn == filterBefore)
+		await editor.close()
+	}
+
+	@Test("The add or edit note command reveals the note in the tree layout and puts the cursor in it")
+	func noteCommandRevealsAndFocuses() async throws {
+		let editor = try await openInTreeLayout("""
+			- Alpha
+			- Bravo
+			""")
+		try await editor.placeCursor(in: "Alpha", at: 5)
+
+		try await editor.pressMenu("-", .control)
+		try await editor.waitUntil("Alpha's note is revealed with the cursor in it") {
+			(try? editor.isNoteShown(for: "Alpha")) == true && editor.cursorDescription.hasSuffix("(note)")
+		}
+		await editor.close()
+	}
+
+	@Test("Moving the cursor out of a revealed note hides it again")
+	func leavingNoteHidesIt() async throws {
+		let editor = try await openInTreeLayout("""
+			- Alpha
+			- Bravo
+			""")
+		try await editor.placeCursor(in: "Alpha", at: 5)
+		try await editor.pressMenu("-", .control)
+		try await editor.waitUntil("Alpha's note is revealed with the cursor in it") {
+			(try? editor.isNoteShown(for: "Alpha")) == true && editor.cursorDescription.hasSuffix("(note)")
+		}
+
+		try await editor.placeCursor(in: "Bravo", at: 0)
+		try await editor.waitUntil("Alpha's note is hidden again") {
+			(try? editor.isNoteShown(for: "Alpha")) == false
+		}
+		await editor.close()
+	}
+
+	@Test("The list layout still shows notes inline and offers no icon")
+	func listLayoutShowsNotes() async throws {
+		let editor = try await EditorHarness.open("""
+			- Alpha
+			  > alpha note
+			""")
+		#expect(try editor.isNoteShown(for: "Alpha"))
+		#expect(try !editor.isNoteIconShown(for: "Alpha"))
+		await editor.close()
+	}
+
+	/// Opens an outline and switches it to the tree layout.
+	private func openInTreeLayout(_ dsl: String, sourceLocation: SourceLocation = #_sourceLocation) async throws -> EditorHarness {
+		let editor = try await EditorHarness.open(dsl, sourceLocation: sourceLocation)
+		editor.editor.toggleTreeLayout(nil)
+		let section = editor.outline.adjustedRowsSection.rawValue
+		let count = editor.outline.shadowTable?.count ?? 0
+		try await editor.waitUntil("the tree layout has placed every row", sourceLocation: sourceLocation) {
+			editor.editor.collectionView.collectionViewLayout is EditorTreeLayout
+				&& (0..<count).allSatisfy { editor.editor.collectionView.layoutAttributesForItem(at: IndexPath(item: $0, section: section)) != nil }
+		}
+		return editor
+	}
+
+	/// The frame the tree layout gave a row, found by its title.
+	private func frame(of title: String, in editor: EditorHarness, sourceLocation: SourceLocation = #_sourceLocation) throws -> CGRect {
+		let row = try editor.outline.row(titled: title, sourceLocation: sourceLocation)
+		let index = try #require(row.shadowTableIndex, sourceLocation: sourceLocation)
+		let attributes = try #require(editor.editor.collectionView.layoutAttributesForItem(at: IndexPath(item: index, section: editor.outline.adjustedRowsSection.rawValue)), sourceLocation: sourceLocation)
+		return attributes.frame
+	}
+}

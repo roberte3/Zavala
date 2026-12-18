@@ -230,6 +230,8 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 
 	/// Whether the outline is shown in the tree layout. It is kept in memory only, not saved to disk.
 	var isTreeLayout = false
+	/// Rows whose note the user has revealed in the tree layout. Kept in memory only, never saved, and separate from the notes filter.
+	var revealedNoteRowIDs = Set<String>()
 	var isFocusing: Bool {
 		guard let outline else { return false }
 		return outline.focusRow != nil
@@ -464,6 +466,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 			cell.rowSpacingSize = self?.rowSpacingSize
 			cell.isSearching = self?.isSearching ?? false
 			cell.isTreeLayout = self?.usesTreeLayout ?? false
+			cell.isNoteRevealed = self?.revealedNoteRowIDs.contains(row.id) ?? false
 			cell.delegate = self
 			cell.setNeedsUpdateConfiguration()
 		}
@@ -1731,6 +1734,10 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 		
 		if outline.isCreateNotesUnavailable(rows: currentRows) {
 			if isEditingTopic {
+				if usesTreeLayout {
+					revealedNoteRowIDs.formUnion(currentRows.map(\.id))
+					currentRows.forEach { reloadRow(rowID: $0.id) }
+				}
 				moveCursorToCurrentRowNote()
 			} else if isEditingNote {
 				moveCursorToCurrentRowTopic()
@@ -2155,6 +2162,23 @@ extension EditorViewController: EditorRowViewCellDelegate {
 		currentTextInput = nil
 	}
 	
+	func editorRowToggleNoteReveal(rowID: String) {
+		guard usesTreeLayout else { return }
+		if revealedNoteRowIDs.contains(rowID) {
+			revealedNoteRowIDs.remove(rowID)
+		} else {
+			revealedNoteRowIDs.insert(rowID)
+		}
+		reloadRow(rowID: rowID)
+	}
+
+	func editorRowNoteDidBecomeInactive(rowID: String) {
+		// The cursor left a revealed note, so the note hides again.
+		guard usesTreeLayout, revealedNoteRowIDs.contains(rowID) else { return }
+		revealedNoteRowIDs.remove(rowID)
+		reloadRow(rowID: rowID)
+	}
+
 	func editorRowToggleDisclosure(rowID: String, applyToAll: Bool) {
 		guard let row = outline?.findRow(id: rowID) else { return }
 		toggleDisclosure(row: row, applyToAll: applyToAll)
@@ -4137,6 +4161,9 @@ private extension EditorViewController {
 	
 	func createRowNotes(_ rows: [Row], rowStrings: RowStrings? = nil) {
 		guard let undoManager, let outline else { return }
+		if usesTreeLayout {
+			revealedNoteRowIDs.formUnion(rows.map(\.id))
+		}
 		
 		let command = CreateNoteCommand(actionName: .addNoteControlLabel,
 										undoManager: undoManager,

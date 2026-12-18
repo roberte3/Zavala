@@ -96,6 +96,7 @@ extension UIImage {
 	static let treeLayoutIcon = UIImage(systemName: "list.bullet.indent")!
 	static let newWindow = UIImage(systemName: "plus.app")!
 	static let noteAdd = UIImage(systemName: "doc.text")!
+	static let noteIcon = UIImage(systemName: "note.text")!
 	static let noteDelete = UIImage(systemName: "doc.text.fill")!
 	static let noteFont = UIImage(systemName: "textformat.size.smaller")!
 

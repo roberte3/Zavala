@@ -98,10 +98,24 @@ extension EditorViewController {
 	/// The height of a cell at a fixed width, or nil if the cell isn't on screen.
 	func measureCellHeight(at indexPath: IndexPath, width: CGFloat) -> CGFloat? {
 		guard let cell = collectionView.cellForItem(at: indexPath) else { return nil }
+		// A cell measured before the layout changed still has the flags it was configured with, so set them from
+		// the current state, and apply its configuration, before measuring.
+		if let rowCell = cell as? EditorRowViewCell, let rowID = rowCell.row?.id {
+			rowCell.isTreeLayout = usesTreeLayout
+			rowCell.isNoteRevealed = revealedNoteRowIDs.contains(rowID)
+			rowCell.setNeedsUpdateConfiguration()
+		}
+		cell.layoutIfNeeded()
 		let size = cell.contentView.systemLayoutSizeFitting(CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
 															withHorizontalFittingPriority: .required,
 															verticalFittingPriority: .fittingSizeLevel)
 		return size.height
+	}
+
+	/// Reconfigures one row's cell, for a change that only the row itself shows (such as revealing its note).
+	func reloadRow(rowID: String) {
+		guard let row = outline?.findRow(id: rowID), let index = row.shadowTableIndex else { return }
+		collectionView.reloadItems(at: [IndexPath(row: index, section: adjustedRowsSection)])
 	}
 
 	func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {

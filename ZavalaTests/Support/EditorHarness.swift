@@ -178,6 +178,26 @@ final class EditorHarness {
 		return noteView.superview != nil && !noteView.isHidden
 	}
 
+	/// The cell for a row shown on screen, found by its title.
+	private func rowCell(for title: String, sourceLocation: SourceLocation = #_sourceLocation) throws -> EditorRowViewCell {
+		let row = try outline.row(titled: title, sourceLocation: sourceLocation)
+		let index = try #require(row.shadowTableIndex, "\"\(title)\" isn't visible", sourceLocation: sourceLocation)
+		return try #require(editor.collectionView.cellForItem(at: IndexPath(row: index, section: Outline.Section.rows.rawValue)) as? EditorRowViewCell,
+							sourceLocation: sourceLocation)
+	}
+
+	/// Whether a row shows its note icon, which is how a tree-layout row offers its hidden note.
+	func isNoteIconShown(for title: String, sourceLocation: SourceLocation = #_sourceLocation) throws -> Bool {
+		guard let button = try rowCell(for: title, sourceLocation: sourceLocation).noteIconButton else { return false }
+		return button.superview != nil && !button.isHidden
+	}
+
+	/// Taps a row's note icon, as a click or tap does.
+	func tapNoteIcon(for title: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
+		let button = try #require(try rowCell(for: title, sourceLocation: sourceLocation).noteIconButton, sourceLocation: sourceLocation)
+		button.sendActions(for: .touchUpInside)
+	}
+
 	/// Selects a range of text in a row's topic, as dragging or Shift-arrowing does.
 	func selectText(in title: String, _ range: NSRange, sourceLocation: SourceLocation = #_sourceLocation) async throws {
 		let row = try outline.row(titled: title, sourceLocation: sourceLocation)
