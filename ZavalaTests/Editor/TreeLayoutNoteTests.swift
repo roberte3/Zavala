@@ -42,6 +42,22 @@ struct TreeLayoutNoteTests {
 		await editor.close()
 	}
 
+	@Test("A row's note icon has a size and sits inside the row, at its trailing edge")
+	func noteIconIsVisibleInRow() async throws {
+		let editor = try await openInTreeLayout("""
+			- Alpha
+			  > alpha note
+			- Bravo
+			""")
+		let cell = try #require(editor.editor.collectionView.visibleCells.compactMap { $0 as? EditorRowViewCell }.first { $0.topicTextView?.text == "Alpha" })
+		cell.layoutIfNeeded()
+		let button = try #require(cell.noteIconButton)
+		#expect(button.frame.width > 0 && button.frame.height > 0, "the icon has a size after layout")
+		#expect(cell.bounds.contains(button.frame), "the icon is inside the row")
+		#expect(button.frame.maxX > cell.bounds.midX, "the icon is on the trailing side")
+		await editor.close()
+	}
+
 	@Test("Revealing a note leaves the saved notes filter unchanged")
 	func revealingNoteKeepsFilter() async throws {
 		let editor = try await openInTreeLayout("""
@@ -79,6 +95,7 @@ struct TreeLayoutNoteTests {
 			- Alpha
 			- Bravo
 			""")
+		let alphaOneLine = try frame(of: "Alpha", in: editor).height
 		try await editor.placeCursor(in: "Alpha", at: 5)
 		try await editor.pressMenu("-", .control)
 		try await editor.waitUntil("Alpha's note is revealed with the cursor in it") {
@@ -88,6 +105,9 @@ struct TreeLayoutNoteTests {
 		try await editor.placeCursor(in: "Bravo", at: 0)
 		try await editor.waitUntil("Alpha's note is hidden again") {
 			(try? editor.isNoteShown(for: "Alpha")) == false
+		}
+		try await editor.waitUntil("Alpha's row shrinks back to one line") {
+			(try? self.frame(of: "Alpha", in: editor).height) == alphaOneLine
 		}
 		await editor.close()
 	}

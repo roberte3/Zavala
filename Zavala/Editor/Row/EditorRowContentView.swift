@@ -40,6 +40,7 @@ class EditorRowContentView: UIView, UIContentView {
 
 	lazy var noteIconButton: UIButton = {
 		let button = UIButton(type: .system)
+		button.translatesAutoresizingMaskIntoConstraints = false
 		button.setImage(.noteIcon, for: .normal)
 		button.accessibilityLabel = NSLocalizedString("Show Note", comment: "Shows a row's hidden note in the tree layout")
 		button.addTarget(self, action: #selector(toggleNoteReveal(_:)), for: .touchUpInside)
@@ -467,8 +468,10 @@ private extension EditorRowContentView {
 		if config.isNoteIconVisible {
 			addSubview(noteIconButton)
 			NSLayoutConstraint.activate([
-				noteIconButton.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -8),
-				noteIconButton.centerYAnchor.constraint(equalTo: topicTextView.topAnchor, constant: topAnchorConstant)
+				noteIconButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+				noteIconButton.centerYAnchor.constraint(equalTo: topicTextView.topAnchor, constant: topAnchorConstant),
+				noteIconButton.widthAnchor.constraint(equalToConstant: 16),
+				noteIconButton.heightAnchor.constraint(equalToConstant: 16)
 			])
 		}
 
