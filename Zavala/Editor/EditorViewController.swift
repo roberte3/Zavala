@@ -3074,10 +3074,6 @@ private extension EditorViewController {
 	}
 	
 	func applyChanges(_ changes: OutlineElementChanges) {
-		// Row heights change as text is typed, so the tree layout must measure again.
-		if usesTreeLayout {
-			collectionView.collectionViewLayout.invalidateLayout()
-		}
 		func performBatchUpdates() {
 			collectionView.performBatchUpdates {
 				if let deletes = changes.deleteIndexPaths, !deletes.isEmpty {
