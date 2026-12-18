@@ -245,6 +245,29 @@ struct TreeLayoutEditingTests {
 		await editor.close()
 	}
 
+	@Test("Adding a note to a row in the tree layout moves the rows below and keeps the layout in step with the cells on screen")
+	func addingNoteMovesRowsBelow() async throws {
+		// Alpha shares its line with the title node, which is taller than Alpha, so Bravo has its own line.
+		let editor = try await openInTreeLayout("""
+			- Alpha
+			- Bravo
+			- Charlie
+			""")
+		try await editor.placeCursor(in: "Bravo", at: 5)
+		let charlieBefore = try frame(of: "Charlie", in: editor).minY
+
+		try await editor.pressMenu("-", .control)
+		try await editor.waitUntil("Charlie has moved down to make room for the note") {
+			(try? self.frame(of: "Charlie", in: editor).minY) ?? 0 > charlieBefore
+		}
+
+		let charlieRow = try editor.outline.row(titled: "Charlie")
+		let charlieIndex = try #require(charlieRow.shadowTableIndex)
+		let charlieCell = try #require(editor.editor.collectionView.cellForItem(at: IndexPath(item: charlieIndex, section: editor.outline.adjustedRowsSection.rawValue)))
+		#expect(abs(try frame(of: "Charlie", in: editor).minY - charlieCell.frame.minY) < 1, "the layout's frame for Charlie matches its cell")
+		await editor.close()
+	}
+
 	/// The frame the tree layout gave a row, found by its title.
 	private func frame(of title: String, in editor: EditorHarness, sourceLocation: SourceLocation = #_sourceLocation) throws -> CGRect {
 		let row = try editor.outline.row(titled: title, sourceLocation: sourceLocation)

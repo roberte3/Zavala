@@ -222,6 +222,7 @@ The arrow keys check whether the cursor is on the row's top or bottom line in th
 | ED-303 | In the tree layout, Collapse Parent Row hides the children; undo and redo restore them | L2 | TreeLayoutEditingTests/collapseParent() | verified 2026-12-17 · removing the collapse (Outline.collapse) fails it |
 | ED-304 | In the tree layout, Expand shows a collapsed row's children; undo and redo collapse them again | L2 | TreeLayoutEditingTests/expandShowsChildren() | verified 2026-12-17 · removing the expand (Outline.expand) fails it |
 | ED-305 | In the tree layout, typing until a row wraps grows its line and moves the rows below; the parent stays on its first child's line, the typed row keeps focus, and deleting the text shrinks the line again | L2 | TreeLayoutEditingTests/typingGrowsAndShrinks() | covered · mutation check survived, and the line is not reached by typing: typing re-measures through prepare() and never calls applyChanges (probed 2026-12-17) · Mac only |
+| ED-306 | In the tree layout, adding a note to a row moves the rows below it down, and each row's frame matches its cell on screen | L2 | TreeLayoutEditingTests/addingNoteMovesRowsBelow() | covered · mutation check survived: removing the tree-layout invalidation in applyChanges did not fail it · Mac only |
 
 ---
 
