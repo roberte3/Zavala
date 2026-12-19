@@ -163,7 +163,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 	func validateToolbar() {
 		#if targetEnvironment(macCatalyst)
 		guard let windowScene = scene as? UIWindowScene else { return }
-		windowScene.titlebar?.toolbar?.visibleItems?.forEach({ $0.validate() })
+		// All items, not just the visible ones: an item in the overflow menu needs its label and icon refreshed too.
+		windowScene.titlebar?.toolbar?.items.forEach({ $0.validate() })
 		#endif
 	}
 	

@@ -12,10 +12,6 @@ import VinUtility
 
 #if targetEnvironment(macCatalyst)
 /// The segments of the list and tree layout control: the list layout, then the tree layout.
-enum ViewLayoutSegment {
-	static let list = 0
-	static let tree = 1
-}
 #endif
 
 extension EditorViewController {
@@ -51,6 +47,8 @@ extension EditorViewController {
 			AppDefaults.shared.setTreeLayout(on, forOutline: outline.id)
 		}
 		rebuildLayout()
+		// The layout button shows the layout it switches to, so the toolbar needs revalidating after the change.
+		delegate?.validateToolbar(self)
 	}
 
 	/// Puts the layout for the current mode and width on the collection view, and keeps the cursor on its row.
@@ -133,44 +131,30 @@ extension EditorViewController {
 
 
 	#if targetEnvironment(macCatalyst)
-	/// The list and tree layout control for a Mac toolbar. Its action goes up the responder chain to the editor, so the
-	/// same control works in any toolbar that shows the editor. `isTreeLayout` says which segment is selected.
-	static func makeViewLayoutToolbarItem(isTreeLayout: @escaping () -> Bool) -> NSToolbarItemGroup {
-		let group = NSToolbarItemGroup(itemIdentifier: .viewLayout)
-		group.label = .viewLayoutControlLabel
-		group.controlRepresentation = .expanded
-		group.selectionMode = .selectOne
-		group.action = #selector(viewLayoutSegmentChanged(_:))
-
-		func makeSegment(_ identifier: NSToolbarItem.Identifier, image: UIImage, label: String) -> ValidatingToolbarItem {
-			let item = ValidatingToolbarItem(itemIdentifier: identifier)
-			item.checkForUnavailable = { [weak group] _ in
-				group?.selectedIndex = isTreeLayout() ? ViewLayoutSegment.tree : ViewLayoutSegment.list
+	/// The list and tree layout button for a Mac toolbar. One button (rather than a segmented control) so that it also
+	/// works from the toolbar's overflow menu, which doesn't dispatch a segmented control's segments.
+	/// TODO (project todo list): a segmented control in the overflow menu doesn't switch layouts on Mac Catalyst. The
+	/// AppKit fix (`menuFormRepresentation`) is unavailable on Catalyst, so this single button is the workaround for now.
+	/// The button shows the layout it switches to. Its action goes up the responder chain to the editor.
+	static func makeViewLayoutToolbarItem(isTreeLayout: @escaping () -> Bool) -> NSToolbarItem {
+		let item = ValidatingToolbarItem(itemIdentifier: .viewLayout)
+		item.action = #selector(EditorViewController.toggleTreeLayout(_:))
+		func showTarget(_ item: NSToolbarItem) {
+			let treeIsOn = isTreeLayout()
+			item.image = treeIsOn ? .listLayout : .treeLayoutIcon
+			item.label = treeIsOn ? .listLayoutControlLabel : .treeLayoutControlLabel
+			item.toolTip = item.label
+		}
+		showTarget(item)
+		if let validating = item as? ValidatingToolbarItem {
+			validating.checkForUnavailable = { [weak item] _ in
+				if let item { showTarget(item) }
 				return !UIResponder.valid(action: .toggleTreeLayout)
 			}
-			// Each segment sends its own action, so the click chooses the layout directly.
-			item.action = #selector(viewLayoutSegmentChanged(_:))
-			item.image = image
-			item.label = label
-			item.toolTip = label
-			return item
 		}
-
-		group.subitems = [
-			makeSegment(.viewListLayout, image: .listLayout, label: .listLayoutControlLabel),
-			makeSegment(.viewTreeLayout, image: .treeLayoutIcon, label: .treeLayoutControlLabel),
-		]
-		return group
+		return item
 	}
 
-	/// The layout control's action. A segment chooses its own layout, and the group's selection is used if the group sends it.
-	@objc func viewLayoutSegmentChanged(_ sender: Any?) {
-		if let item = sender as? NSToolbarItem {
-			applyTreeLayout(item.itemIdentifier == .viewTreeLayout)
-		} else if let group = sender as? NSToolbarItemGroup {
-			applyTreeLayout(group.selectedIndex == ViewLayoutSegment.tree)
-		}
-	}
 	#endif
 
 }

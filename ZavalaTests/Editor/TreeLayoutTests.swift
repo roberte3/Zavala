@@ -279,23 +279,22 @@ struct TreeLayoutTests {
 	}
 
 	#if targetEnvironment(macCatalyst)
-	@Test("Clicking a segment of the layout control switches the editor to that layout")
-	func layoutControlSegmentsSwitchTheLayout() async throws {
+	@Test("The layout button switches between the layouts each time it is chosen")
+	func layoutButtonTogglesTheLayout() async throws {
 		let editor = try await EditorHarness.open(outline)
-		let control = EditorViewController.makeViewLayoutToolbarItem { editor.editor.isTreeLayout }
-		let treeSegment = try #require(control.subitems.first { $0.itemIdentifier == .viewTreeLayout })
-		let listSegment = try #require(control.subitems.first { $0.itemIdentifier == .viewListLayout })
-		let action = try #require(treeSegment.action)
+		let button = EditorViewController.makeViewLayoutToolbarItem { editor.editor.isTreeLayout }
+		let action = try #require(button.action)
 
-		// A click sends the segment's action up the responder chain, which ends at the editor.
-		UIApplication.shared.sendAction(action, to: editor.editor, from: treeSegment, for: nil)
+		// A click sends the button's action up the responder chain, which ends at the editor.
+		UIApplication.shared.sendAction(action, to: editor.editor, from: button, for: nil)
 		#expect(editor.editor.isTreeLayout)
 
-		UIApplication.shared.sendAction(try #require(listSegment.action), to: editor.editor, from: listSegment, for: nil)
+		UIApplication.shared.sendAction(action, to: editor.editor, from: button, for: nil)
 		#expect(!editor.editor.isTreeLayout)
 
 		await editor.close()
 	}
+
 	#endif
 
 	@Test("At compact width a tree-mode outline shows the list layout and the toggle is hidden, then the tree layout returns")
