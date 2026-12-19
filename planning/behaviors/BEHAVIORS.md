@@ -229,7 +229,7 @@ The arrow keys check whether the cursor is on the row's top or bottom line in th
 | ED-310 | In the tree layout, the add or edit note command reveals the note and puts the cursor in it | L2 | TreeLayoutNoteTests/noteCommandRevealsAndFocuses() | covered · verified 2026-12-17 (command reveal) · Mac only |
 | ED-311 | In the tree layout, moving the cursor out of a revealed note hides it again | L2 | TreeLayoutNoteTests/leavingNoteHidesIt() | covered · verified 2026-12-17 (leave hides) · Mac only |
 | ED-312 | Outside the tree layout, notes show inline as before and no note icon appears | L2 | TreeLayoutNoteTests/listLayoutShowsNotes() | covered · mutation verified (icon shown outside the tree layout fails the test) · Mac only |
-| ED-313 | In the tree layout, a row's note icon has a size and sits inside the row at its trailing edge | L2 | TreeLayoutNoteTests/noteIconIsVisibleInRow() | covered · mutation verified (icon without auto-layout off fails the test) · Mac only |
+| ED-313 | In the tree layout, a row's note icon has a size and sits inside the row at its trailing edge | L2 | TreeLayoutNoteTests/noteIconIsVisibleInRow() | covered · mutation verified (icon with autoresizing left on fails the test) · Mac only |
 
 ---
 
