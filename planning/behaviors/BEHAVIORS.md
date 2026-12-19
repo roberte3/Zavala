@@ -225,11 +225,11 @@ The arrow keys check whether the cursor is on the row's top or bottom line in th
 | ED-306 | In the tree layout, adding a note to a row moves the rows below it down, and each row's frame matches its cell on screen | L2 | TreeLayoutEditingTests/addingNoteMovesRowsBelow() | covered · mutation check: the tree-layout invalidation in applyChanges was removed; the layout re-measures through prepare(), so the test still passes · Mac only |
 | ED-307 | In the tree layout, a row with a note shows a note icon, and tapping it reveals the note inline under the topic | L2 | TreeLayoutNoteTests/iconRevealsNote() | covered · verified 2026-12-17 (reveal rule, toggle) · Mac only |
 | ED-308 | In the tree layout, a hidden note takes no space, and revealing it moves the rows below it down | L2 | TreeLayoutNoteTests/revealingNoteMovesRowsBelow() | covered · verified 2026-12-17 (measure flags, reveal rule) · Mac only |
-| ED-309 | Revealing a note in the tree layout leaves the saved notes filter unchanged | L2 | TreeLayoutNoteTests/revealingNoteKeepsFilter() | covered · mutation check open · Mac only |
+| ED-309 | Revealing a note in the tree layout leaves the saved notes filter unchanged | L2 | TreeLayoutNoteTests/revealingNoteKeepsFilter() | covered · mutation verified (turning the filter on during reveal fails the test, through its wait for the note to show) · Mac only |
 | ED-310 | In the tree layout, the add or edit note command reveals the note and puts the cursor in it | L2 | TreeLayoutNoteTests/noteCommandRevealsAndFocuses() | covered · verified 2026-12-17 (command reveal) · Mac only |
 | ED-311 | In the tree layout, moving the cursor out of a revealed note hides it again | L2 | TreeLayoutNoteTests/leavingNoteHidesIt() | covered · verified 2026-12-17 (leave hides) · Mac only |
-| ED-312 | Outside the tree layout, notes show inline as before and no note icon appears | L2 | TreeLayoutNoteTests/listLayoutShowsNotes() | covered · mutation check open · Mac only |
-| ED-313 | In the tree layout, a row's note icon has a size and sits inside the row at its trailing edge | L2 | TreeLayoutNoteTests/noteIconIsVisibleInRow() | covered · mutation check open · Mac only |
+| ED-312 | Outside the tree layout, notes show inline as before and no note icon appears | L2 | TreeLayoutNoteTests/listLayoutShowsNotes() | covered · mutation verified (icon shown outside the tree layout fails the test) · Mac only |
+| ED-313 | In the tree layout, a row's note icon has a size and sits inside the row at its trailing edge | L2 | TreeLayoutNoteTests/noteIconIsVisibleInRow() | covered · mutation verified (icon without auto-layout off fails the test) · Mac only |
 
 ---
 
