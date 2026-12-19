@@ -25,6 +25,7 @@ protocol EditorRowViewCellDelegate: AnyObject {
 	func editorRowMoveRowLeft(rowID: String, rowStrings: RowStrings)
 	func editorRowMoveRowRight(rowID: String)
 	func editorRowTextChanged(rowID: String, rowStrings: RowStrings, isInNotes: Bool, selection: NSRange)
+	func editorRowSizeChanged()
 	func editorRowDeleteRow(rowID: String, rowStrings: RowStrings)
 	func editorRowCreateRow(beforeRowID: String, rowStrings: RowStrings?, moveCursor: Bool)
 	func editorRowCreateRow(afterRowID: String, rowStrings: RowStrings?)

@@ -58,6 +58,58 @@ struct TreeLayoutNoteTests {
 		await editor.close()
 	}
 
+	@Test("In the tree layout a long word with no spaces wraps inside its column, and the caret stays in the row")
+	func longWordWrapsInColumn() async throws {
+		let editor = try await openInTreeLayout("""
+			- Alpha
+			- Bravo
+			""")
+		try await editor.placeCursor(in: "Alpha", at: 5)
+		let oneLine = try frame(of: "Alpha", in: editor).height
+
+		try await editor.type(String(repeating: "x", count: 80))
+		try await editor.waitUntil("Alpha has grown to wrap the long word") {
+			(try? self.frame(of: "Alpha", in: editor).height ?? 0) ?? 0 > oneLine
+		}
+
+		let row = try editor.outline.row(titled: "Alpha")
+		let index = try #require(row.shadowTableIndex)
+		let cell = try #require(editor.editor.collectionView.cellForItem(at: IndexPath(item: index, section: editor.outline.adjustedRowsSection.rawValue)) as? EditorRowViewCell)
+		let topic = try #require(cell.topicTextView)
+		#expect(topic.frame.maxX <= cell.bounds.maxX, "the topic stays inside the column")
+		let caret = topic.caretRect(for: topic.endOfDocument)
+		let caretInCell = topic.convert(caret, to: cell.contentView)
+		#expect(cell.contentView.bounds.contains(caretInCell), "the caret stays inside the row")
+		await editor.close()
+	}
+
+	@Test("In the tree layout a long line in a child row wraps inside its column and keeps the caret in the row")
+	func longChildLineWrapsInColumn() async throws {
+		let editor = try await openInTreeLayout("""
+			- Alpha
+			  - Child
+			- Bravo
+			""")
+		try await editor.placeCursor(in: "Child", at: 5)
+		let oneLine = try frame(of: "Child", in: editor).height
+		let offsetBefore = editor.editor.collectionView.contentOffset
+
+		try await editor.type(String(repeating: " wordy", count: 30))
+		#expect(editor.editor.collectionView.contentOffset.x == offsetBefore.x, "typing doesn't scroll the outline sideways")
+		try await editor.waitUntil("Child has grown to wrap") {
+			(try? self.frame(of: "Child", in: editor).height ?? 0) ?? 0 > oneLine
+		}
+
+		let row = try editor.outline.row(titled: "Child")
+		let index = try #require(row.shadowTableIndex)
+		let cell = try #require(editor.editor.collectionView.cellForItem(at: IndexPath(item: index, section: editor.outline.adjustedRowsSection.rawValue)) as? EditorRowViewCell)
+		let topic = try #require(cell.topicTextView)
+		#expect(topic.frame.maxX <= cell.bounds.maxX, "the topic stays inside the column")
+		let caretInCell = topic.convert(topic.caretRect(for: topic.endOfDocument), to: cell.contentView)
+		#expect(cell.contentView.bounds.contains(caretInCell), "the caret stays inside the row")
+		await editor.close()
+	}
+
 	@Test("Revealing a note leaves the saved notes filter unchanged")
 	func revealingNoteKeepsFilter() async throws {
 		let editor = try await openInTreeLayout("""
@@ -137,6 +189,27 @@ struct TreeLayoutNoteTests {
 	}
 
 	/// The frame the tree layout gave a row, found by its title.
+	@Test("Typing in the tree layout grows the row at once, so long text is never drawn outside the row")
+	func typingGrowsRowImmediately() async throws {
+		let editor = try await openInTreeLayout("""
+			- Alpha
+			- Bravo
+			""")
+		try await editor.placeCursor(in: "Alpha", at: 5)
+		let oneLine = try frame(of: "Alpha", in: editor).height
+
+		// Type synchronously, with no await: the run loop never turns, so only the edit itself can update the layout.
+		let topic = try #require(editor.focusedTextView)
+		for _ in 0..<80 {
+			topic.insertText("x")
+		}
+		// Let the run loop turn once, as it does between key presses, but don't force a layout pass.
+		try await Task.sleep(for: .milliseconds(300))
+		let grown = try frame(of: "Alpha", in: editor).height
+		#expect(grown > oneLine, "Alpha grows as its text wraps, without a later redraw")
+		await editor.close()
+	}
+
 	private func frame(of title: String, in editor: EditorHarness, sourceLocation: SourceLocation = #_sourceLocation) throws -> CGRect {
 		let row = try editor.outline.row(titled: title, sourceLocation: sourceLocation)
 		let index = try #require(row.shadowTableIndex, sourceLocation: sourceLocation)

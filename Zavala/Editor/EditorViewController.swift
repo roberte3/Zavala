@@ -2194,6 +2194,14 @@ extension EditorViewController: EditorRowViewCellDelegate {
 		moveRowsRight([row])
 	}
 
+	func editorRowSizeChanged() {
+		// A row's text changed height. The tree layout measures rows only when it is invalidated, so re-lay out now,
+		// as the text grows, rather than waiting for the debounced save.
+		if usesTreeLayout {
+			collectionView.collectionViewLayout.invalidateLayout()
+		}
+	}
+
 	func editorRowTextChanged(rowID: String, rowStrings: RowStrings, isInNotes: Bool, selection: NSRange) {
 		guard let row = outline?.findRow(id: rowID) else { return }
 		textChanged(row: row, rowStrings: rowStrings, isInNotes: isInNotes, selection: selection)

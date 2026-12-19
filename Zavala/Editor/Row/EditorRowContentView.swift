@@ -454,7 +454,9 @@ private extension EditorRowContentView {
 		} else {
 			invalidateIntrinsicContentSize()
 		}
-
+		
+		// The tree layout places rows itself, so it has to hear about the new height as the text grows.
+		appliedConfiguration?.delegate?.editorRowSizeChanged()
 	}
 	
 	func configureBulletOrDisclosure(config: EditorRowContentConfiguration) {
