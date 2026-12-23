@@ -138,4 +138,41 @@ struct EditorTreeGeometryTests {
 		#expect(geometry.connectors(frames: placement.frames, metrics: metrics, rowCenterOffset: 10).isEmpty)
 	}
 
+	@Test("A column with its own width moves its rows' right edge, and shifts the columns after it, not the ones before")
+	func overriddenColumnWidthShiftsLaterColumns() {
+		// Columns 0 and 1 are 200 wide, column 1 is widened to 260 for every row in it.
+		var widened = metrics
+		widened.widthOverrides = [1: 260]
+		let geometry = EditorTreeGeometry(items: twoLevels)
+		let placement = geometry.place(heights: [30, 30, 30, 30], metrics: widened)
+
+		// Column 0 keeps its width and position.
+		#expect(placement.frames[0].minX == 10)
+		#expect(placement.frames[0].width == 200)
+		#expect(placement.frames[3].width == 200)
+
+		// Both rows in column 1 are the new width, starting one gutter after column 0.
+		#expect(placement.frames[1].minX == CGFloat(230))
+		#expect(placement.frames[1].width == 260)
+		#expect(placement.frames[2].width == 260)
+	}
+
+	@Test("Columns after a widened column start after its new width, and a column with no override uses the default width")
+	func laterColumnsStartAfterWidenedColumn() {
+		let deep = [
+			EditorTreeGeometry.Item(column: 0, parentIndex: nil),
+			EditorTreeGeometry.Item(column: 1, parentIndex: 0),
+			EditorTreeGeometry.Item(column: 2, parentIndex: 1),
+		]
+		var widened = metrics
+		widened.widthOverrides = [0: 100]
+		let placement = EditorTreeGeometry(items: deep).place(heights: [30, 30, 30], metrics: widened)
+
+		// Column 0 is 100 wide, so column 1 starts at 10 + 100 + 20 and column 2 starts at 10 + (100 + 20) + (200 + 20).
+		#expect(placement.frames[0].width == 100)
+		#expect(placement.frames[1].minX == 130)
+		#expect(placement.frames[1].width == 200)
+		#expect(placement.frames[2].minX == 350)
+	}
+
 }

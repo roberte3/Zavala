@@ -230,6 +230,13 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 
 	/// Whether the outline is shown in the tree layout. It is kept in memory only, not saved to disk.
 	var isTreeLayout = false
+	/// Column widths the user has dragged to in the tree layout, by column. Kept for this session only, never saved.
+	var treeColumnWidths = [Int: CGFloat]()
+	/// The ruler above the tree layout's columns, and its height and collection view top constraints.
+	let columnRuler = EditorTreeRulerView()
+	var columnRulerHeight: NSLayoutConstraint?
+	var listCollectionTopConstraint: NSLayoutConstraint?
+	var treeCollectionTopConstraint: NSLayoutConstraint?
 	/// Rows whose note the user has revealed in the tree layout. Kept in memory only, never saved, and separate from the notes filter.
 	var revealedNoteRowIDs = Set<String>()
 	var isFocusing: Bool {
@@ -394,13 +401,25 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 		collectionView.translatesAutoresizingMaskIntoConstraints = false
 
 		view.addSubview(collectionView)
-		
+		// The ruler sits below the safe area and above the collection view in the tree layout. In the list layout it has
+		// no height, and the collection view starts at the top of the view, as it always has.
+		columnRuler.translatesAutoresizingMaskIntoConstraints = false
+		view.addSubview(columnRuler)
+		columnRulerHeight = columnRuler.heightAnchor.constraint(equalToConstant: 0)
+		listCollectionTopConstraint = collectionView.topAnchor.constraint(equalTo: view.topAnchor)
+		treeCollectionTopConstraint = collectionView.topAnchor.constraint(equalTo: columnRuler.bottomAnchor)
+
 		NSLayoutConstraint.activate([
-			collectionView.topAnchor.constraint(equalTo: view.topAnchor),
+			columnRuler.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+			columnRuler.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+			columnRuler.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+			columnRulerHeight!,
+			listCollectionTopConstraint!,
 			collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 			collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
 			collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
 		])
+		updateColumnRulerLayout()
 		
 		if traitCollection.userInterfaceIdiom == .mac {
 			navigationController?.setNavigationBarHidden(true, animated: false)
@@ -1895,6 +1914,9 @@ extension EditorViewController: UICollectionViewDelegate, UICollectionViewDataSo
 	
 	func scrollViewDidScroll(_ scrollView: UIScrollView) {
 		self.outline?.verticleScrollState = firstVisibleShadowTableIndex
+
+		// The ruler stays at the top, and only its dividers move sideways with the columns.
+		updateColumnRuler()
 
 		if traitCollection.userInterfaceIdiom == .phone {
 			scrollView.updateTopEdgeEffectVisibility()

@@ -19,9 +19,16 @@ struct EditorTreeGeometry {
 	}
 
 	struct Metrics: Equatable {
+		/// The width of a column that has no override.
 		var columnWidth: CGFloat
 		var gutter: CGFloat
 		var leadingInset: CGFloat
+		/// Widths the user has set for individual columns, by column index.
+		var widthOverrides: [Int: CGFloat] = [:]
+
+		func width(of column: Int) -> CGFloat {
+			widthOverrides[column] ?? columnWidth
+		}
 	}
 
 	struct Placement: Equatable {
@@ -66,9 +73,10 @@ struct EditorTreeGeometry {
 		self.lineCount = nextLine
 	}
 
-	/// The left edge of a column.
+	/// The left edge of a column. Each column before it contributes its own width and a gutter.
 	func x(column: Int, metrics: Metrics) -> CGFloat {
-		metrics.leadingInset + CGFloat(column) * (metrics.columnWidth + metrics.gutter)
+		let widthsBefore = (0..<max(0, column)).reduce(CGFloat(0)) { $0 + metrics.width(of: $1) + metrics.gutter }
+		return metrics.leadingInset + widthsBefore
 	}
 
 	/// Places every item. A line is as tall as its tallest item, and the lines stack from `top`.
@@ -95,7 +103,7 @@ struct EditorTreeGeometry {
 		for index in items.indices {
 			let frame = CGRect(x: x(column: items[index].column, metrics: metrics),
 							   y: lineTops[lines[index]],
-							   width: metrics.columnWidth,
+							   width: metrics.width(of: items[index].column),
 							   height: height(at: index))
 			frames.append(frame)
 			trailing = max(trailing, frame.maxX)

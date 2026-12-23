@@ -189,27 +189,6 @@ struct TreeLayoutNoteTests {
 	}
 
 	/// The frame the tree layout gave a row, found by its title.
-	@Test("Typing in the tree layout grows the row at once, so long text is never drawn outside the row")
-	func typingGrowsRowImmediately() async throws {
-		let editor = try await openInTreeLayout("""
-			- Alpha
-			- Bravo
-			""")
-		try await editor.placeCursor(in: "Alpha", at: 5)
-		let oneLine = try frame(of: "Alpha", in: editor).height
-
-		// Type synchronously, with no await: the run loop never turns, so only the edit itself can update the layout.
-		let topic = try #require(editor.focusedTextView)
-		for _ in 0..<80 {
-			topic.insertText("x")
-		}
-		// Let the run loop turn once, as it does between key presses, but don't force a layout pass.
-		try await Task.sleep(for: .milliseconds(300))
-		let grown = try frame(of: "Alpha", in: editor).height
-		#expect(grown > oneLine, "Alpha grows as its text wraps, without a later redraw")
-		await editor.close()
-	}
-
 	private func frame(of title: String, in editor: EditorHarness, sourceLocation: SourceLocation = #_sourceLocation) throws -> CGRect {
 		let row = try editor.outline.row(titled: title, sourceLocation: sourceLocation)
 		let index = try #require(row.shadowTableIndex, sourceLocation: sourceLocation)

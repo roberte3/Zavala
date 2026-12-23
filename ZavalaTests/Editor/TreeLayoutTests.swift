@@ -325,6 +325,210 @@ struct TreeLayoutTests {
 		await editor.close()
 	}
 
+	// Outline with title node, depth 0 (Alpha, Bravo) and depth 1 (Alpha-1, Alpha-2) columns: 0 title, 1 roots, 2 children.
+	@Test("Widening a column changes every row in it, and moves the columns after it right")
+	func widthChangeAppliesToEveryRowInColumn() async throws {
+		let editor = try await EditorHarness.open(outline)
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+		let collectionView = editor.editor.collectionView!
+		let alpha1Before = try frame(of: 1, in: collectionView)
+		let alphaBefore = try frame(of: 0, in: collectionView)
+
+		// Column 2 holds Alpha-1 and Alpha-2. Widening it changes only those rows, and nothing else moves.
+		editor.editor.setTreeColumnWidth(250, forColumn: 2)
+		let alpha1 = try frame(of: 1, in: collectionView)
+		let alpha2 = try frame(of: 2, in: collectionView)
+		#expect(alpha1.width == 250)
+		#expect(alpha2.width == 250)
+		#expect(alpha1.minX == alpha1Before.minX)
+		#expect(try frame(of: 0, in: collectionView) == alphaBefore)
+
+		// Widening column 1 moves column 2 right by the extra width, and Alpha and Bravo are both in column 1.
+		editor.editor.setTreeColumnWidth(240, forColumn: 1)
+		let widenedAlpha = try frame(of: 0, in: collectionView)
+		#expect(widenedAlpha.width == 240)
+		#expect(try frame(of: 1, in: collectionView).minX == alpha1.minX + 20)
+		#expect(try frame(of: 3, in: collectionView).width == 240)
+
+		await editor.close()
+	}
+
+	@Test("Changing a column's width moves its divider on the ruler, so the ruler follows the columns")
+	func dividerFollowsColumnWidth() async throws {
+		let editor = try await EditorHarness.open(outline)
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+		let ruler = editor.editor.columnRuler
+		ruler.layoutIfNeeded()
+		let before = try #require(ruler.dividerCenterX(forColumn: 1))
+
+		editor.editor.setTreeColumnWidth(250, forColumn: 1)
+		ruler.layoutIfNeeded()
+		let after = try #require(ruler.dividerCenterX(forColumn: 1))
+
+		// Column 1 grew by 30 pt, so its right edge, and the divider on it, move right by 30 pt.
+		#expect(after - before == 30)
+
+		await editor.close()
+	}
+
+	@Test("Double-clicking a default-width column fits it to the longest first word, and again resets it")
+	func doubleTapFitsLongestFirstWord() async throws {
+		let longWord = "Supercalifragilisticexpialidocious"
+		let editor = try await EditorHarness.open("""
+		- Alpha
+		  - \(longWord) and then more words
+		  - Alpha-2
+		- Bravo
+		""")
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+		let collectionView = editor.editor.collectionView!
+
+		// Column 2 holds the long-word row. The row is level 1, so its topic uses that level's font.
+		editor.editor.doubleTapTreeColumn(2)
+		let fitted = try frame(of: 1, in: collectionView).width
+		let font = OutlineFontCache.shared.topicFont(level: 1)
+		let wordWidth = EditorViewController.textWidth(of: longWord, font: font)
+		#expect(fitted >= ceil(wordWidth))
+		#expect(fitted < 600)
+
+		// Double-clicking again returns the column to the default width.
+		editor.editor.doubleTapTreeColumn(2)
+		#expect(try frame(of: 1, in: collectionView).width == EditorTreeLayout.columnWidth)
+
+		await editor.close()
+	}
+
+	@Test("A fitted column's text area is wide enough for the whole longest first word, in each column")
+	func fittedColumnFitsItsLongestWord() async throws {
+		let longWord = "Supercalifragilisticexpialidocious"
+		let editor = try await EditorHarness.open("""
+		- \(longWord) and then more
+		  - the quick brown fox jumped over the lazy dog
+		  - Alpha-2
+		- Bravo
+		""")
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+		let collectionView = editor.editor.collectionView!
+		let layout = try #require(collectionView.collectionViewLayout as? EditorTreeLayout)
+
+		// Column 1 holds the long-word row, which is level 0. Fit it, then measure its real text area.
+		editor.editor.doubleTapTreeColumn(1)
+		collectionView.layoutIfNeeded()
+		let row = try #require(collectionView.cellForItem(at: IndexPath(item: 0, section: Outline.Section.rows.rawValue)) as? EditorRowViewCell)
+		row.layoutIfNeeded()
+		let topic = try #require((row.contentView as? EditorRowContentView)?.topicTextView)
+		let available = topic.bounds.width - topic.textContainerInset.left - topic.textContainerInset.right - 2 * topic.textContainer.lineFragmentPadding
+		// Measure the word as the text view draws it, since the stored text can measure differently.
+		let shown = try #require(EditorViewController.firstWordAttributed(in: topic.attributedText))
+		let wordWidth = EditorViewController.textWidth(of: shown, defaultFont: OutlineFontCache.shared.topicFont(level: 0))
+		#expect(layout.columnCount == 3)
+		#expect(available >= wordWidth, "text area \(available) is narrower than the word \(wordWidth)")
+
+		await editor.close()
+	}
+
+	@Test("A fitted title column is wide enough for the title's first word")
+	func fittedTitleColumnFitsTitleWord() async throws {
+		let editor = try await EditorHarness.open(outline)
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+		let collectionView = editor.editor.collectionView!
+
+		// Column 0 is the title node, so its width comes from the title's first word.
+		editor.editor.doubleTapTreeColumn(0)
+		collectionView.layoutIfNeeded()
+		let titleCell = try #require(collectionView.cellForItem(at: IndexPath(item: 0, section: Outline.Section.title.rawValue)))
+		titleCell.layoutIfNeeded()
+		let title = try #require((titleCell.contentView as? EditorTitleContentView)?.textView)
+		let available = title.bounds.width - title.textContainerInset.left - title.textContainerInset.right - 2 * title.textContainer.lineFragmentPadding
+		let shownTitle = try #require(EditorViewController.firstWordAttributed(in: title.attributedText ?? NSAttributedString(string: title.text ?? "")))
+		let wordWidth = EditorViewController.textWidth(of: shownTitle, defaultFont: OutlineFontCache.shared.titleFont)
+		#expect(available >= wordWidth, "title text area \(available) is narrower than the word \(wordWidth)")
+
+		await editor.close()
+	}
+
+	@Test("A column stops widening at 35 characters, however wide its text is")
+	func widthIsClampedToMaximum() async throws {
+		let editor = try await EditorHarness.open(outline)
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+
+		editor.editor.setTreeColumnWidth(10_000, forColumn: 1)
+		#expect(try frame(of: 0, in: editor.editor.collectionView).width == EditorViewController.treeColumnMaxWidth)
+
+		await editor.close()
+	}
+
+	@Test("A column can't be dragged narrower than the minimum width")
+	func widthIsClampedToMinimum() async throws {
+		let editor = try await EditorHarness.open(outline)
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+
+		editor.editor.setTreeColumnWidth(40, forColumn: 1)
+		#expect(try frame(of: 0, in: editor.editor.collectionView).width == EditorTreeLayout.minimumColumnWidth)
+
+		await editor.close()
+	}
+
+	@Test("Resetting a column returns it to the default width, and each column keeps its own width")
+	func resetReturnsColumnToDefault() async throws {
+		let editor = try await EditorHarness.open(outline)
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+		let collectionView = editor.editor.collectionView!
+
+		editor.editor.setTreeColumnWidth(250, forColumn: 1)
+		editor.editor.setTreeColumnWidth(240, forColumn: 2)
+		editor.editor.setTreeColumnWidth(nil, forColumn: 1)
+
+		#expect(try frame(of: 0, in: collectionView).width == EditorTreeLayout.columnWidth)
+		#expect(try frame(of: 1, in: collectionView).width == 240)
+
+		await editor.close()
+	}
+
+	@Test("The ruler has one divider per column and shows only in the tree layout")
+	func rulerHasADividerPerColumn() async throws {
+		let editor = try await EditorHarness.open(outline)
+		let ruler = editor.editor.columnRuler
+		#expect(ruler.isHidden)
+
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+		ruler.layoutIfNeeded()
+
+		let layout = try #require(editor.editor.collectionView.collectionViewLayout as? EditorTreeLayout)
+		#expect(layout.columnCount == 3)
+		#expect(!ruler.isHidden)
+		#expect(ruler.dividerCount == layout.columnCount)
+
+		await editor.close()
+	}
+
 	// MARK: Helpers
 	private func setHorizontalSizeClass(_ sizeClass: UIUserInterfaceSizeClass, for editor: EditorViewController) {
 		let navigation = try! #require(editor.navigationController)

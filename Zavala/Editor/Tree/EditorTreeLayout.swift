@@ -17,6 +17,9 @@ final class EditorTreeLayout: UICollectionViewLayout {
 	static let gutter: CGFloat = 24
 	static let leadingInset: CGFloat = 20
 
+	/// The narrowest a column can be dragged to.
+	static let minimumColumnWidth: CGFloat = 120
+
 	/// Used for a row until its cell has been measured.
 	static let defaultRowHeight: CGFloat = 32
 
@@ -25,6 +28,24 @@ final class EditorTreeLayout: UICollectionViewLayout {
 
 	/// Supplies the outline being shown. Set by the editor after creating the layout.
 	var outlineProvider: (() -> Outline?)?
+
+	/// Called at the end of each prepare, so the column ruler can follow the columns.
+	var didPrepare: (() -> Void)?
+
+	/// Widths the user has dragged columns to, by column index. A column without one uses the default width.
+	/// Changing them lays the grid out again.
+	var columnWidthOverrides: [Int: CGFloat] = [:] {
+		didSet {
+			guard oldValue != columnWidthOverrides else { return }
+			invalidateLayout()
+		}
+	}
+
+	/// The number of grid columns in the last placement, counting the title node's column when it is shown.
+	private(set) var columnCount = 0
+
+	/// 1 when the title node is in column 0 and rows start at column 1, otherwise 0.
+	private(set) var rowColumnOffset = 0
 
 	/// Measures the cell at an index path at the given width. Returns nil when the cell isn't on screen.
 	var measureCell: ((IndexPath, CGFloat) -> CGFloat?)?
@@ -49,7 +70,13 @@ final class EditorTreeLayout: UICollectionViewLayout {
 	private var connectorAttributes: EditorTreeConnectorAttributes?
 
 	private var metrics: EditorTreeGeometry.Metrics {
-		EditorTreeGeometry.Metrics(columnWidth: Self.columnWidth, gutter: Self.gutter, leadingInset: Self.leadingInset)
+		EditorTreeGeometry.Metrics(columnWidth: Self.columnWidth, gutter: Self.gutter, leadingInset: Self.leadingInset,
+								   widthOverrides: columnWidthOverrides)
+	}
+
+	/// The left edge and width of a grid column in the last placement.
+	func horizontalExtent(ofColumn column: Int) -> (minX: CGFloat, width: CGFloat) {
+		(EditorTreeGeometry(items: []).x(column: column, metrics: metrics), metrics.width(of: column))
 	}
 
 	override init() {
@@ -90,10 +117,11 @@ final class EditorTreeLayout: UICollectionViewLayout {
 
 		let fullWidth = max(0, collectionView.bounds.width - collectionView.contentInset.left - collectionView.contentInset.right)
 		preparedBounds = collectionView.bounds.size
+		let hasTitleNode = !titleNodeIndexPaths(in: collectionView).isEmpty
 
-		// Measure the visible cells first, so that this pass lays out their real heights.
+		// Measure the visible cells first, so that this pass lays out their real heights, each at its column's width.
 		for indexPath in collectionView.indexPathsForVisibleItems {
-			let width = isGridSection(indexPath.section) ? Self.columnWidth : fullWidth
+			let width = isGridSection(indexPath.section) ? metrics.width(of: gridColumn(for: indexPath, hasTitleNode: hasTitleNode)) : fullWidth
 			if let height = measureCell?(indexPath, width), let key = cacheKey(for: indexPath) {
 				measuredHeights[key] = height
 			}
@@ -127,6 +155,7 @@ final class EditorTreeLayout: UICollectionViewLayout {
 		connectorAttributes = connectors
 
 		lastPlacementByIndexPath.merge(attributesByIndexPath) { _, placed in placed }
+		didPrepare?()
 	}
 
 	override var collectionViewContentSize: CGSize {
@@ -200,6 +229,8 @@ final class EditorTreeLayout: UICollectionViewLayout {
 
 		let nodeCells = titleNodeIndexPaths(in: collectionView)
 		let hasTitleNode = !nodeCells.isEmpty
+		columnCount = 0
+		rowColumnOffset = hasTitleNode ? 1 : 0
 		let nodeCellHeights = nodeCells.map { measuredHeights[stackedKey(for: $0)] ?? Self.defaultStackedHeight }
 
 		var heights = rows.map { measuredHeights[$0.id] ?? Self.defaultRowHeight }
@@ -210,6 +241,7 @@ final class EditorTreeLayout: UICollectionViewLayout {
 		let items = Self.items(for: rows, hasTitleNode: hasTitleNode)
 		let geometry = EditorTreeGeometry(items: items)
 		let placement = geometry.place(heights: heights, metrics: metrics, top: top)
+		columnCount = (items.map(\.column).max() ?? -1) + 1
 
 		let rowOffset = hasTitleNode ? 1 : 0
 		if hasTitleNode {
@@ -217,7 +249,7 @@ final class EditorTreeLayout: UICollectionViewLayout {
 			for (cellIndex, indexPath) in nodeCells.enumerated() {
 				let height = nodeCellHeights[cellIndex]
 				let attributes = UICollectionViewLayoutAttributes(forCellWith: indexPath)
-				attributes.frame = CGRect(x: placement.frames[0].minX, y: nodeY, width: Self.columnWidth, height: height)
+				attributes.frame = CGRect(x: placement.frames[0].minX, y: nodeY, width: placement.frames[0].width, height: height)
 				attributesByIndexPath[indexPath] = attributes
 				nodeY += height
 			}
@@ -232,6 +264,15 @@ final class EditorTreeLayout: UICollectionViewLayout {
 
 		connectorSegments = geometry.connectors(frames: placement.frames, metrics: metrics, rowCenterOffset: Self.defaultRowHeight / 2)
 		return placement
+	}
+
+	/// The grid column a cell sits in: the title node's column for the title and tags, and a row's column for a row.
+	private func gridColumn(for indexPath: IndexPath, hasTitleNode: Bool) -> Int {
+		let rowOffset = hasTitleNode ? 1 : 0
+		guard indexPath.section == rowsSection() else { return 0 }
+		let shadowTable = outlineProvider?()?.shadowTable ?? []
+		guard indexPath.item < shadowTable.count else { return rowOffset }
+		return max(0, shadowTable[indexPath.item].currentLevel) + rowOffset
 	}
 
 	/// The key a cell's height is cached under, or nil if the cell is not a row in the shadow table.
