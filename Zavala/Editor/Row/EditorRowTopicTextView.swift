@@ -33,6 +33,9 @@ protocol EditorRowTopicTextViewDelegate: AnyObject {
 }
 
 class EditorRowTopicTextView: EditorRowTextView {
+
+	/// Called after each change to the text, so the tree layout can widen a column as the text is typed.
+	var onTextChanged: (() -> Void)?
 	
 	override var editorUndoManager: UndoManager? {
 		return editorDelegate?.editorRowTopicTextViewUndoManager
@@ -336,6 +339,7 @@ extension EditorRowTopicTextView: UITextViewDelegate {
 	
     func textViewDidChange(_ textView: UITextView) {
         processTextChanges()
+        onTextChanged?()
     }
     
 	func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {

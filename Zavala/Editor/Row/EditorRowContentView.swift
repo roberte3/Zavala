@@ -20,6 +20,10 @@ class EditorRowContentView: UIView, UIContentView {
 		let textView = EditorRowTopicTextView()
 		textView.editorDelegate = self
 		textView.translatesAutoresizingMaskIntoConstraints = false
+		textView.onTextChanged = { [weak self] in
+			guard let self, let rowID = self.appliedConfiguration?.rowID else { return }
+			self.appliedConfiguration?.delegate?.editorRowTopicChanged(rowID: rowID)
+		}
 		return textView
 	}()
 	

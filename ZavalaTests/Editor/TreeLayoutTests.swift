@@ -462,6 +462,40 @@ struct TreeLayoutTests {
 		await editor.close()
 	}
 
+	@Test("A column widens as its first word is typed, so the word stays whole")
+	func typingWidensTheColumn() async throws {
+		let editor = try await EditorHarness.open(outline)
+		editor.editor.toggleTreeLayout(nil)
+		try await editor.waitUntil("the tree layout has placed every row") {
+			self.hasFrames(in: editor.editor.collectionView, count: 4)
+		}
+		let layoutWidth = { () -> CGFloat in
+			let layout = editor.editor.collectionView.collectionViewLayout as? EditorTreeLayout
+			return layout?.horizontalExtent(ofColumn: 1).width ?? 0
+		}
+		let before = layoutWidth()
+
+		// Type a long word onto the end of "Alpha", the first word of a root row in column 1.
+		try await editor.placeCursor(in: "Alpha", at: 5)
+		try await editor.type(String(repeating: "x", count: 30))
+		try await editor.waitUntil("the column has widened for the typed word") {
+			layoutWidth() > before
+		}
+
+		// The typed word is whole in its row: the text area holds it.
+		let collectionView = editor.editor.collectionView!
+		collectionView.layoutIfNeeded()
+		let row = try #require(collectionView.cellForItem(at: IndexPath(item: 0, section: Outline.Section.rows.rawValue)) as? EditorRowViewCell)
+		row.layoutIfNeeded()
+		let topic = try #require((row.contentView as? EditorRowContentView)?.topicTextView)
+		let available = topic.bounds.width - topic.textContainerInset.left - topic.textContainerInset.right - 2 * topic.textContainer.lineFragmentPadding
+		let word = try #require(EditorViewController.firstWordAttributed(in: topic.attributedText))
+		let wordWidth = EditorViewController.textWidth(of: word, defaultFont: OutlineFontCache.shared.topicFont(level: 0))
+		#expect(available >= wordWidth)
+
+		await editor.close()
+	}
+
 	@Test("A column stops widening at 35 characters, however wide its text is")
 	func widthIsClampedToMaximum() async throws {
 		let editor = try await EditorHarness.open(outline)

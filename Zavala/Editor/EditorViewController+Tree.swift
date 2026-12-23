@@ -168,6 +168,25 @@ extension EditorViewController {
 		return min(ceil(width), Self.treeColumnMaxWidth)
 	}
 
+	/// Widens a row's column as its first word is typed, so the word stays whole. The column only grows: it never
+	/// narrows while typing, and a column the user set is widened only when a word no longer fits.
+	func editorRowTopicChanged(rowID: String) {
+		guard usesTreeLayout, let layout = collectionView.collectionViewLayout as? EditorTreeLayout,
+			  let row = outline?.findRow(id: rowID), let index = row.shadowTableIndex else { return }
+		let rowsSection = outline?.adjustedRowsSection.rawValue ?? Outline.Section.rows.rawValue
+		let column = max(0, row.currentLevel) + layout.rowColumnOffset
+
+		guard let cell = collectionView.cellForItem(at: IndexPath(item: index, section: rowsSection)),
+			  let shown = Self.displayedFit(in: cell) else { return }
+		// The space around the text is the cell's width minus the text area, so the width the word needs is the word,
+		// plus the margin, plus that space. Working from the word, not the old width, keeps a fast typist from over-growing.
+		let chrome = cell.bounds.width - shown.available
+		let needed = ceil(shown.word + Self.fitMargin) + chrome
+		let current = layout.horizontalExtent(ofColumn: column).width
+		guard needed > current else { return }
+		setTreeColumnWidth(needed, forColumn: column)
+	}
+
 	/// Lays out the collection view with one column at a width, to measure the cells in it.
 	private func setLayoutColumnWidth(_ width: CGFloat, forColumn column: Int) {
 		guard let layout = collectionView.collectionViewLayout as? EditorTreeLayout else { return }

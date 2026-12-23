@@ -10,6 +10,8 @@ import VinOutlineKit
 
 @MainActor
 protocol EditorRowViewCellDelegate: AnyObject {
+	/// The topic of a row changed as it was typed. The tree layout uses this to widen a column for a longer word.
+	func editorRowTopicChanged(rowID: String)
 	var editorRowUndoManager: UndoManager? { get }
 	var editorRowInputAccessoryView: UIView? { get }
 	func editorRowScrollIfNecessary()

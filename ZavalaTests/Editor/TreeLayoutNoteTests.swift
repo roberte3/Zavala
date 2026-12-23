@@ -58,19 +58,23 @@ struct TreeLayoutNoteTests {
 		await editor.close()
 	}
 
-	@Test("In the tree layout a long word with no spaces wraps inside its column, and the caret stays in the row")
-	func longWordWrapsInColumn() async throws {
+	@Test("In the tree layout a long word with no spaces widens its column instead of wrapping, and the caret stays in the row")
+	func longWordWidensItsColumn() async throws {
 		let editor = try await openInTreeLayout("""
 			- Alpha
 			- Bravo
 			""")
 		try await editor.placeCursor(in: "Alpha", at: 5)
-		let oneLine = try frame(of: "Alpha", in: editor).height
+		let oneLine = try frame(of: "Alpha", in: editor)
 
-		try await editor.type(String(repeating: "x", count: 80))
-		try await editor.waitUntil("Alpha has grown to wrap the long word") {
-			(try? self.frame(of: "Alpha", in: editor).height ?? 0) ?? 0 > oneLine
+		try await editor.type(String(repeating: "x", count: 30))
+		try await editor.waitUntil("Alpha's column has widened for the long word") {
+			((try? self.frame(of: "Alpha", in: editor).width) ?? 0) > oneLine.width
 		}
+
+		// The word stays on one line, so the row is no taller than before.
+		let grown = try frame(of: "Alpha", in: editor)
+		#expect(grown.height == oneLine.height, "the word stays on one line")
 
 		let row = try editor.outline.row(titled: "Alpha")
 		let index = try #require(row.shadowTableIndex)
