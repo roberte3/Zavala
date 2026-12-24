@@ -197,7 +197,7 @@ struct TreeLayoutTests {
 		let collection = editor.editor.collectionView!
 
 		editor.editor.toggleTreeLayout(nil)
-		#expect(AppDefaults.shared.isTreeLayout(forOutline: editor.outline.id))
+		#expect(editor.outline.isTreeLayout == true)
 
 		editor.editor.open(nil)
 		editor.editor.open(editor.outline)
@@ -206,7 +206,7 @@ struct TreeLayoutTests {
 		}
 
 		editor.editor.toggleTreeLayout(nil)
-		#expect(!AppDefaults.shared.isTreeLayout(forOutline: editor.outline.id))
+		#expect(editor.outline.isTreeLayout == false)
 
 		editor.editor.open(nil)
 		editor.editor.open(editor.outline)
@@ -257,25 +257,6 @@ struct TreeLayoutTests {
 		}
 
 		await editor.close()
-	}
-
-	@Test("Deleting an outline removes its saved tree layout")
-	func deletingTheOutlineRemovesItsSavedLayout() async throws {
-		let editor = try await EditorHarness.open(outline)
-		let account = try #require(appDelegate.accountManager.localAccount)
-		let id = editor.outline.id
-
-		editor.editor.toggleTreeLayout(nil)
-		#expect(AppDefaults.shared.isTreeLayout(forOutline: id))
-
-		let document = try #require(account.findDocument(id))
-		await editor.close()
-		account.deleteDocument(document)
-
-		// The observer runs on the main queue, so wait for it rather than checking straight away.
-		try await editor.waitUntil("the deleted outline's saved layout is removed") {
-			!AppDefaults.shared.isTreeLayout(forOutline: id)
-		}
 	}
 
 	#if targetEnvironment(macCatalyst)

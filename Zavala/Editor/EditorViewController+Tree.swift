@@ -37,14 +37,14 @@ extension EditorViewController {
 		applyTreeLayout(!isTreeLayout)
 	}
 
-	/// Switches the outline between the list and tree layouts. The choice is saved for this outline on this device,
+	/// Switches the outline between the list and tree layouts. The choice is saved with this outline on this device,
 	/// and the cursor stays on its row.
 	func applyTreeLayout(_ on: Bool) {
 		guard on != isTreeLayout else { return }
 
 		isTreeLayout = on
 		if let outline {
-			AppDefaults.shared.setTreeLayout(on, forOutline: outline.id)
+			outline.isTreeLayout = on
 		}
 		rebuildLayout()
 		// The layout button shows the layout it switches to, so the toolbar needs revalidating after the change.

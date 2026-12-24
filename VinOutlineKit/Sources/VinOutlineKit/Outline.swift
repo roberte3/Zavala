@@ -350,6 +350,13 @@ public final class Outline: RowContainer, Identifiable, Equatable, Hashable {
 		}
 	}
 
+	/// Whether this outline is shown in the tree layout. Saved on this device only: not synced, and not in OPML.
+	public var isTreeLayout: Bool? {
+		didSet {
+			documentMetaDataDidChange()
+		}
+	}
+
 	public var isFilterOn: Bool? {
 		didSet {
 			documentMetaDataDidChange()
@@ -758,6 +765,7 @@ public final class Outline: RowContainer, Identifiable, Equatable, Hashable {
 		self.isFilterOn = coder.isFilterOn
 		self.isCompletedFiltered = coder.isCompletedFiltered
 		self.isNotesFiltered = coder.isNotesFiltered
+		self.isTreeLayout = coder.isTreeLayout
 		self.focusRowID = coder.focusRowID
 		self.selectionRowID = coder.selectionRowID
 		self.selectionIsInNotes = coder.selectionIsInNotes
@@ -3000,6 +3008,7 @@ public final class Outline: RowContainer, Identifiable, Equatable, Hashable {
 		outline.isFilterOn = isFilterOn
 		outline.isCompletedFiltered = isCompletedFiltered
 		outline.isNotesFiltered = isNotesFiltered
+		outline.isTreeLayout = isTreeLayout
 		outline.tagIDs = tagIDs
 		outline.documentLinks = documentLinks
 		
@@ -3197,6 +3206,7 @@ public final class Outline: RowContainer, Identifiable, Equatable, Hashable {
 							isFilterOn: isFilterOn,
 							isCompletedFiltered: isCompletedFiltered, 
 							isNotesFiltered: isNotesFiltered,
+							isTreeLayout: isTreeLayout,
 							focusRowID: focusRowID,
 							selectionRowID: selectionRowID,
 							selectionIsInNotes: selectionIsInNotes,

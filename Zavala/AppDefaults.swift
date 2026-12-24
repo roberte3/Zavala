@@ -145,7 +145,6 @@ final class AppDefaults {
 		static let textZoom = "textZoom"
 		static let outlineFonts = "outlineFonts"
 		static let documentHistory = "documentHistory"
-		static let treeLayoutOutlineIDs = "treeLayoutOutlineIDs"
 		static let confirmDeleteCompletedRows = "confirmDeleteCompletedRows"
 		static let shortcutsMenuEntries = "shortcutsMenu"
 		static let showShortcutsMenu = "showShortcutsMenu"
@@ -423,35 +422,6 @@ final class AppDefaults {
 		set {
 			AppDefaults.store.set(newValue, forKey: Key.documentHistory)
 		}
-	}
-
-	/// The IDs of the outlines this device shows in the tree layout. Per device: not synced, and not saved with the outline.
-	private var treeLayoutOutlineIDs: Set<String> {
-		get {
-			Set(AppDefaults.store.stringArray(forKey: Key.treeLayoutOutlineIDs) ?? [])
-		}
-		set {
-			AppDefaults.store.set(newValue.sorted(), forKey: Key.treeLayoutOutlineIDs)
-		}
-	}
-
-	func isTreeLayout(forOutline id: EntityID) -> Bool {
-		treeLayoutOutlineIDs.contains(id.description)
-	}
-
-	func setTreeLayout(_ isTreeLayout: Bool, forOutline id: EntityID) {
-		var ids = treeLayoutOutlineIDs
-		if isTreeLayout {
-			ids.insert(id.description)
-		} else {
-			ids.remove(id.description)
-		}
-		treeLayoutOutlineIDs = ids
-	}
-
-	/// Forgets an outline's saved view mode, when the outline is deleted.
-	func removeTreeLayout(forOutline id: EntityID) {
-		treeLayoutOutlineIDs.remove(id.description)
 	}
 
 	var confirmDeleteCompletedRows: Bool {

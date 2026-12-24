@@ -1108,7 +1108,7 @@ class EditorViewController: UIViewController, DocumentsActivityItemsConfiguratio
 		outline.prepareForViewing()
 
 		// Show the outline in the layout it was last shown in on this device.
-		isTreeLayout = AppDefaults.shared.isTreeLayout(forOutline: outline.id)
+		isTreeLayout = outline.isTreeLayout ?? false
 
 		guard isViewLoaded else { return }
 

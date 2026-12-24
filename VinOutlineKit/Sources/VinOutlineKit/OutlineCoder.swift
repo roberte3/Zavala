@@ -38,6 +38,7 @@ struct OutlineCoder: Codable {
 	public let isFilterOn: Bool?
 	public let isCompletedFiltered: Bool?
 	public let isNotesFiltered: Bool?
+	public let isTreeLayout: Bool?
 	public let focusRowID: String?
 	public let selectionRowID: EntityID?
 	public let selectionIsInNotes: Bool?
@@ -91,6 +92,7 @@ struct OutlineCoder: Codable {
 		case isFilterOn
 		case isCompletedFiltered
 		case isNotesFiltered
+		case isTreeLayout
 		case focusRowID
 		case selectionRowID
 		case selectionIsInNotes
