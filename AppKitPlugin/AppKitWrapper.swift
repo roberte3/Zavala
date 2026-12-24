@@ -28,6 +28,14 @@ import UniformTypeIdentifiers
 		movementMonitor?.invalidate()
 	}
 	
+	func showColumnResizeCursor() {
+		NSCursor.columnResize.set()
+	}
+
+	func showArrowCursor() {
+		NSCursor.arrow.set()
+	}
+
 	func importMarkdown() {
 		let panel = NSOpenPanel()
 		panel.canDownloadUbiquitousContents = true

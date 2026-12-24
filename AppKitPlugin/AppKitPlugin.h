@@ -28,6 +28,8 @@ NS_SWIFT_UI_ACTOR
 - (void)updateAppearance:(NSObject  * _Nullable)window;
 - (void)clearRecentDocuments;
 - (void)activateIgnoringOtherApps;
+- (void)showColumnResizeCursor;
+- (void)showArrowCursor;
 @end
 
 NS_ASSUME_NONNULL_END

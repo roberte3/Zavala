@@ -85,11 +85,14 @@ final class EditorTreeRulerView: UIView {
 		switch recognizer.state {
 		case .began:
 			dragStartWidth = columnExtent(divider.column).width
+			divider.isDragging = true
 		case .changed:
 			guard let dragStartWidth else { return }
+			divider.showResizeCursor()
 			onColumnWidthChanged?(divider.column, dragStartWidth + recognizer.translation(in: self).x)
 		default:
 			dragStartWidth = nil
+			divider.isDragging = false
 		}
 	}
 
@@ -100,7 +103,7 @@ final class EditorTreeRulerView: UIView {
 
 }
 
-/// One divider on the ruler. Its touch target is wider than its line, and it shows a resize pointer when hovered.
+/// One divider on the ruler. Its touch target is wider than its line, and it shows a resize cursor on the Mac when hovered.
 private final class ColumnDividerView: UIView, UIPointerInteractionDelegate {
 
 	/// The column this divider stands for, which the ruler sets when it lays the dividers out.
@@ -118,8 +121,47 @@ private final class ColumnDividerView: UIView, UIPointerInteractionDelegate {
 		super.init(frame: .zero)
 		backgroundColor = .clear
 		addSubview(line)
+		#if targetEnvironment(macCatalyst)
+		addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(handleHover(_:))))
+		#else
 		addInteraction(UIPointerInteraction(delegate: self))
+		#endif
 	}
+
+	/// Whether the divider is being dragged. The resize cursor stays for the whole drag, even if the pointer strays.
+	var isDragging = false {
+		didSet {
+			#if targetEnvironment(macCatalyst)
+			if !isDragging && !isHovered {
+				appDelegate.appKitPlugin?.showArrowCursor()
+			}
+			#endif
+		}
+	}
+
+	private var isHovered = false
+
+	func showResizeCursor() {
+		#if targetEnvironment(macCatalyst)
+		appDelegate.appKitPlugin?.showColumnResizeCursor()
+		#endif
+	}
+
+	#if targetEnvironment(macCatalyst)
+	@objc private func handleHover(_ recognizer: UIHoverGestureRecognizer) {
+		switch recognizer.state {
+		case .began, .changed:
+			// Set on every move, because the system can put the arrow back as the pointer moves.
+			isHovered = true
+			showResizeCursor()
+		default:
+			isHovered = false
+			if !isDragging {
+				appDelegate.appKitPlugin?.showArrowCursor()
+			}
+		}
+	}
+	#endif
 
 	required init?(coder: NSCoder) {
 		fatalError("init(coder:) is not used")
@@ -131,7 +173,7 @@ private final class ColumnDividerView: UIView, UIPointerInteractionDelegate {
 	}
 
 	func pointerInteraction(_ interaction: UIPointerInteraction, styleFor region: UIPointerRegion) -> UIPointerStyle? {
-		// UIKit exposes no left-right resize pointer, so hovering only highlights the line. The resize cursor is a todo.
+		// Only used on iPad, where UIKit has no left-right resize pointer, so hovering highlights the line.
 		UIPointerStyle(effect: .highlight(UITargetedPreview(view: line)))
 	}
 
