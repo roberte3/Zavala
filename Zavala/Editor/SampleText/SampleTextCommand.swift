@@ -3,7 +3,8 @@
 //  Zavala
 //
 //  Sample-text commands that a row can hold, as Microsoft Word does: =rand() and =lorem() give sample paragraphs,
-//  and =nato() gives the NATO phonetic alphabet, one row per word. The command is replaced when Return is pressed.
+//  =nato() gives the NATO phonetic alphabet, one row per word, and =mary() types out one long word. The command is
+//  replaced when Return is pressed.
 //  This is plain text with no UIKit, so it can be tested from values alone.
 //
 //  Word's syntax is =rand(p,l) and =lorem(p,l), where p is the number of paragraphs and l the number of lines in each.
@@ -22,6 +23,9 @@ enum SampleTextCommand: Equatable {
 
 	/// The NATO phonetic alphabet, one row per word.
 	case nato
+
+	/// One row holding "Supercalifragilisticexpialidocious".
+	case maryWord
 
 	/// The defaults Word uses for an argument list that leaves a value out.
 	static let defaultParagraphs = 3
@@ -48,6 +52,8 @@ enum SampleTextCommand: Equatable {
 			self = .lorem(paragraphs: values.first ?? Self.defaultParagraphs, lines: values.dropFirst().first ?? Self.defaultLines)
 		case "nato" where values.isEmpty:
 			self = .nato
+		case "mary" where values.isEmpty:
+			self = .maryWord
 		default:
 			return nil
 		}
@@ -62,6 +68,8 @@ enum SampleTextCommand: Equatable {
 			return Self.paragraphs(count: paragraphs, lines: lines, from: Self.loremSentences)
 		case .nato:
 			return Self.natoWords
+		case .maryWord:
+			return [Self.maryText]
 		}
 	}
 
@@ -99,4 +107,7 @@ enum SampleTextCommand: Equatable {
 		"Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Juliett", "Kilo", "Lima", "Mike",
 		"November", "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango", "Uniform", "Victor", "Whiskey", "X-ray", "Yankee", "Zulu",
 	]
+
+	/// The word =mary() types out.
+	static let maryText = "Supercalifragilisticexpialidocious"
 }

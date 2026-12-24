@@ -31,6 +31,13 @@ struct SampleTextCommandTests {
 		#expect(SampleTextCommand("=nato(3)") == nil)
 	}
 
+	@Test("=mary() is a command with no arguments that makes one row holding the word")
+	func maryTypesOneWord() {
+		#expect(SampleTextCommand("=mary()") == .maryWord)
+		#expect(SampleTextCommand("=mary(2)") == nil)
+		#expect(SampleTextCommand.maryWord.rows == ["Supercalifragilisticexpialidocious"])
+	}
+
 	@Test("Text that isn't a complete command is not one, so Return still works as usual")
 	func notACommand() {
 		#expect(SampleTextCommand("Alpha") == nil)
